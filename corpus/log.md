@@ -1,0 +1,14 @@
+# Log
+
+## [2026-12-12] decision | Grill on the water tracker
+The owner wants four half-litre bottles a day, tapped into four boxes that empty at midnight, and
+something cute like Plant Nanny. Settled: a plant on a windowsill that grows on full days, pauses
+and looks thirsty after a missed one and never dies; coins that grow with the streak buy five more
+plants; a 7-day strip and the streak; one 20:00 reminder; one user, synced through a server with
+Ward sign-in; plants drawn with sprite-gen and anidoodle after a one-plant pilot. Named Orangery.
+See wiki/decisions.md and wiki/garden-rules.md.
+
+## [2026-12-12] maintenance | Repo and corpus started
+Empty repo with its GitHub remote. Spine pages (overview, status, decisions, garden rules,
+glossary, open questions), routing and lint. Briefs 01-06 in todo; vps-deploy holds the stack
+brief.
