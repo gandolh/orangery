@@ -1,5 +1,5 @@
 ---
-summary: Locked calls for Orangery, all settled 2026-12-12, each with what was rejected and why. One user, synced through a server with Ward sign-in rather than kept on the phone; the day is Bucharest's wherever the phone is; a missed day pauses the plant, which never wilts or dies; Plant Nanny is a reference for the feel and nothing is copied from it; the plants are drawn with sprite-gen and anidoodle after a one-plant pilot. Read before proposing local-only data, other users, a punishing plant, borrowed art or hand-drawn plants.
+summary: Locked calls for Orangery, all settled 2026-12-12, each with what was rejected and why. One user, synced through a server with Ward sign-in rather than kept on the phone; the day is Bucharest's wherever the phone is; a missed day pauses the plant, which never wilts or dies; Plant Nanny is a reference for the feel and nothing is copied from it; the plants are drawn with sprite-gen and anidoodle after a one-plant pilot; the web's parts come from ui-sdk, not Base UI, as a trial with its agent bridge (revisited the same day). Read before proposing local-only data, other users, a punishing plant, borrowed art, hand-drawn plants or a move back to Base UI.
 updated: 2026-12-12
 ---
 
@@ -13,8 +13,8 @@ needs an explicit revisit and a [log.md](../log.md) entry. The everyday rules ar
 
 _2026-12-12, owner._ The bottles, coins and plants live in SQLite on the owner's server behind
 Ward sign-in, so the phone and a desktop see the same day, and the stack is the estate's usual
-one (Fastify 5, React with Base UI and Tailwind 4, the house-style harness, deployed with
-vps-deploy). Only the owner has an account. Rejected: keeping everything on the phone, which
+one (Fastify 5, React and Tailwind 4 with ui-sdk's parts as a trial, see below, the house-style
+harness, deployed with vps-deploy). Only the owner has an account. Rejected: keeping everything on the phone, which
 needs no server but loses the history with the phone and can't send the evening push without one
 anyway; accounts for anyone, which brings sign-up, privacy and abuse work a personal tracker
 doesn't need.
@@ -54,3 +54,15 @@ sprite-gen's only mode with a login on the controller's machine is pixel-draw, s
 pixel art unless a Codex or Grok login appears first. Rejected: plants drawn as SVG in code,
 which needs no tools but isn't what the owner asked for. This is the only app where the owner
 let these tools run on 2026-12-11; the art briefs for other sites wait for a better model.
+
+## The web's parts come from ui-sdk, as a trial
+
+_2026-12-12, owner; a revisit of the stack in the first entry, the same day._ The owner asked to try Vercel's ui-sdk
+in three apps, Lectern, Oriel and Orangery, before deciding anything for the rest, and chose to include its agent
+bridge in all three. Orangery has no code, so it starts on ui-sdk `0.1.0-beta.25` instead of moving later: it is the
+trial's new build, while Lectern and Oriel measure a move. The bridge lets a browser's agent read the page and fill
+today's boxes; buying a plant asks the owner first. Rejected: Base UI 1.9.0 like every other app, which stays the way
+back if the trial says no (a brief moves the wrappers over); trying ui-sdk only after Orangery is built, which would
+measure a second move and no new build. The cost: a beta that has shipped about once a week, about twice Base UI's
+JS for the same parts, and checks that no longer see the UI imports, so a lint rule in the repo holds them instead.
+Brief 01 writes the trial page, `ui-sdk-trial.md`, beside this one.
