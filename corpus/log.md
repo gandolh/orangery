@@ -12,3 +12,7 @@ See wiki/decisions.md and wiki/garden-rules.md.
 Empty repo with its GitHub remote. Spine pages (overview, status, decisions, garden rules,
 glossary, open questions), routing and lint. Briefs 01-06 in todo; vps-deploy holds the stack
 brief.
+
+## [2026-12-12] todo | Brief 01 starts from versions without known faults
+
+The dependency audit of 2026-12-12 found Almanac, whose files brief 01 copies, on a Node two security releases old. Brief 01 now names Node 24.24.0, `better-sqlite3` 13.2.0 and the newest house-style's lint pins.
