@@ -16,3 +16,7 @@ brief.
 ## [2026-12-12] todo | Brief 01 starts from versions without known faults
 
 The dependency audit of 2026-12-12 found Almanac, whose files brief 01 copies, on a Node two security releases old. Brief 01 now names Node 24.24.0, `better-sqlite3` 13.2.0 and the newest house-style's lint pins.
+
+## [2026-12-12] todo | brief 01 starts on Node 26.15.0
+
+The owner asked to move every repo to Node 26, and npm with it. Nothing is built here, so [brief 01](briefs/todo/01-skeleton-sign-in-and-an-installable-shell.md) starts on 26.15.0 and the npm 11.21.3 that comes with it. If a web test says `localStorage` is undefined, `execArgv: ["--no-experimental-webstorage"]` in the Vitest config is the cure: Node 26 has its own, and it hides happy-dom's.

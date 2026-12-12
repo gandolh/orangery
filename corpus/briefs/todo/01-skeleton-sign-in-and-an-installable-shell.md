@@ -24,15 +24,15 @@ strips too, so one build runs both ways.
 
 ## Files you OWN
 
-- Root: `package.json` (name `orangery`, workspaces `shared`, `server`, `web`, Node 24 or later,
-  Almanac's scripts, `better-sqlite3` 13.2.0 and the newest house-style's lint pins), `package-lock.json`, `.npmrc`, `tsconfig.base.json`, `tsconfig.json`,
+- Root: `package.json` (name `orangery`, workspaces `shared`, `server`, `web`, Node 26 or later,
+  Almanac's scripts, `better-sqlite3` 13.2.0 and the newest house-style's lint pins), `package-lock.json`, `.npmrc`, `.nvmrc`, `tsconfig.base.json`, `tsconfig.json`,
   `eslint.config.js`, `prettier.config.js`, `knip.config.js`, `vitest.config.ts`, `.gitignore`,
   `.env.example`, `README.md`, `scripts/`, `vendor/house-style/` (synced, not hand-written)
 - `shared/` (`@orangery/shared`), `server/` (`@orangery/server`), `web/` (`@orangery/web`)
 - `server/vendor/ward/` and `web/vendor/ward/`: ward-auth, copied as it is from the newest vendored
   copy in a sibling app (Almanac's), byte for byte
-- `infrastructure/Dockerfile` (on `node:24.24.0-alpine`; Almanac's 24.22.1 misses two security
-  releases), `infrastructure/docker-compose.yml` (loopback-only port, as Almanac's)
+- `infrastructure/Dockerfile` (on `node:26.15.0-alpine`, with `.nvmrc` on the same version; Almanac's 24.22.1
+  misses two security releases), `infrastructure/docker-compose.yml` (loopback-only port, as Almanac's)
 - The root `CLAUDE.md`'s Commands section
 - `corpus/wiki/architecture.md` (new), `corpus/wiki/status.md`, `corpus/.planned-roots`,
   `corpus/log.md`
