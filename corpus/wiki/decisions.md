@@ -60,8 +60,8 @@ let these tools run on 2026-12-11; the art briefs for other sites wait for a bet
 _2026-12-12, owner; a revisit of the stack in the first entry, the same day._ The owner asked to try Vercel's ui-sdk
 in three apps, Lectern, Oriel and Orangery, before deciding anything for the rest, and chose to include its agent
 bridge in all three. Orangery has no code, so it starts on ui-sdk `0.1.0-beta.25` instead of moving later: it is the
-trial's new build, while Lectern and Oriel measure a move. The bridge lets a browser's agent read the page and fill
-today's boxes; buying a plant asks the owner first. Rejected: Base UI 1.9.0 like every other app, which stays the way
+trial's new build, while Lectern and Oriel measure a move. What an agent may press is the controller's call, on the
+trial page, for the owner to change: it may fill today's boxes, and buying a plant asks the owner first. Rejected: Base UI 1.9.0 like every other app, which stays the way
 back if the trial says no (a brief moves the wrappers over); trying ui-sdk only after Orangery is built, which would
 measure a second move and no new build. The cost: a beta that has shipped about once a week, about twice Base UI's
 JS for the same parts, and checks that no longer see the UI imports, so a lint rule in the repo holds them instead.

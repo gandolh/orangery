@@ -60,8 +60,8 @@ Measured on 2026-12-12, in copies of Lectern and Oriel:
   blocked, unless the `<head>` has `<meta property="csp-nonce">` with no `nonce` attribute: then it uses
   constructed style sheets, which no policy blocks (tried in Chromium). Orangery adds the tag now, so a CSP added
   later doesn't break it.
-- For the same parts, ui-sdk's JS is about twice Base UI's gzipped (Lectern's six: 71 KB against 34; Oriel's three:
-  28 against 14).
+- For the same parts, ui-sdk's JS is about twice Base UI's gzipped, beyond React's 59 KB (Lectern's six: 71 KB
+  against 34; Oriel's three: 28 against 14), and the bridge adds about 21 KB more.
 
 The base-ui skill still applies, except where a rule names Base UI's own API:
 
@@ -78,8 +78,11 @@ The base-ui skill still applies, except where a rule names Base UI's own API:
 nothing to find.
 
 **The agent policy.** The bridge's `allow` refuses every step unless the policy lists its component, action and
-label, so a control a later brief adds stays refused until that brief lists it. `registerTools(agent, { allow:
-(step) => !step.confirm })` in `main.tsx`, once. What this brief puts on the page is all refused: signing in, "Sign
+label, so a control a later brief adds stays refused until that brief lists it. For a step on a `data-agent-confirm`
+control the bridge's `allow` asks the owner with ui-sdk's `confirm()` (never the browser's, rule 11) and returns the
+answer. `registerTools(agent, { allow: () => true })` runs in `main.tsx`, once: the bridge's own `allow` already holds
+the policy and does the asking, and a second `allow` that refused confirm steps would make every purchase fail, while
+one that asked again would ask twice. What this brief puts on the page is all refused: signing in, "Sign
 in with Ward", "Link Ward" and "Sign out" need a person, and the password is a `PasswordInput`. The controller's calls
 for the controls the later briefs add, written on the trial page now so their builders follow them:
 
@@ -168,12 +171,13 @@ for the controls the later briefs add, written on the trial page now so their bu
 8. **The agent bridge.** `web/src/agent/` holds `createAgent` with the policy above, `registerTools` runs once in
    `main.tsx`, and an agent test (jsdom, with ui-sdk's stubs from its testing docs if a part needs them) renders the
    sign-in gate and the account page: every control in the snapshot has a name, the password's value can't be read,
-   and pressing "Sign out" is refused. A Playwright test defines `document.modelContext` with a `registerTool` that
+   and pressing "Sign out" is refused. A step on a control marked `data-agent-confirm` (a stand-in button in the
+   test) waits for the owner's answer and runs only on yes. A Playwright test defines `document.modelContext` with a `registerTool` that
    keeps what it's given (`page.addInitScript`, before the page loads), then calls `snapshot` through the kept tool
    and sees the account page's controls.
 9. **The trial page.** `corpus/wiki/ui-sdk-trial.md`, with the headings the three apps share: *Before and after*
-   (here, the shell's gzipped JS, main entry and total, and the lines in `web/src/components/ui/`; there is no
-   before), *What the checks no longer see*, *What was easier*, *What was harder or broke* (each ui-sdk bug with a
+   (here, the shell's gzipped JS, main entry and total, with the bridge and in one build without its import, so its
+   cost stays apart, and the lines in `web/src/components/ui/`; there is no before), *What the checks no longer see*, *What was easier*, *What was harder or broke* (each ui-sdk bug with a
    short reproduction and the version), *The agent policy* (the table above, and the controls built so far),
    *Verdict* (left for the owner, after the three apps and briefs 02 to 06).
 10. **Ward's local seed** gets Orangery's entry (Files you OWN). Run it if the local Ward
