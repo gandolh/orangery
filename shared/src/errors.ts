@@ -8,6 +8,9 @@ export const ERROR_CODES = [
   "not_found",
   "conflict",
   "day_closed",
+  "already_owned",
+  "not_enough_coins",
+  "not_owned",
   "rate_limited",
   "internal",
 ] as const;

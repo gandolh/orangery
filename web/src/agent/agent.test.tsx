@@ -2,15 +2,17 @@
 import "../testing/dom";
 import { act as reactAct, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { buildToday } from "@orangery/shared";
+import { plantsAnswer } from "../testing/plants";
+import { todayAnswer } from "../testing/today";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button } from "../components/ui/Button";
 import { Overlays } from "../components/ui/Overlays";
 import { AccountView } from "../features/account";
 import { LoginView } from "../features/auth";
+import { PlantsView } from "../features/plants";
 import { TodayView } from "../features/today";
 import { createOrangeryAgent } from "./agent";
-import { AGENT_POLICY, type AgentRule } from "./policy";
+import { AGENT_POLICY, type AgentRule, type AskOwner } from "./policy";
 
 afterEach(() => {
   cleanup();
@@ -97,7 +99,7 @@ describe("the agent bridge", () => {
   describe("today's boxes", () => {
     function boxes(bottles: number) {
       const onSet = vi.fn();
-      const today = buildToday("2027-03-10", "2027-03-01", (day) => (day === "2027-03-10" ? bottles : 0), 0);
+      const today = todayAnswer("2027-03-10", "2027-03-01", (day) => (day === "2027-03-10" ? bottles : 0));
       render(<TodayView today={today} waiting={false} onSet={onSet} />);
       return onSet;
     }
@@ -119,6 +121,68 @@ describe("the agent bridge", () => {
       const result = await agent.act({ steps: [{ ref: "Bottle 3 of 4, drunk", action: "press" }] });
       expect(result.ok).toBe(true);
       expect(onSet).toHaveBeenCalledWith(2);
+    });
+  });
+
+  describe("the plants page", () => {
+    function plantsPage(owned: string[] = ["mint"]) {
+      const onBuy = vi.fn(async () => true);
+      const onPutOnSill = vi.fn(async () => true);
+      render(<PlantsView plants={plantsAnswer(75, owned)} onBuy={onBuy} onPutOnSill={onPutOnSill} />);
+      return { onBuy, onPutOnSill };
+    }
+
+    function owner(answer: boolean) {
+      return vi.fn<AskOwner>(async () => answer);
+    }
+
+    it("opens a purchase's confirm, and buys only after the owner says yes", async () => {
+      const askOwner = owner(true);
+      const agent = createOrangeryAgent(AGENT_POLICY, askOwner);
+      const { onBuy } = plantsPage();
+
+      const opened = await reactAct(() =>
+        agent.act({ steps: [{ ref: "Buy the fern for 25 coins", action: "press" }] }),
+      );
+      expect(opened.ok).toBe(true);
+      expect(onBuy).not.toHaveBeenCalled();
+      expect(agent.snapshot()).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ label: "Buy the fern", confirm: "Spends 25 coins on the fern" }),
+        ]),
+      );
+
+      const bought = await reactAct(() => agent.act({ steps: [{ ref: "Buy the fern", action: "press" }] }));
+      expect(bought.ok).toBe(true);
+      expect(askOwner).toHaveBeenCalledWith("Spends 25 coins on the fern", expect.anything());
+      expect(onBuy).toHaveBeenCalledWith("fern");
+    });
+
+    it("spends nothing when the owner says no", async () => {
+      const agent = createOrangeryAgent(AGENT_POLICY, owner(false));
+      const { onBuy } = plantsPage();
+      await reactAct(() => agent.act({ steps: [{ ref: "Buy the aloe for 50 coins", action: "press" }] }));
+      const result = await reactAct(() => agent.act({ steps: [{ ref: "Buy the aloe", action: "press" }] }));
+      expect(result.ok).toBe(false);
+      expect(onBuy).not.toHaveBeenCalled();
+    });
+
+    it("puts an owned plant on the sill", async () => {
+      const agent = createOrangeryAgent();
+      const { onPutOnSill } = plantsPage(["mint", "fern"]);
+      const result = await reactAct(() => agent.act({ steps: [{ ref: "Put the fern on the sill", action: "press" }] }));
+      expect(result.ok).toBe(true);
+      expect(onPutOnSill).toHaveBeenCalledWith("fern");
+    });
+
+    it("can't press a purchase the balance can't cover", () => {
+      const agent = createOrangeryAgent();
+      plantsPage();
+      const geranium = agent.snapshot().find((component) => component.label === "Buy the geranium for 75 coins");
+      expect(geranium?.actions ?? []).toContain("press");
+      const lemon = agent.snapshot().find((component) => component.label === "Buy the lemon tree for 100 coins");
+      expect(lemon).toBeDefined();
+      expect(lemon?.actions ?? []).not.toContain("press");
     });
   });
 

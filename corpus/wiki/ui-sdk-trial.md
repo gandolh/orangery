@@ -1,5 +1,5 @@
 ---
-summary: Orangery's notes for the ui-sdk trial (0.1.0-beta.25, in place of Base UI, with its agent bridge), the trial the owner asked for on 2026-12-12 in three apps. Begun 2026-12-16 with the shell, sign-in and account page, then the boxes and the week strip. The cost (ui-sdk is the largest chunk, about 80 KB gzipped, and the bridge adds about 21 KB), what house-style's check-base-ui no longer sees, what was easier (a password field the agent can't read, a promise-returning confirm, a policy in one file), what was harder (React installed twice through the peer, an unstyled hosted confirm), the agent policy and the controls built so far. The verdict waits for the owner.
+summary: Orangery's notes for the ui-sdk trial (0.1.0-beta.25, in place of Base UI, with its agent bridge), the trial the owner asked for on 2026-12-12 in three apps. Begun 2026-12-16 with the shell, sign-in and account page, then the boxes and the week strip, then the seed shop with a purchase that asks the owner. The cost (ui-sdk is the largest chunk, about 80 KB gzipped, and the bridge adds about 21 KB), what house-style's check-base-ui no longer sees, what was easier (a password field the agent can't read, a promise-returning confirm, a policy in one file), what was harder (React installed twice through the peer, an unstyled hosted confirm), the agent policy and the controls built so far. The verdict waits for the owner.
 updated: 2026-12-16
 ---
 
@@ -36,6 +36,11 @@ PasswordField, Overlays, icons); the bridge in `web/src/agent/` is 80 lines.
 After the boxes, the week strip and the sync (brief 02, 2026-12-16): the main entry is 21.83 KB
 gzipped and the ui-sdk chunk is unchanged at 79.86 KB, since the boxes are Buttons. The wrappers
 are 341 lines (three icons more); the bridge is 87 (the boxes' rule).
+
+After the plants, the shop and the tab bar (brief 03, 2026-12-16): the main entry is 25.79 KB
+gzipped and the ui-sdk chunk is again unchanged at 79.86 KB, since the shop and the shelf are
+Buttons too; the CSS is 6.78 KB. The wrappers are 379 lines (four icons more); the bridge is 116
+(four rules more).
 
 ## What the checks no longer see
 
@@ -79,6 +84,17 @@ it names; a control on a page it doesn't render is refused by default, which is 
   one rule for the boxes covers what a tap can do, and the agent names a box by the same
   `aria-label` a screen reader reads ("Bottle 2 of 4, drunk"). (Brief 02.)
 
+- **The purchase asks the owner with no extra code.** The real "Buy the fern" button carries
+  `data-agent-confirm="Spends 25 coins on the fern"`; the agent test presses it on the real Plants
+  page, the bridge asks, and the purchase runs only on yes. (Brief 03.)
+- **What the balance can't cover isn't offered.** A purchase too dear is disabled but focusable,
+  and the snapshot gives it no `press`, so the agent can't try it. (Brief 03.)
+- **A pending button for a request.** "Buy the fern" and "Put the fern on the sill" return their
+  request's promise, so ui-sdk keeps them pending and ignores a second press: no double purchase,
+  with nothing written for it. The same behaviour the boxes had to avoid is the one these want.
+  (Brief 03.)
+- **The wrapper passes `ref` through**, so the shop's confirm takes focus when it opens. (Brief 03.)
+
 ## What was harder or broke
 
 - **React installed twice** (`0.1.0-beta.25`, npm 11.21.3 workspaces). Reproduction: `web` pins
@@ -101,6 +117,13 @@ it names; a control on a page it doesn't render is refused by default, which is 
   classes (padding, radius, colours, the disabled fade, hover and active), which `tailwind-merge`
   sorts out but a reader has to follow. A shape-free variant would be cleaner if more custom
   buttons come. (Brief 02.)
+- **The policy matches labels, not places.** A rule names a control by its words, so allowing
+  the shop's "Cancel" allows every "Cancel" (the Link Ward form's too, harmless there). A rule
+  can't say "only in the seed shop". The plant rules are built from the plant names in shared, so
+  a renamed button falls out of the policy and is refused, which the agent test catches only on the
+  pages it renders. (Brief 03.)
+- **The tab bar and the coins are plain links**, so an agent still can't open the Plants page by
+  itself; it acts on the page the owner has open. (Brief 03.)
 - **A press that returns a promise stays pending.** ui-sdk keeps a Button pending until its
   `onClick` promise settles, which a box must never do: its change shows at once and the sync runs
   outside the handler. Easy once read in the docs, easy to miss. (Brief 02.)
@@ -124,6 +147,12 @@ Controls built so far, and what the policy says:
 | Account | Link Ward, Current password, Continue to Ward, Cancel, Sign out | Refused |
 | Today   | Bottle 1 to 4 of 4 (the next empty box and the last filled one) | Allowed |
 | Today   | Try again (when Today couldn't load)          | Refused, not listed |
+| Plants  | Put the (plant) on the sill, on the shelf and in the offer after a purchase | Allowed |
+| Plants  | Buy the (plant) for N coins (opens the confirm) | Allowed |
+| Plants  | Buy the (plant) (the confirm, `data-agent-confirm`) | Asks the owner |
+| Plants  | Cancel, Not now                               | Allowed |
+| Plants  | Try again (when Plants couldn't load)          | Refused, not listed |
+| All     | The tab bar, the top bar and the coins link (plain links) | Not seen |
 
 ## Verdict
 

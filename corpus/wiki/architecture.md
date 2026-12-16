@@ -1,5 +1,5 @@
 ---
-summary: How Orangery is put together, as built on 2026-12-16. Three npm workspaces (shared, server, web); the page at /orangery/ and the API at /orangery-api, the prefix stripped by Caddy in production and by the server itself, so one build runs both ways; the API on 8816 and Vite on 5183; one SQLite file in DATA_DIR; a hand-written service worker that keeps the built shell and never touches the API; sign-in through the vendored ward-auth library; the web's parts from ui-sdk behind wrappers, with an agent bridge that refuses whatever its policy leaves out. Read before adding a route, a table, a page or a control.
+summary: How Orangery is put together, as built on 2026-12-16. Three npm workspaces (shared, server, web), the server's features (health, days, plants, coins) and the web's pages (Today, Plants, Account) behind a tab bar; the page at /orangery/ and the API at /orangery-api, the prefix stripped by Caddy in production and by the server itself, so one build runs both ways; the API on 8816 and Vite on 5183; one SQLite file in DATA_DIR; a hand-written service worker that keeps the built shell and never touches the API; sign-in through the vendored ward-auth library; the web's parts from ui-sdk behind wrappers, with an agent bridge that refuses whatever its policy leaves out. Read before adding a route, a table, a page or a control.
 updated: 2026-12-16
 ---
 
@@ -8,18 +8,22 @@ updated: 2026-12-16
 ## The three workspaces
 
 - **`shared/`**: what both sides read. The error codes and the error body's schema, the
-  Bucharest day helpers, and the Today answer with the function that builds it, so the server and
-  the page's offline view can't disagree ([tracker.md](tracker.md)). Built to `shared/dist` with
+  Bucharest day helpers, the Today answer with the function that builds its counts, so the server
+  and the page's offline view can't disagree ([tracker.md](tracker.md)), and the plants, their
+  prices and the rules for coins, stages, moods and cheers ([plants.md](plants.md)). Built to `shared/dist` with
   `tsc -b`, which `npm run dev`, `npm test` and the e2e tests run first.
 - **`server/`**: Fastify 5 with zod schemas (`@fastify/type-provider-zod`) and better-sqlite3. The
   entry is `server/src/server.ts`; `app.ts` builds the app from the settings and registers each
-  feature from `server/src/features/<name>/` (`health`, `days`), each with the clock in its
-  context, so tests set the time. Settings come from the environment through
+  feature from `server/src/features/<name>/` (`health`, `days`, `plants`, with `coins` used by
+  both), each with the clock in its context, so tests set the time. The owner's row, which every
+  feature hangs from, is in `server/src/domain/owners.ts`. Settings come from the environment through
   `config.ts`, which reads `.env` at the repo root when it exists and names a bad value without
   echoing it.
-- **`web/`**: React 19 with Vite 8 and Tailwind 4. Pages live in `web/src/features/<name>/`, the
-  ui-sdk wrappers in `web/src/components/ui/`, the agent bridge in `web/src/agent/`. A small
-  router in `web/src/router.ts` maps paths under the base to pages.
+- **`web/`**: React 19 with Vite 8 and Tailwind 4. Pages live in `web/src/features/<name>/`
+  (Today, Plants, Account, and the sign-in gate), the ui-sdk wrappers in `web/src/components/ui/`,
+  the agent bridge in `web/src/agent/`. A small router in `web/src/router.ts` maps paths under the
+  base to pages; `web/src/layout/AppShell.tsx` puts them in a tab bar on a phone and in the top
+  bar from 768 px.
 
 The house-style harness (`vendor/house-style/`, synced from the skills library) supplies the lint,
 format, dependency-cruiser and structure rules; `npm run check` runs them all.
@@ -96,4 +100,5 @@ browser has it. Signing in and out, linking Ward and the password are never list
 
 The browser tests (`npm run test:e2e`) start their own Vite and their own API on a scratch
 database with a throwaway password. Their API is `server/src/testing/browserServer.ts`, the real
-app plus one route that sets its clock; the production entry is `server/src/server.ts`.
+app plus a route that sets its clock and one that lays down a history; the production entry is
+`server/src/server.ts`.

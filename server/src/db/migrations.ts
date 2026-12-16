@@ -24,6 +24,37 @@ export const migrations: readonly string[] = [
     PRIMARY KEY (user_id, day)
   ) WITHOUT ROWID;
   `,
+  // 2: plants. The coins, each plant's full days, its stage and the mood are derived on every read; only the credit
+  // (the plant a full day grew) is stored, because the sill can change after the day filled.
+  `
+  ALTER TABLE owners ADD COLUMN sill_plant TEXT NOT NULL DEFAULT 'mint';
+
+  -- The plant on the sill when the day became full; NULL while the day is short.
+  ALTER TABLE days ADD COLUMN credited_to TEXT;
+  UPDATE days SET credited_to = 'mint' WHERE bottles = 4;
+
+  CREATE TABLE owned_plants (
+    user_id     TEXT    NOT NULL REFERENCES owners (user_id) ON DELETE CASCADE,
+    plant       TEXT    NOT NULL,
+    owned_at    TEXT    NOT NULL,
+    PRIMARY KEY (user_id, plant)
+  ) WITHOUT ROWID;
+
+  CREATE TABLE purchases (
+    id          INTEGER PRIMARY KEY,
+    user_id     TEXT    NOT NULL REFERENCES owners (user_id) ON DELETE CASCADE,
+    plant       TEXT    NOT NULL,
+    price       INTEGER NOT NULL CHECK (price >= 0),
+    bought_at   TEXT    NOT NULL
+  );
+  CREATE INDEX purchases_by_owner ON purchases (user_id);
+
+  -- Every owner starts with the mint, on the sill.
+  CREATE TRIGGER owners_start_with_the_mint AFTER INSERT ON owners BEGIN
+    INSERT INTO owned_plants (user_id, plant, owned_at) VALUES (NEW.user_id, 'mint', NEW.created_at);
+  END;
+  INSERT INTO owned_plants (user_id, plant, owned_at) SELECT user_id, 'mint', created_at FROM owners;
+  `,
 ];
 
 export function migrate(db: Database, list: readonly string[] = migrations): void {

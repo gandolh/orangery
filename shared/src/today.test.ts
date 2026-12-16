@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./day.js";
-import { buildToday, fullDaysEndingOn, todaySchema } from "./today.js";
+import { buildCounts, fullDaysEndingOn, todayCountsSchema } from "./today.js";
 
 const TODAY = "2027-03-29";
 
@@ -12,7 +12,7 @@ function counts(history: readonly number[]): (day: string) => number {
 
 function today(history: readonly number[], firstDay = "2027-01-01") {
   const bottlesOn = counts(history);
-  return buildToday(TODAY, firstDay, bottlesOn, fullDaysEndingOn(addDays(TODAY, -2), bottlesOn));
+  return buildCounts(TODAY, firstDay, bottlesOn, fullDaysEndingOn(addDays(TODAY, -2), bottlesOn));
 }
 
 describe("the streak", () => {
@@ -44,7 +44,7 @@ describe("the streak", () => {
   });
 });
 
-describe("buildToday", () => {
+describe("buildCounts", () => {
   it("lists the last seven days, today last, and today's count", () => {
     const answer = today([3, 4, 1, 0, 2, 4, 4, 4]);
     expect(answer.today).toBe(TODAY);
@@ -59,7 +59,7 @@ describe("buildToday", () => {
       "2027-03-29",
     ]);
     expect(answer.week.map((day) => day.bottles)).toEqual([4, 4, 2, 0, 1, 4, 3]);
-    expect(todaySchema.parse(answer)).toEqual(answer);
+    expect(todayCountsSchema.parse(answer)).toEqual(answer);
   });
 
   it("agrees with the full history when only today and yesterday change", () => {
@@ -67,7 +67,7 @@ describe("buildToday", () => {
     const after = [4, 4, 4, 4, 4];
     const stored = counts(before);
     const changed = counts(after);
-    const rebuilt = buildToday(TODAY, "2027-01-01", changed, fullDaysEndingOn(addDays(TODAY, -2), stored));
+    const rebuilt = buildCounts(TODAY, "2027-01-01", changed, fullDaysEndingOn(addDays(TODAY, -2), stored));
     expect(rebuilt).toEqual(today(after));
     expect(rebuilt.streak).toBe(5);
   });

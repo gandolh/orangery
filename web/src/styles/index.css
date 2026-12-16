@@ -39,6 +39,15 @@
   --color-on-water: light-dark(#fbfdff, #0b1d31);
   --color-water-tint: light-dark(#dfeaf7, #1a2a3c);
   --color-coin: light-dark(#8a5a00, #f0c25e);
+  --color-coin-tint: light-dark(#f7ecd5, #3a2f17);
+  --color-leaf: light-dark(#3f8a35, #7cc46d);
+  --color-leaf-dry: light-dark(#9a8a2e, #c7b45a);
+  --color-stem: light-dark(#2f6b28, #5fa553);
+  --color-pot: light-dark(#b5603a, #c8734c);
+  --color-pot-rim: light-dark(#9a4d2c, #a95c3a);
+  --color-soil: light-dark(#5a3d2b, #3d2a1e);
+  --color-seed: light-dark(#c9a46a, #d9b77e);
+  --color-window: light-dark(#e8f0f4, #1a2226);
   --color-danger: light-dark(#ad2a2c, #f47b79);
   --color-toast-surface: light-dark(#191c17, #e9ece5);
   --color-toast-ink: light-dark(#f2f4ef, #191c17);
@@ -85,7 +94,8 @@
   --height-topbar: 56px;
   --height-tabbar: 64px;
   --height-box: 112px; /* one of the four bottle boxes */
-  --height-sill: 160px; /* the plant on the sill, a placeholder until the plants are drawn */
+  --height-sill: 160px; /* the plant on the sill */
+  --height-shelf-plant: 96px; /* a plant on the shelf or in the seed shop */
   --container-page: 560px;
   --container-gate: 380px;
   --container-dialog: 400px;
@@ -107,6 +117,8 @@
   --animate-toast-in: toast-in var(--duration-slow) var(--ease-out);
   --animate-scrim-in: scrim-in var(--duration-normal) var(--ease-out);
   --animate-gate-wait-in: gate-wait-in var(--duration-normal) var(--ease-out) 400ms both;
+  --animate-cheer: cheer 900ms var(--ease-out);
+  --animate-cheer-note-in: cheer-note-in var(--duration-slow) var(--ease-out);
 
   @keyframes dialog-in {
     from {
@@ -131,6 +143,33 @@
   @keyframes gate-wait-in {
     from {
       opacity: 0;
+    }
+  }
+
+  @keyframes cheer {
+    0%,
+    100% {
+      scale: 1;
+      rotate: 0deg;
+    }
+    25% {
+      scale: 1.08;
+      rotate: -4deg;
+    }
+    50% {
+      scale: 1.04;
+      rotate: 4deg;
+    }
+    75% {
+      scale: 1.06;
+      rotate: -2deg;
+    }
+  }
+
+  @keyframes cheer-note-in {
+    from {
+      opacity: 0;
+      translate: 0 6px;
     }
   }
 }

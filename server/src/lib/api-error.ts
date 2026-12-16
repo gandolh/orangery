@@ -9,6 +9,9 @@ export const ERROR_STATUS = {
   not_found: 404,
   conflict: 409,
   day_closed: 409,
+  already_owned: 409,
+  not_enough_coins: 409,
+  not_owned: 409,
   rate_limited: 429,
   internal: 500,
 } as const satisfies Record<ErrorCode, number>;

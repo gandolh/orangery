@@ -3,18 +3,17 @@ import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { z } from "zod";
 import type { Db } from "../../db/open.js";
 import { currentUserId } from "../../plugins/auth/guard.js";
-import type { DayStore } from "./store.js";
-import { setBottles, todayFor } from "./today.js";
+import { todayFor, writeDay, type TodayStores } from "./today.js";
 
 export interface DayRoutesOptions {
   db: Db;
-  days: DayStore;
+  stores: TodayStores;
   now: () => Date;
 }
 
-export const dayRoutes: FastifyPluginAsyncZod<DayRoutesOptions> = async (app, { db, days, now }) => {
+export const dayRoutes: FastifyPluginAsyncZod<DayRoutesOptions> = async (app, { db, stores, now }) => {
   app.get("/api/today", { schema: { response: { 200: todaySchema } } }, (request) =>
-    todayFor(days, currentUserId(request), now()),
+    db.transaction(() => todayFor(stores, currentUserId(request), now()))(),
   );
 
   app.put(
@@ -26,13 +25,7 @@ export const dayRoutes: FastifyPluginAsyncZod<DayRoutesOptions> = async (app, { 
         response: { 200: dayWriteResultSchema },
       },
     },
-    (request) => {
-      const userId = currentUserId(request);
-      const at = now();
-      return db.transaction(() => {
-        setBottles(days, userId, request.params.day, request.body.bottles, at);
-        return { today: todayFor(days, userId, at) };
-      })();
-    },
+    (request) =>
+      db.transaction(() => writeDay(stores, currentUserId(request), request.params.day, request.body.bottles, now()))(),
   );
 };

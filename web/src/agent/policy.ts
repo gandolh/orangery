@@ -1,3 +1,4 @@
+import { PLANTS } from "@orangery/shared";
 import type { AgentAction } from "@ui-sdk/react/agent";
 
 /**
@@ -17,12 +18,40 @@ export interface AgentRule {
  * What an agent may do on Orangery's pages. Signing in and out, linking Ward and the password need a person, so
  * they are not here.
  */
+const PLANT_NAMES = Object.values(PLANTS)
+  .map((plant) => plant.name)
+  .join("|");
+
 export const AGENT_POLICY: readonly AgentRule[] = [
   {
     component: "button",
     action: "press",
     label: /^Bottle [1-4] of 4, (drunk|not drunk yet)$/,
     why: 'Filling today\'s next box and taking back the last: what an assistant does when told "I drank a bottle". Only today changes, and the other boxes do nothing.',
+  },
+  {
+    component: "button",
+    action: "press",
+    label: new RegExp(`^Put the (${PLANT_NAMES}) on the sill$`),
+    why: "Moving a plant between the shelf and the sill: nothing is spent or lost, and it moves back the same way.",
+  },
+  {
+    component: "button",
+    action: "press",
+    label: new RegExp(`^Buy the (${PLANT_NAMES}) for \\d+ coins?$`),
+    why: "Opens a purchase's confirm in the shop row; it spends nothing.",
+  },
+  {
+    component: "button",
+    action: "press",
+    label: new RegExp(`^Buy the (${PLANT_NAMES})$`),
+    why: "Spends coins, so the button carries data-agent-confirm and the owner says yes to each purchase first.",
+  },
+  {
+    component: "button",
+    action: "press",
+    label: /^(Cancel|Not now)$/,
+    why: "Closing a purchase's confirm, or the offer to put a new plant on the sill: both leave things as they are.",
   },
 ];
 

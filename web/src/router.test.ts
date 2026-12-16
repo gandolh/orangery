@@ -7,6 +7,7 @@ describe("the router", () => {
     expect(matchRoute("/orangery", "/orangery/")).toBe("today");
     expect(matchRoute("/orangery/login", "/orangery/")).toBe("login");
     expect(matchRoute("/orangery/account/", "/orangery/")).toBe("account");
+    expect(matchRoute("/orangery/plants", "/orangery/")).toBe("plants");
   });
 
   it("matches nothing outside the base or on an unknown page", () => {

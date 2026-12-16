@@ -6,8 +6,11 @@ import { databasePath, openDb, type Db } from "./db/open.js";
 import { auth } from "./plugins/auth/index.js";
 import { errors } from "./plugins/errors.js";
 import { jsonBodyParser } from "./plugins/json-body.js";
+import { createOwnerStore } from "./domain/owners.js";
+import { createCoinStore } from "./features/coins/index.js";
 import { createDayStore, dayRoutes } from "./features/days/index.js";
 import { healthRoutes } from "./features/health/index.js";
+import { createPlantStore, plantRoutes } from "./features/plants/index.js";
 import { stripPrefix } from "./lib/strip-prefix.js";
 
 export interface FeatureContext {
@@ -21,7 +24,13 @@ export type Feature = (app: FastifyInstance, ctx: FeatureContext) => PromiseLike
 
 const FEATURES: Feature[] = [
   (app) => app.register(healthRoutes),
-  (app, { db, now }) => app.register(dayRoutes, { db, days: createDayStore(db), now }),
+  (app, { db, now }) => {
+    const owners = createOwnerStore(db);
+    const garden = { plants: createPlantStore(db), coins: createCoinStore(db) };
+    return app
+      .register(dayRoutes, { db, now, stores: { ...garden, owners, days: createDayStore(db) } })
+      .register(plantRoutes, { db, now, owners, stores: garden });
+  },
 ];
 
 export type ServerOptions = Pick<

@@ -1,4 +1,4 @@
-import { dayWriteResultSchema, todaySchema, type Today } from "@orangery/shared";
+import { dayWriteResultSchema, todaySchema, type Cheer, type Today } from "@orangery/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { notify } from "../../components/ui/Overlays";
 import { apiRequest, type ApiError } from "../../lib/api";
@@ -23,9 +23,18 @@ function sayRefused(day: string, error: ApiError): void {
   });
 }
 
+/** A cheer to play, numbered so the same kind twice plays twice. */
+export interface CheerShown {
+  cheer: Cheer;
+  id: number;
+}
+
 export interface TodayHandle {
   /** What the page shows: the server's answer with the counts still waiting laid over it. */
   today: Today | null;
+  /** The cheer the last write made, until the page has played it. */
+  cheer: CheerShown | null;
+  cheerPlayed(): void;
   waiting: boolean;
   loadError: ApiError | null;
   setBottles(day: string, bottles: number): void;
@@ -38,11 +47,16 @@ export interface TodayHandle {
  */
 export function useToday(username: string): TodayHandle {
   const [state, setState] = useState<SyncState>(NOTHING_YET);
+  const [cheer, setCheer] = useState<CheerShown | null>(null);
   const sync = useRef<DaySync | null>(null);
 
   useEffect(() => {
     const current = createDaySync(transport, storedPending(`orangery.pending.${username}`, localStorage), {
       onRefused: sayRefused,
+      onWritten: (result) => {
+        const made = result.cheer;
+        if (made !== null) setCheer((last) => ({ cheer: made, id: (last?.id ?? 0) + 1 }));
+      },
     });
     sync.current = current;
     const unsubscribe = current.subscribe(() => setState(current.state()));
@@ -63,7 +77,8 @@ export function useToday(username: string): TodayHandle {
 
   const setBottles = useCallback((day: string, bottles: number) => sync.current?.set(day, bottles), []);
   const retry = useCallback(() => sync.current?.refresh(), []);
+  const cheerPlayed = useCallback(() => setCheer(null), []);
   const today = useMemo(() => (state.answer === null ? null : withPending(state.answer, state.pending)), [state]);
 
-  return { today, waiting: state.waiting, loadError: state.loadError, setBottles, retry };
+  return { today, cheer, cheerPlayed, waiting: state.waiting, loadError: state.loadError, setBottles, retry };
 }

@@ -71,5 +71,15 @@ export function dayStart(day: string): number {
   return midnightUtc - offsetAt(guess);
 }
 
+/** A day holds four bottles: the goal and the most it takes. */
+export const BOTTLES_PER_DAY = 4;
+
+export const bottlesSchema = z.number().int().min(0).max(BOTTLES_PER_DAY);
+
+/** A full day has four bottles. */
+export function isFull(bottles: number): boolean {
+  return bottles >= BOTTLES_PER_DAY;
+}
+
 /** A day written `YYYY-MM-DD`, checked to be a real one. */
 export const daySchema = z.string().refine(isDay, { message: "A day is written YYYY-MM-DD." });

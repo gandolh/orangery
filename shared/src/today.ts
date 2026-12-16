@@ -1,13 +1,8 @@
 import { z } from "zod";
-import { addDays, daySchema } from "./day.js";
-
-/** A day holds four bottles: the goal and the most it takes. */
-export const BOTTLES_PER_DAY = 4;
+import { addDays, bottlesSchema, daySchema, isFull } from "./day.js";
 
 /** Days the week strip shows, today last. */
 export const WEEK_LENGTH = 7;
-
-export const bottlesSchema = z.number().int().min(0).max(BOTTLES_PER_DAY);
 
 export const weekDaySchema = z.object({
   day: daySchema,
@@ -16,7 +11,8 @@ export const weekDaySchema = z.object({
   counted: z.boolean(),
 });
 
-export const todaySchema = z.object({
+/** The tracker's half of the Today answer: the day, its bottles, the week strip and the streak. */
+export const todayCountsSchema = z.object({
   /** The Bucharest day the server says it is. */
   today: daySchema,
   bottles: bottlesSchema,
@@ -29,19 +25,8 @@ export const todaySchema = z.object({
   streakBefore: z.number().int().min(0),
 });
 
-/** `PUT /api/days/:day`: the count to set, not one to add, so a retried write is harmless. */
-export const dayWriteSchema = z.object({ bottles: bottlesSchema });
-
-export const dayWriteResultSchema = z.object({ today: todaySchema });
-
 export type WeekDay = z.infer<typeof weekDaySchema>;
-export type Today = z.infer<typeof todaySchema>;
-export type DayWrite = z.infer<typeof dayWriteSchema>;
-export type DayWriteResult = z.infer<typeof dayWriteResultSchema>;
-
-export function isFull(bottles: number): boolean {
-  return bottles >= BOTTLES_PER_DAY;
-}
+export type TodayCounts = z.infer<typeof todayCountsSchema>;
 
 /** Full days in a row ending on `day`, reading each day's bottles from `bottlesOn`. */
 export function fullDaysEndingOn(day: string, bottlesOn: (day: string) => number): number {
@@ -51,15 +36,15 @@ export function fullDaysEndingOn(day: string, bottlesOn: (day: string) => number
 }
 
 /**
- * The Today answer from the day, the first day, the bottles of the last seven days and the streak that ended the day
- * before yesterday. The server builds it from its rows; a page rebuilds it with the writes that are still waiting.
+ * The tracker's half of Today from the day, the first day, the bottles of the last seven days and the streak that
+ * ended the day before yesterday. The server builds it from its rows; a page rebuilds it with the writes still waiting.
  */
-export function buildToday(
+export function buildCounts(
   today: string,
   firstDay: string,
   bottlesOn: (day: string) => number,
   streakBefore: number,
-): Today {
+): TodayCounts {
   const week = Array.from({ length: WEEK_LENGTH }, (_, index): WeekDay => {
     const day = addDays(today, index - (WEEK_LENGTH - 1));
     const counted = day >= firstDay;

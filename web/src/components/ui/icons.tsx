@@ -77,3 +77,41 @@ export function CloudOffIcon({ size = 18 }: { size?: number }) {
     </Icon>
   );
 }
+
+export function CoinIcon({ size = 18 }: { size?: number }) {
+  return (
+    <Icon size={size}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5v9" />
+      <path d="M14.6 9.6c-.5-.8-1.5-1.3-2.6-1.3-1.5 0-2.6.8-2.6 1.9 0 2.6 5.3 1.4 5.3 4 0 1.1-1.2 2-2.7 2-1.2 0-2.2-.5-2.7-1.4" />
+    </Icon>
+  );
+}
+
+export function SunIcon({ size = 22 }: { size?: number }) {
+  return (
+    <Icon size={size}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
+    </Icon>
+  );
+}
+
+export function SproutIcon({ size = 22 }: { size?: number }) {
+  return (
+    <Icon size={size}>
+      <path d="M12 21v-9" />
+      <path d="M12 12c0-4 3-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5Z" />
+      <path d="M12 14.5c0-3.3-2.6-5.5-6.5-5.5 0 3.8 2.6 5.5 6.5 5.5Z" />
+    </Icon>
+  );
+}
+
+export function PersonIcon({ size = 22 }: { size?: number }) {
+  return (
+    <Icon size={size}>
+      <circle cx="12" cy="8" r="3.8" />
+      <path d="M4.5 20.5c.8-3.9 3.8-6 7.5-6s6.7 2.1 7.5 6" />
+    </Icon>
+  );
+}

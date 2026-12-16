@@ -1,5 +1,5 @@
 ---
-summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only and refuses other days with day_closed; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move. Read before touching the boxes, the week strip, the streak or the sync.
+summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only and refuses other days with day_closed; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move. The Today answer also carries the garden (plants.md). Read before touching the boxes, the week strip, the streak or the sync.
 updated: 2026-12-16
 ---
 
@@ -29,7 +29,8 @@ Migration 1 (`server/src/db/migrations.ts`):
 - **`owners`**: one row per account, holding its **first day**, the day of its first Today
   request. Days before it are never missed.
 - **`days`**: the account, the day, the bottles (0 to 4, checked by the database too) and when
-  it last changed. A day without a row has 0 bottles.
+  it last changed. A day without a row has 0 bottles. Migration 2 adds the plant a full day was
+  credited to ([plants.md](plants.md)).
 
 The streak and the week are worked out from the rows on every read; nothing derived is stored.
 
@@ -40,10 +41,12 @@ Both sit behind the sign-in guard (`server/src/features/days/`).
 - **`GET /api/today`** answers `today`, `bottles`, `firstDay`, `week` (seven days, today last,
   each with its bottles and `counted: false` before the first day), `streak`, and `streakBefore`:
   full days in a row ending the day before yesterday. With `streakBefore`, a page can work out the
-  streak itself while a write to today or yesterday is still waiting (`buildToday` in
-  `shared/src/today.ts` does it for both sides).
+  streak itself while a write to today or yesterday is still waiting (`buildCounts` in
+  `shared/src/today.ts` does it for both sides). The answer also carries `garden`, the plants'
+  half ([plants.md](plants.md)).
 - **`PUT /api/days/:day`** with `{ "bottles": n }` sets that day's count and answers
-  `{ "today": ... }`. It sets rather than adds, so a retried write is harmless. Only **today and
+  `{ "today": ..., "cheer": ... }`, the cheer being null unless the write made the day full
+  ([plants.md](plants.md)). It sets rather than adds, so a retried write is harmless. Only **today and
   yesterday** are open, so a tap queued before midnight still lands. Any other day, or a day before
   the first day, answers 409 `day_closed` in the contract's error shape. A count outside 0 to 4,
   or a day that doesn't exist, answers 400 `validation`.
@@ -85,6 +88,7 @@ the new day itself (`moveToDay`) and catches up when the network is back.
 ## The browser tests
 
 `web/e2e/today.spec.ts` walks the boxes, a reload, offline and back, and midnight. The API they run
-against is `server/src/testing/browserServer.ts`: the real app on a scratch database with one extra
-route, `PUT /testing/clock`, which sets the server's clock so it crosses midnight with the page's
-fake clock. The production entry, `server/src/server.ts`, has no such route.
+against is `server/src/testing/browserServer.ts`: the real app on a scratch database with two extra
+routes: `PUT /testing/clock`, which sets the server's clock so it crosses midnight with the page's
+fake clock, and `PUT /testing/history`, which starts the signed-in owner again from a given first
+day with given days. The production entry, `server/src/server.ts`, has neither.

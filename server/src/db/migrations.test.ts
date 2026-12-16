@@ -78,4 +78,35 @@ describe("migrate", () => {
       db.close();
     }
   });
+
+  it("gives owners from before the plants the mint, on the sill, with their full days credited to it", () => {
+    const db = new Database(":memory:");
+    try {
+      db.exec("CREATE TABLE auth_users (id TEXT PRIMARY KEY)");
+      migrate(db, migrations.slice(0, 1));
+      db.exec(`
+        INSERT INTO auth_users (id) VALUES ('u1');
+        INSERT INTO owners (user_id, first_day, created_at) VALUES ('u1', '2027-03-01', '2027-03-01T08:00:00Z');
+        INSERT INTO days (user_id, day, bottles, changed_at) VALUES
+          ('u1', '2027-03-01', 4, 'x'), ('u1', '2027-03-02', 3, 'x');
+      `);
+      migrate(db);
+      expect(db.prepare("SELECT sill_plant FROM owners").get()).toEqual({ sill_plant: "mint" });
+      expect(db.prepare("SELECT plant, owned_at FROM owned_plants").all()).toEqual([
+        { plant: "mint", owned_at: "2027-03-01T08:00:00Z" },
+      ]);
+      expect(db.prepare("SELECT day, credited_to FROM days ORDER BY day").all()).toEqual([
+        { day: "2027-03-01", credited_to: "mint" },
+        { day: "2027-03-02", credited_to: null },
+      ]);
+
+      db.exec(`
+        INSERT INTO auth_users (id) VALUES ('u2');
+        INSERT INTO owners (user_id, first_day, created_at) VALUES ('u2', '2027-03-05', '2027-03-05T08:00:00Z');
+      `);
+      expect(db.prepare("SELECT plant FROM owned_plants WHERE user_id = 'u2'").all()).toEqual([{ plant: "mint" }]);
+    } finally {
+      db.close();
+    }
+  });
 });

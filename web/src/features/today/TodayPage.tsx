@@ -1,11 +1,12 @@
-import { BOTTLES_PER_DAY, type Today } from "@orangery/shared";
+import { BOTTLES_PER_DAY, isFull, type Today } from "@orangery/shared";
 import { useEffect } from "react";
 import { useSession } from "../../../vendor/ward/ward-auth-react.js";
 import { Button } from "../../components/ui/Button";
 import { CloudOffIcon } from "../../components/ui/icons";
 import { Boxes } from "./Boxes";
 import { longDay } from "./model";
-import { useToday } from "./useToday";
+import { Sill } from "./Sill";
+import { useToday, type CheerShown } from "./useToday";
 import { WeekStrip } from "./WeekStrip";
 
 const CARD = "flex flex-col gap-4 rounded-card border border-hairline bg-surface p-5 shadow-card";
@@ -18,9 +19,11 @@ export interface TodayViewProps {
   today: Today;
   waiting: boolean;
   onSet: (bottles: number) => void;
+  cheer?: CheerShown | null;
+  onCheerPlayed?: () => void;
 }
 
-export function TodayView({ today, waiting, onSet }: TodayViewProps) {
+export function TodayView({ today, waiting, onSet, cheer, onCheerPlayed }: TodayViewProps) {
   return (
     <section className="flex flex-col gap-6" aria-labelledby="today-heading">
       <hgroup className="flex flex-col gap-1">
@@ -30,9 +33,7 @@ export function TodayView({ today, waiting, onSet }: TodayViewProps) {
         <p className="text-body text-muted">{longDay(today.today)}</p>
       </hgroup>
 
-      <div className="flex h-sill items-end justify-center rounded-card border border-dashed border-outline px-5 pb-4">
-        <p className="text-small text-muted">The plant on the sill grows here.</p>
-      </div>
+      <Sill garden={today.garden} todayFull={isFull(today.bottles)} cheer={cheer} onCheerPlayed={onCheerPlayed} />
 
       <div className={CARD}>
         <Boxes bottles={today.bottles} onSet={onSet} />
@@ -58,7 +59,7 @@ export function TodayView({ today, waiting, onSet }: TodayViewProps) {
 }
 
 function SignedInToday({ username }: { username: string }) {
-  const { today, waiting, loadError, setBottles, retry } = useToday(username);
+  const { today, cheer, cheerPlayed, waiting, loadError, setBottles, retry } = useToday(username);
 
   if (today === null) {
     if (loadError === null) {
@@ -75,7 +76,15 @@ function SignedInToday({ username }: { username: string }) {
       </div>
     );
   }
-  return <TodayView today={today} waiting={waiting} onSet={(bottles) => setBottles(today.today, bottles)} />;
+  return (
+    <TodayView
+      today={today}
+      waiting={waiting}
+      onSet={(bottles) => setBottles(today.today, bottles)}
+      cheer={cheer}
+      onCheerPlayed={cheerPlayed}
+    />
+  );
 }
 
 export function TodayPage() {

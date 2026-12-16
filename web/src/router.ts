@@ -1,8 +1,9 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore, type MouseEvent } from "react";
 import { appBase } from "./lib/base";
 
 export const ROUTES = {
   today: "/",
+  plants: "/plants",
   login: "/login",
   account: "/account",
 } as const;
@@ -37,6 +38,15 @@ export function navigate(name: RouteName, options: { replace?: boolean } = {}): 
     window.scrollTo(0, 0);
   }
   window.dispatchEvent(new Event(NAVIGATE_EVENT));
+}
+
+/** A link's click handler that moves within the app, leaving modified clicks (a new tab) to the browser. */
+export function followLink(name: RouteName) {
+  return (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    navigate(name);
+  };
 }
 
 function subscribe(onChange: () => void): () => void {

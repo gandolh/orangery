@@ -1,4 +1,5 @@
-import { buildToday, dayStart, type Today } from "@orangery/shared";
+import { dayStart, type Today } from "@orangery/shared";
+import { todayAnswer } from "../../testing/today";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../lib/api";
 import type { Pending } from "./model";
@@ -13,7 +14,7 @@ function fakeServer(today = TODAY) {
     online: true,
     writes: [] as [string, number][],
     answer(): Today {
-      return buildToday(today, "2027-03-01", (day) => counts.get(day) ?? 0, 0);
+      return todayAnswer(today, "2027-03-01", (day) => counts.get(day) ?? 0);
     },
     transport: {
       fetchToday: () => {
@@ -25,7 +26,7 @@ function fakeServer(today = TODAY) {
         if (day < "2027-03-09") return Promise.reject(new ApiError(409, "day_closed", "closed"));
         server.writes.push([day, bottles]);
         counts.set(day, bottles);
-        return Promise.resolve({ today: server.answer() });
+        return Promise.resolve({ today: server.answer(), cheer: null });
       },
     },
   };

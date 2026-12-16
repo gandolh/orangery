@@ -1,4 +1,13 @@
-import { BOTTLES_PER_DAY, addDays, buildToday, isFull, type Today } from "@orangery/shared";
+import {
+  BOTTLES_PER_DAY,
+  addDays,
+  buildCounts,
+  isFull,
+  moodOf,
+  payFor,
+  type Today,
+  type TodayCounts,
+} from "@orangery/shared";
 
 /** Counts set on this device that the server hasn't confirmed yet, one per day. */
 export type Pending = Readonly<Record<string, number>>;
@@ -8,9 +17,21 @@ function lookupIn(answer: Today, pending: Pending): (day: string) => number {
   return (day) => pending[day] ?? known.get(day) ?? 0;
 }
 
+/**
+ * The server's answer with other counts: the mood and the next pay follow the counts at once, while the coins and the
+ * plant's full days wait for the server, which owns the credits.
+ */
+function withCounts(answer: Today, counts: TodayCounts): Today {
+  const { garden } = answer;
+  return {
+    ...counts,
+    garden: { ...garden, sill: { ...garden.sill, mood: moodOf(counts) }, nextPay: payFor(counts.streak + 1) },
+  };
+}
+
 /** What the page shows: the server's answer with the writes still waiting laid over it. */
 export function withPending(answer: Today, pending: Pending): Today {
-  return buildToday(answer.today, answer.firstDay, lookupIn(answer, pending), answer.streakBefore);
+  return withCounts(answer, buildCounts(answer.today, answer.firstDay, lookupIn(answer, pending), answer.streakBefore));
 }
 
 /**
@@ -26,7 +47,10 @@ export function moveToDay(answer: Today, pending: Pending, day: string): Today {
   for (; at > known && isFull(lookup(at)); at = addDays(at, -1)) streakBefore += 1;
   if (at <= known) streakBefore += answer.streakBefore;
   const stored = new Map(answer.week.map((entry) => [entry.day, entry.bottles]));
-  return buildToday(day, answer.firstDay, (each) => stored.get(each) ?? 0, streakBefore);
+  return withCounts(
+    answer,
+    buildCounts(day, answer.firstDay, (each) => stored.get(each) ?? 0, streakBefore),
+  );
 }
 
 /** What a tap on box `index` (from 0) sets today's count to, or null when that box does nothing. */

@@ -1,4 +1,5 @@
-import { buildToday, fullDaysEndingOn } from "@orangery/shared";
+import { fullDaysEndingOn } from "@orangery/shared";
+import { todayAnswer } from "../../testing/today";
 import { describe, expect, it } from "vitest";
 import { boxLabel, longDay, moveToDay, streakText, tapResult, weekDayLabel, withPending } from "./model";
 
@@ -6,7 +7,7 @@ const TODAY = "2027-03-10";
 
 function answer(byDay: Record<string, number>, firstDay = "2027-02-01") {
   const bottlesOn = (day: string) => byDay[day] ?? 0;
-  return buildToday(TODAY, firstDay, bottlesOn, fullDaysEndingOn("2027-03-08", bottlesOn));
+  return todayAnswer(TODAY, firstDay, bottlesOn, fullDaysEndingOn("2027-03-08", bottlesOn));
 }
 
 describe("tapResult", () => {
@@ -67,5 +68,17 @@ describe("moveToDay", () => {
     expect(moved.streak).toBe(0);
     expect(moved.streakBefore).toBe(0);
     expect(moveToDay(server, {}, "2027-03-09")).toBe(server);
+  });
+});
+
+describe("the garden while writes wait", () => {
+  it("turns the mood with the counts, and leaves the coins for the server", () => {
+    const base = todayAnswer(TODAY, "2027-02-01", (day) => (day === "2027-03-09" ? 2 : 0), 0, { coins: 40 });
+    expect(base.garden.sill.mood).toBe("thirsty");
+
+    const full = withPending(base, { [TODAY]: 4 });
+    expect(full.garden.sill.mood).toBe("happy");
+    expect(full.garden.coins).toBe(40);
+    expect(full.garden.nextPay).toBe(2);
   });
 });
