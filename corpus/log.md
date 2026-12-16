@@ -28,3 +28,7 @@ The owner asked to try Vercel's ui-sdk in Lectern, Oriel and Orangery, and to in
 ## [2026-12-16] done | Brief 01: the skeleton, sign-in and an installable shell
 
 [Brief 01](briefs/done/01-skeleton-sign-in-and-an-installable-shell.md) is built in 961dba1: three workspaces on Node 26.15.0, the API on 8816 with the prefix stripped, sign-in through ward-auth, the page on ui-sdk `0.1.0-beta.25` with its agent bridge (an empty policy so far), a manifest, placeholder icons and a service worker that opens the shell offline. New pages: [architecture.md](wiki/architecture.md) and [ui-sdk-trial.md](wiki/ui-sdk-trial.md). Left for the owner: Ward's seed entry (no push access to that repo from here) and the image build.
+
+## [2026-12-16] done | Brief 02: four boxes, the Bucharest day, sync and the week strip
+
+[Brief 02](briefs/done/02-four-boxes-the-day-and-the-week-strip.md) is built in 987f488: the Bucharest day helper in shared, the `owners` and `days` tables, `GET /api/today` and `PUT /api/days/:day` (today and yesterday only), the four boxes, an offline queue that sends one count per day in order, the midnight move, the week strip and the streak. New page: [tracker.md](wiki/tracker.md). The browser tests now run against a test-only API entry with a settable clock.

@@ -69,3 +69,31 @@ The plant's place on the screen stays a plain placeholder here.
   fake clock at 23:59:50 Bucharest time, watch the boxes empty at midnight. Desktop at 1280 x 800
   once.
 - Screenshots of the walk stay out of git.
+
+## Outcome (2026-12-16)
+
+Built in 987f488. `shared/src/day.ts` has `dayOf`, `dayStart` and `addDays` on `Intl` with
+Europe/Bucharest; `shared/src/today.ts` has the Today answer and `buildToday`, which the server and
+the page's offline view both use. Migration 1 adds `owners` (the first day) and `days`. The answer
+also carries `streakBefore` (full days in a row ending the day before yesterday), so the page can
+work out the streak while a write waits. A closed day answers 409 with a new error code,
+`day_closed`. The boxes are allowed in the agent policy, and the boxes that do nothing are disabled
+but focusable. The sill is a dashed placeholder. Details: `corpus/wiki/tracker.md`.
+
+**Tests:** 135 in 18 files (server 89, shared 18, web 28) and 7 Playwright. The brief's list is
+covered: the day helper both sides of midnight and on 28 March and 31 October 2027 (23 and 25
+hours long); the streak (today full, under way, a gap, the start day); the write window (today and
+yesterday taken, the day before and tomorrow refused, 5 refused); the queue (a tap offline, then
+online, sent once).
+
+**Checks run:** `npm run check` (exit 0). The walk at 412 x 915 against a scratch database, as
+`web/e2e/today.spec.ts`: four taps, the last taken back, a reload showing three; offline, a tap, the
+waiting note, online and synced; a fake clock at 23:59:50 Bucharest time and the boxes empty at
+midnight (the test fails with the midnight timer switched off, tried once). The browser tests'
+API is a test-only entry, `server/src/testing/browserServer.ts`, whose clock they set, so the
+server crosses midnight with the page. Desktop at 1280 x 800 once, light and dark at 412 x 915;
+the screenshots stayed out of git.
+
+**Not done:** none of the brief. The page still can't open offline past the sign-in gate (it
+can't check the session); offline taps on an open page work, and waiting counts go up on the next
+open. brief-board was not installed here.

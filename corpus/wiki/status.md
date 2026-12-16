@@ -1,5 +1,5 @@
 ---
-summary: Where Orangery stands, as of 2026-12-16. Brief 01 is built - three workspaces on Node 26.15.0, the API with ward-auth sign-in, the page on ui-sdk with its agent bridge, installable and opening offline - with Ward's seed entry and the image build left for the owner. Briefs 02-06 are in todo (the four boxes with the Bucharest day and the week strip, coins with the seed shop and growing plants, the mint art pilot with the look and a stop for the owner, the other five plants, the 20:00 reminder), and vps-deploy holds the stack brief. The order to build them in. The web is a ui-sdk trial the owner asked for in three apps.
+summary: Where Orangery stands, as of 2026-12-16. Briefs 01 and 02 are built - three workspaces on Node 26.15.0, the API with ward-auth sign-in, the page on ui-sdk with its agent bridge, installable and opening offline; then the four boxes on the Bucharest day, an offline queue, the midnight move, the week strip and the streak - with Ward's seed entry and the image build left for the owner. Briefs 03-06 are in todo (coins with the seed shop and growing plants, the mint art pilot with the look and a stop for the owner, the other five plants, the 20:00 reminder), and vps-deploy holds the stack brief. The order to build them in. The web is a ui-sdk trial the owner asked for in three apps.
 updated: 2026-12-16
 ---
 
@@ -23,6 +23,12 @@ trial's evidence so far: [ui-sdk-trial.md](ui-sdk-trial.md).
 Left for the owner: Ward's local seed entry (the brief's outcome has the exact line) and a first
 image build where Docker Hub and Alpine's mirror are reachable.
 
+## 2026-12-16: brief 02 built
+
+Today works: four boxes for the Bucharest day, the count, the week strip and the streak. Taps
+made offline wait on the device and go up when the signal is back; a page left open empties its
+boxes at midnight. How: [tracker.md](tracker.md).
+
 ## Roadmap
 
 Build in this order; each brief names what it depends on.
@@ -30,7 +36,7 @@ Build in this order; each brief names what it depends on.
 | Brief | What | Waits on |
 |---|---|---|
 | 01 | the skeleton, Ward sign-in, an installable shell, on ui-sdk with its agent bridge (a trial) | done 2026-12-16 |
-| 02 | four boxes, the Bucharest day, sync, the week strip and the streak | 01 |
+| 02 | four boxes, the Bucharest day, sync, the week strip and the streak | done 2026-12-16 |
 | 03 | coins, the seed shop, plants that grow (placeholder drawings) | 02 |
 | 06 | the 20:00 evening reminder | 02 |
 | 04 | the mint drawn with sprite-gen and anidoodle, the look, a stop for the owner | 03 |
