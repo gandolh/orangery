@@ -32,3 +32,7 @@ The owner asked to try Vercel's ui-sdk in Lectern, Oriel and Orangery, and to in
 ## [2026-12-16] done | Brief 02: four boxes, the Bucharest day, sync and the week strip
 
 [Brief 02](briefs/done/02-four-boxes-the-day-and-the-week-strip.md) is built in 987f488: the Bucharest day helper in shared, the `owners` and `days` tables, `GET /api/today` and `PUT /api/days/:day` (today and yesterday only), the four boxes, an offline queue that sends one count per day in order, the midnight move, the week strip and the streak. New page: [tracker.md](wiki/tracker.md). The browser tests now run against a test-only API entry with a settable clock.
+
+## [2026-12-16] done | Brief 03: coins, the seed shop and plants that grow
+
+[Brief 03](briefs/done/03-coins-the-seed-shop-and-plants-that-grow.md) is built in f3a7c69: migration 2 (owned plants, purchases, the sill, each full day's credit), coins and growth derived on every read so a late write reprices and an undo takes back, `GET`/`POST /api/plants` and `PUT /api/sill`, cheers on a write, the sill card, the Plants page with a purchase that asks the owner through the agent bridge, a tab bar, and one placeholder drawing behind `PlantPicture`. New page: [plants.md](wiki/plants.md).

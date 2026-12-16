@@ -1,5 +1,5 @@
 ---
-summary: Where Orangery stands, as of 2026-12-16. Briefs 01 and 02 are built - three workspaces on Node 26.15.0, the API with ward-auth sign-in, the page on ui-sdk with its agent bridge, installable and opening offline; then the four boxes on the Bucharest day, an offline queue, the midnight move, the week strip and the streak - with Ward's seed entry and the image build left for the owner. Briefs 03-06 are in todo (coins with the seed shop and growing plants, the mint art pilot with the look and a stop for the owner, the other five plants, the 20:00 reminder), and vps-deploy holds the stack brief. The order to build them in. The web is a ui-sdk trial the owner asked for in three apps.
+summary: Where Orangery stands, as of 2026-12-16. Briefs 01, 02 and 03 are built - three workspaces on Node 26.15.0, the API with ward-auth sign-in, the page on ui-sdk with its agent bridge, installable and opening offline; then the four boxes on the Bucharest day, an offline queue, the midnight move, the week strip and the streak; then coins, the seed shop and plants that grow, with placeholder drawings and a tab bar - with Ward's seed entry and the image build left for the owner. Briefs 04-06 are in todo (the mint art pilot with the look and a stop for the owner, the other five plants, the 20:00 reminder), and vps-deploy holds the stack brief. The order to build them in. The web is a ui-sdk trial the owner asked for in three apps.
 updated: 2026-12-16
 ---
 
@@ -29,6 +29,14 @@ Today works: four boxes for the Bucharest day, the count, the week strip and the
 made offline wait on the device and go up when the signal is back; a page left open empties its
 boxes at midnight. How: [tracker.md](tracker.md).
 
+## 2026-12-16: brief 03 built
+
+The plants work, with plain placeholder drawings: full days pay coins by their place in the
+streak, the coins buy the five other plants in the seed shop, and only the plant on the sill grows,
+a seed, then a sprout at 3 full days and full at 10. It looks happy on a full day and thirsty after
+a short one. A tab bar on the phone holds Today, Plants and Account. How:
+[plants.md](plants.md).
+
 ## Roadmap
 
 Build in this order; each brief names what it depends on.
@@ -37,7 +45,7 @@ Build in this order; each brief names what it depends on.
 |---|---|---|
 | 01 | the skeleton, Ward sign-in, an installable shell, on ui-sdk with its agent bridge (a trial) | done 2026-12-16 |
 | 02 | four boxes, the Bucharest day, sync, the week strip and the streak | done 2026-12-16 |
-| 03 | coins, the seed shop, plants that grow (placeholder drawings) | 02 |
+| 03 | coins, the seed shop, plants that grow (placeholder drawings) | done 2026-12-16 |
 | 06 | the 20:00 evening reminder | 02 |
 | 04 | the mint drawn with sprite-gen and anidoodle, the look, a stop for the owner | 03 |
 | 05 | the other five plants | 04 and the owner's yes |
