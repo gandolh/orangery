@@ -1,3 +1,4 @@
+import { createECDH } from "node:crypto";
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
@@ -14,6 +15,14 @@ export const AUTH_ROUTE_PREFIX = "/auth";
 
 export const WARD_CALLBACK_PATH = `${AUTH_ROUTE_PREFIX}/ward/callback`;
 
+export interface VapidKeys {
+  publicKey: string;
+  privateKey: string;
+  subject: string;
+}
+
+export const VAPID_KEYS = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"] as const;
+
 export interface Config {
   host: string;
   port: number;
@@ -23,6 +32,8 @@ export interface Config {
   webBase: string;
   ward: WardClientOptions | undefined;
   trustedProxies: string[];
+  /** The VAPID keys, or undefined for no evening reminder. */
+  push: VapidKeys | undefined;
 }
 
 export class ConfigError extends Error {
@@ -82,6 +93,60 @@ function wardSettings(env: NodeJS.ProcessEnv, problems: string[]): WardClientOpt
   return ward;
 }
 
+const base64urlOf = (value: string, bytes: number) =>
+  /^[A-Za-z0-9_-]+$/.test(value) && Buffer.from(value, "base64url").length === bytes;
+
+function isVapidSubject(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  if (url.protocol === "mailto:") return /^[^@\s]+@[^@\s]+$/.test(url.pathname);
+  return url.protocol === "https:" && url.hostname !== "";
+}
+
+function isVapidPair(publicKey: string, privateKey: string): boolean {
+  const ecdh = createECDH("prime256v1");
+  try {
+    ecdh.setPrivateKey(Buffer.from(privateKey, "base64url"));
+  } catch {
+    return false;
+  }
+  return ecdh.getPublicKey().equals(Buffer.from(publicKey, "base64url"));
+}
+
+/** All three VAPID settings, or none; a message never repeats a value. */
+function pushSettings(env: NodeJS.ProcessEnv, problems: string[]): VapidKeys | undefined {
+  const value = (key: (typeof VAPID_KEYS)[number]) => {
+    const raw = env[key]?.trim() ?? "";
+    return raw === "" ? undefined : raw;
+  };
+  const publicKey = value("VAPID_PUBLIC_KEY");
+  const privateKey = value("VAPID_PRIVATE_KEY");
+  const subject = value("VAPID_SUBJECT");
+  if (publicKey === undefined && privateKey === undefined && subject === undefined) return undefined;
+  if (publicKey === undefined || privateKey === undefined || subject === undefined) {
+    const missing = VAPID_KEYS.filter((key) => value(key) === undefined);
+    problems.push(
+      `${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} not set. Set all three VAPID settings for the evening reminder, or leave all three empty for none.`,
+    );
+    return undefined;
+  }
+  const before = problems.length;
+  const fromRun = "the same `npm run vapid-keys -w @orangery/server` run";
+  if (!base64urlOf(publicKey, 65))
+    problems.push(`VAPID_PUBLIC_KEY must be the public key from ${fromRun} (87 base64url characters).`);
+  if (!base64urlOf(privateKey, 32))
+    problems.push(`VAPID_PRIVATE_KEY must be the private key from ${fromRun} (43 base64url characters).`);
+  if (!isVapidSubject(subject)) {
+    problems.push(
+      "VAPID_SUBJECT must be a mailto: URL with an address, such as mailto:johndoe@example.com, or an https: URL.",
+    );
+  }
+  if (problems.length === before && !isVapidPair(publicKey, privateKey)) {
+    problems.push(`VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are not one pair. Copy both from ${fromRun}.`);
+  }
+  return problems.length === before ? { publicKey, privateKey, subject } : undefined;
+}
+
 function trustedProxies(value: string, problems: string[]): string[] {
   const entries = value
     .split(",")
@@ -100,6 +165,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const problems = parsed.success ? [] : parsed.error.issues.map(describe);
   const ward = wardSettings(env, problems);
   const proxies = trustedProxies(env.AUTH_TRUSTED_PROXIES ?? "", problems);
+  const push = pushSettings(env, problems);
   if (!parsed.success || problems.length > 0) {
     throw new ConfigError(problems.join("\n"));
   }
@@ -113,6 +179,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     webBase: values.ORANGERY_BASE,
     ward,
     trustedProxies: proxies,
+    push,
   };
 }
 

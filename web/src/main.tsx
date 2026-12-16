@@ -6,6 +6,7 @@ import "./styles/index.css";
 import { createOrangeryAgent, offerToBrowserAgent } from "./agent";
 import { App } from "./App";
 import { registerWorker } from "./lib/worker";
+import { matchRoute, navigate } from "./router";
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("index.html has no #root");
@@ -19,4 +20,6 @@ createRoot(root).render(
   </StrictMode>,
 );
 
-registerWorker();
+registerWorker((path) => {
+  navigate(matchRoute(path) ?? "today");
+});

@@ -11,6 +11,8 @@ import { createCoinStore } from "./features/coins/index.js";
 import { createDayStore, dayRoutes } from "./features/days/index.js";
 import { healthRoutes } from "./features/health/index.js";
 import { createPlantStore, plantRoutes } from "./features/plants/index.js";
+import { createPushService, createPushSubscriptionStore, pushRoutes, type SendPush } from "./features/push/index.js";
+import { startEveningReminder } from "./features/reminder/index.js";
 import { stripPrefix } from "./lib/strip-prefix.js";
 
 export interface FeatureContext {
@@ -18,6 +20,13 @@ export interface FeatureContext {
   db: Db;
   /** The server's clock; tests and the browser tests set their own. */
   now: () => Date;
+  push: PushOptions;
+}
+
+/** For the browser tests: a sender that keeps pushes instead of sending them, and a faster tick. */
+export interface PushOptions {
+  send?: SendPush;
+  tickMs?: number;
 }
 
 export type Feature = (app: FastifyInstance, ctx: FeatureContext) => PromiseLike<unknown>;
@@ -31,6 +40,22 @@ const FEATURES: Feature[] = [
       .register(dayRoutes, { db, now, stores: { ...garden, owners, days: createDayStore(db) } })
       .register(plantRoutes, { db, now, owners, stores: garden });
   },
+  (app, { config, db, now, push: options }) => {
+    const subscriptions = createPushSubscriptionStore(db, now);
+    const push =
+      config.push && createPushService({ vapid: config.push, subscriptions, log: app.log, send: options.send });
+    const days = createDayStore(db);
+    startEveningReminder(app, {
+      db,
+      push,
+      subscriptions,
+      bottlesOn: (userId, day) => days.record(userId, day)?.bottles ?? 0,
+      webBase: config.webBase,
+      now,
+      tickMs: options.tickMs,
+    });
+    return app.register(pushRoutes, { webBase: config.webBase, push, subscriptions });
+  },
 ];
 
 export type ServerOptions = Pick<
@@ -41,6 +66,7 @@ export type ServerOptions = Pick<
 export interface BuildAppOptions {
   server?: ServerOptions;
   now?: () => Date;
+  push?: PushOptions;
 }
 
 export async function buildApp(config: Config, options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -63,7 +89,7 @@ export async function buildApp(config: Config, options: BuildAppOptions = {}): P
   app.setSerializerCompiler(serializerCompiler);
   await app.register(auth, { config, db });
 
-  const ctx: FeatureContext = { config, db, now: options.now ?? (() => new Date()) };
+  const ctx: FeatureContext = { config, db, now: options.now ?? (() => new Date()), push: options.push ?? {} };
   for (const feature of FEATURES) await feature(app, ctx);
 
   return app;

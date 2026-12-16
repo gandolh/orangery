@@ -55,6 +55,27 @@ export const migrations: readonly string[] = [
   END;
   INSERT INTO owned_plants (user_id, plant, owned_at) SELECT user_id, 'mint', created_at FROM owners;
   `,
+  // 3: the evening reminder. Each device's push subscription, and the days a reminder was claimed for.
+  `
+  CREATE TABLE push_subscriptions (
+    id               INTEGER PRIMARY KEY,
+    user_id          TEXT    NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE,
+    endpoint         TEXT    NOT NULL UNIQUE,
+    p256dh           TEXT    NOT NULL,
+    auth             TEXT    NOT NULL,
+    created_at       TEXT    NOT NULL,
+    last_success_at  TEXT
+  );
+  CREATE INDEX push_subscriptions_user ON push_subscriptions (user_id, id);
+
+  -- Written before the push goes out, so a restart or a second tick never sends a day's reminder twice.
+  CREATE TABLE reminders_sent (
+    user_id     TEXT    NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE,
+    day         TEXT    NOT NULL CHECK (day GLOB ${DAY_GLOB}),
+    claimed_at  TEXT    NOT NULL,
+    PRIMARY KEY (user_id, day)
+  ) WITHOUT ROWID;
+  `,
 ];
 
 export function migrate(db: Database, list: readonly string[] = migrations): void {

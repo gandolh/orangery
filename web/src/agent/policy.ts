@@ -16,7 +16,8 @@ export interface AgentRule {
 
 /**
  * What an agent may do on Orangery's pages. Signing in and out, linking Ward and the password need a person, so
- * they are not here.
+ * they are not here; nor is the evening reminder, whose switch asks the browser for a permission only a person gives,
+ * and whose test sends a push to every device.
  */
 const PLANT_NAMES = Object.values(PLANTS)
   .map((plant) => plant.name)

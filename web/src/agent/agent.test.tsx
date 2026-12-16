@@ -10,6 +10,7 @@ import { Overlays } from "../components/ui/Overlays";
 import { AccountView } from "../features/account";
 import { LoginView } from "../features/auth";
 import { PlantsView } from "../features/plants";
+import { ReminderPanel } from "../features/reminder";
 import { TodayView } from "../features/today";
 import { createOrangeryAgent } from "./agent";
 import { AGENT_POLICY, type AgentRule, type AskOwner } from "./policy";
@@ -86,8 +87,41 @@ describe("the agent bridge", () => {
     expect(screen.queryByLabelText("Current password")).toBeNull();
   });
 
+  it("names the evening reminder's controls, and refuses them: the browser's permission needs a person", async () => {
+    const agent = createOrangeryAgent();
+    const onToggle = vi.fn();
+    const onTest = vi.fn(async () => undefined);
+    render(
+      <ReminderPanel
+        view={{ kind: "ready", on: true, permission: "granted", publicKey: "AQID", ios: false }}
+        onToggle={onToggle}
+        onTest={onTest}
+      />,
+    );
+    expect(agent.snapshot()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ component: "switch", label: "Remind me at 20:00", checked: true }),
+        expect.objectContaining({ component: "button", label: "Send a test" }),
+      ]),
+    );
+    const off = await agent.act({ steps: [{ ref: "Remind me at 20:00", action: "setChecked", args: [false] }] });
+    const test = await agent.act({ steps: [{ ref: "Send a test", action: "press" }] });
+    expect([off.ok, test.ok]).toEqual([false, false]);
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(onTest).not.toHaveBeenCalled();
+  });
+
   it("lists none of the controls that need a person", () => {
-    const needsPerson = ["Sign in", "Sign in with Ward", "Link Ward", "Continue to Ward", "Sign out", "Password"];
+    const needsPerson = [
+      "Sign in",
+      "Sign in with Ward",
+      "Link Ward",
+      "Continue to Ward",
+      "Sign out",
+      "Password",
+      "Remind me at 20:00",
+      "Send a test",
+    ];
     for (const rule of AGENT_POLICY) {
       for (const label of needsPerson) {
         const named = typeof rule.label === "string" ? rule.label === label : rule.label.test(label);

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useSession } from "../../../vendor/ward/ward-auth-react.js";
 import { Button } from "../../components/ui/Button";
 import { PasswordField } from "../../components/ui/PasswordField";
 import { notify } from "../../components/ui/Overlays";
+import { EveningReminder } from "../reminder";
 import { AccountActionError, linkWard, signOut, useWardNotice } from "./actions";
 
 const PASSWORD_CODES = new Set(["invalid_credentials", "invalid_request", "too_many_attempts"]);
@@ -13,6 +14,8 @@ export interface AccountViewProps {
   wardNotice?: { message: string; failed: boolean };
   onLinkWard: (currentPassword: string) => Promise<void>;
   onSignOut: () => Promise<void>;
+  /** The evening reminder's card, which needs the browser's push support, so the page passes it in. */
+  reminder?: ReactNode;
 }
 
 function LinkWardForm({ onLinkWard, onCancel }: { onLinkWard: AccountViewProps["onLinkWard"]; onCancel: () => void }) {
@@ -75,7 +78,7 @@ function LinkWardForm({ onLinkWard, onCancel }: { onLinkWard: AccountViewProps["
   );
 }
 
-export function AccountView({ username, ward, wardNotice, onLinkWard, onSignOut }: AccountViewProps) {
+export function AccountView({ username, ward, wardNotice, onLinkWard, onSignOut, reminder }: AccountViewProps) {
   const [linking, setLinking] = useState(false);
   return (
     <section className="flex flex-col gap-4" aria-labelledby="account-heading">
@@ -113,6 +116,8 @@ export function AccountView({ username, ward, wardNotice, onLinkWard, onSignOut 
         )}
       </div>
 
+      {reminder}
+
       <div>
         <Button variant="quiet" onClick={onSignOut}>
           Sign out
@@ -137,6 +142,7 @@ export function AccountPage() {
       ward={session.ward}
       wardNotice={wardNotice}
       onLinkWard={linkWard}
+      reminder={<EveningReminder />}
       onSignOut={() =>
         signOut().catch((error: unknown) => {
           notify(error instanceof Error ? error.message : "Couldn't sign out. Try again.", { urgent: true });

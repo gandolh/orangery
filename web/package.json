@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "e2e": "playwright test --workers=2"
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@orangery/shared": "0.1.0",

@@ -1,6 +1,7 @@
 import { isAbsolute, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig, loadSeedConfig, resolveDataDir } from "./config.js";
+import { makeVapidPair } from "./testing/vapid.js";
 
 function problems(env: NodeJS.ProcessEnv): string {
   try {
@@ -23,6 +24,7 @@ describe("loadConfig", () => {
       webBase: "/orangery/",
       ward: undefined,
       trustedProxies: [],
+      push: undefined,
     });
   });
 
@@ -124,5 +126,54 @@ describe("loadSeedConfig", () => {
   it("is empty when nothing is set, for the command to ask", () => {
     expect(loadSeedConfig({})).toMatchObject({ username: "", password: "" });
     expect(loadSeedConfig({ DATA_DIR: "/tmp/x" }).dataDir).toBe("/tmp/x");
+  });
+});
+
+describe("the VAPID settings", () => {
+  const pair = makeVapidPair();
+  const VAPID = {
+    VAPID_PUBLIC_KEY: pair.publicKey,
+    VAPID_PRIVATE_KEY: pair.privateKey,
+    VAPID_SUBJECT: "mailto:johndoe@example.com",
+  };
+
+  it("turn the reminder on with all three", () => {
+    expect(loadConfig(VAPID).push).toEqual({ ...pair, subject: "mailto:johndoe@example.com" });
+    expect(loadConfig({ ...VAPID, VAPID_SUBJECT: "https://example.com/contact" }).push?.subject).toBe(
+      "https://example.com/contact",
+    );
+  });
+
+  it("leave it off with all three empty", () => {
+    expect(loadConfig({ VAPID_PUBLIC_KEY: "", VAPID_PRIVATE_KEY: "", VAPID_SUBJECT: "" }).push).toBeUndefined();
+  });
+
+  it("are all three or none, the missing ones named", () => {
+    const message = problems({ ...VAPID, VAPID_PRIVATE_KEY: "", VAPID_SUBJECT: "" });
+    expect(message).toContain("VAPID_PRIVATE_KEY, VAPID_SUBJECT are not set");
+    expect(message).not.toContain(pair.publicKey);
+    expect(problems({ VAPID_SUBJECT: "mailto:johndoe@example.com" })).toContain(
+      "VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY are not set",
+    );
+  });
+
+  it("are checked for shape, and no message repeats a key", () => {
+    const message = problems({
+      VAPID_PUBLIC_KEY: "short",
+      VAPID_PRIVATE_KEY: `${pair.privateKey}x`,
+      VAPID_SUBJECT: "mailto:",
+    });
+    expect(message).toContain("VAPID_PUBLIC_KEY must be");
+    expect(message).toContain("VAPID_PRIVATE_KEY must be");
+    expect(message).toContain("VAPID_SUBJECT must be");
+    expect(message).not.toContain(pair.privateKey);
+    expect(problems({ ...VAPID, VAPID_SUBJECT: "http://example.com" })).toContain("VAPID_SUBJECT");
+  });
+
+  it("need the two keys to be one pair", () => {
+    const other = makeVapidPair();
+    const message = problems({ ...VAPID, VAPID_PRIVATE_KEY: other.privateKey });
+    expect(message).toContain("are not one pair");
+    expect(message).not.toContain(other.privateKey);
   });
 });

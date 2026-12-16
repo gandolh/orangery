@@ -19,6 +19,7 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: true,
   retries: 0,
+  // One at a time: the specs share the test API's clock and the one owner's history.
   workers: 1,
   reporter: [["list"]],
   use: {

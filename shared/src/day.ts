@@ -42,6 +42,12 @@ export function dayOf(instant: Date | number): string {
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 
+/** Minutes past midnight on Bucharest's wall clock at an instant: 20:00 is 1200 on every day, the clock changes too. */
+export function minutesIntoDay(instant: Date | number): number {
+  const { hour, minute } = wallClock(Number(instant));
+  return hour * 60 + minute;
+}
+
 /** Whether a string is a real calendar day written `YYYY-MM-DD`. */
 export function isDay(value: string): boolean {
   if (!DAY_PATTERN.test(value)) return false;
