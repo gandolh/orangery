@@ -42,7 +42,7 @@ they pass without looking:
 - **Rule 1, the exact pin.** Nothing checks that `@ui-sdk/react` and `@ui-sdk/core` stay at
   `0.1.0-beta.25`; `.npmrc`'s `save-exact` and review hold it. `@ui-sdk/react` asks for
   `@ui-sdk/core` with a caret on a prerelease, so a loose pin would float to the next beta.
-- **Rules 2 and 3, subpaths and the ui folder.** Replaced by the `orangery/ui-sdk-only-in-wrappers`
+- **Rules 2 and 3, subpaths and the ui folder.** Replaced by the `ui-sdk-only-in-wrappers`
   block in `eslint.config.js`, which refuses any `@ui-sdk/*` import outside
   `web/src/components/ui/` and `web/src/agent/` (tried once on 2026-12-16: refused). It does not
   ask for subpaths; ui-sdk has no root entry to import by mistake.

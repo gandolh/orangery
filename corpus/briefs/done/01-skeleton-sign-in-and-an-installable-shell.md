@@ -205,3 +205,35 @@ for the controls the later briefs add, written on the trial page now so their bu
 - `corpus/wiki/ui-sdk-trial.md` has every heading but *Verdict* filled; the root `CLAUDE.md` has the trial's rule.
 - The Ward repo's only change is the seed entry, in its own commit.
 - No key, password, machine path, domain or username in either repo.
+
+## Outcome (2026-12-16)
+
+Built in 961dba1. Three workspaces on Node 26.15.0 with house-style 1.9.0 (synced from the library's newest commit;
+its `house-style-v1.9.0` tag was not on the remote). The API answers on 8816 with and without `/orangery-api`;
+sign-in is the vendored ward-auth 1.1.0, byte-identical to Almanac's copy. The web is on ui-sdk `0.1.0-beta.25`
+behind five wrappers, with the agent bridge and an empty policy (nothing on these pages is an agent's to press).
+Root `overrides` pin `react` and `react-dom` at 19.2.8: without them npm installed a second React at the root
+for ui-sdk's peer and every jsdom test failed (`corpus/wiki/ui-sdk-trial.md`). Placeholder icons are drawn by
+`scripts/draw-icons.mjs`.
+
+**Tests:** 88 in 11 files (server 77, web 11: the agent test and the router; shared has none yet), and 4 Playwright. The e2e tests start their
+own API and Vite (8817, 5184) on a scratch database with a throwaway password. Brief 01's list is covered:
+settings (defaults, an empty value, a bad port), health with and without the prefix, the 401 shape, a local
+sign-in, a refused cross-site write, the seed twice.
+
+**Checks run:** `npm run check` (exit 0), `npm audit` (0), the e2e suite. The agent test fails with "Sign out"
+in the policy (tried, then restored). The lint block refused an `@ui-sdk/react/button` import in
+`features/today` (tried, then removed). `npm run dev` served the page at `http://localhost:5183/orangery/` and
+the API through Vite's proxy. A walk at 412 x 915, light and dark, signed in and out. On the built page under
+`vite preview`, Chrome's `Page.getInstallabilityErrors` and the manifest's errors were empty, the service worker
+controlled the page, and a reload offline and a new tab offline both opened the shell; offline, the gate says
+"Orangery can't be reached" since it can't check the session.
+
+**Checks skipped:** "Sign in with Ward": no `.env` and no local Ward here, so the page offered the password alone,
+as it should. The image build: the base image pulled, but `apk add` inside the build could not reach Alpine's
+mirror from this sandbox. **Owner steps:** the Ward repo's seed entry was not committed (this session could read
+the Ward repo but not push to it). Add it after the last entry (`gatehouse`) in `infrastructure/local/seed.mjs`, in its
+own commit, then rerun the seed:
+`{ slug: "orangery", name: "Orangery", repo: "orangery", envFiles: [".env"], dev: "http://localhost:5183/orangery/", api: "/orangery-api" }`.
+Build the image once where Docker Hub and Alpine's mirror are reachable. brief-board was not installed here, so
+progress was not posted to it.

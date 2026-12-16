@@ -1,9 +1,3 @@
 # Roots the briefs have yet to create; drop each as it lands.
-shared
-server
-web
-infrastructure
-scripts
-vendor
 design
 docs

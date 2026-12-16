@@ -1,6 +1,6 @@
 ---
-summary: Where Orangery stands, as of 2026-12-12. The repo and its corpus were started that day after the owner's grill, with a GitHub remote; no code yet. Briefs 01-06 are in todo (the skeleton with Ward sign-in and an installable shell, the four boxes with the Bucharest day and the week strip, coins with the seed shop and growing plants, the mint art pilot with the look and a stop for the owner, the other five plants, the 20:00 reminder), and vps-deploy holds the stack brief. The order to build them in. Brief 01 was amended the same day: the web starts on ui-sdk with its agent bridge, a trial the owner asked for in three apps.
-updated: 2026-12-12
+summary: Where Orangery stands, as of 2026-12-16. Brief 01 is built - three workspaces on Node 26.15.0, the API with ward-auth sign-in, the page on ui-sdk with its agent bridge, installable and opening offline - with Ward's seed entry and the image build left for the owner. Briefs 02-06 are in todo (the four boxes with the Bucharest day and the week strip, coins with the seed shop and growing plants, the mint art pilot with the look and a stop for the owner, the other five plants, the 20:00 reminder), and vps-deploy holds the stack brief. The order to build them in. The web is a ui-sdk trial the owner asked for in three apps.
+updated: 2026-12-16
 ---
 
 # Status
@@ -12,13 +12,24 @@ night (nine questions, one at a time). The answers are in [decisions.md](decisio
 [garden-rules.md](garden-rules.md) and [glossary.md](glossary.md). The repo has its GitHub remote
 and no code.
 
+## 2026-12-16: brief 01 built
+
+The skeleton is in: three workspaces, the API on 8816 (with and without `/orangery-api`), a password
+sign-in and "Sign in with Ward" through the vendored ward-auth, and the page at `/orangery/` on
+ui-sdk with a sign-in gate, a placeholder Today and the account page. It installs from Chrome and
+opens offline after one visit. How it fits together: [architecture.md](architecture.md); the
+trial's evidence so far: [ui-sdk-trial.md](ui-sdk-trial.md).
+
+Left for the owner: Ward's local seed entry (the brief's outcome has the exact line) and a first
+image build where Docker Hub and Alpine's mirror are reachable.
+
 ## Roadmap
 
 Build in this order; each brief names what it depends on.
 
 | Brief | What | Waits on |
 |---|---|---|
-| 01 | the skeleton, Ward sign-in, an installable shell, on ui-sdk with its agent bridge (a trial) | nothing |
+| 01 | the skeleton, Ward sign-in, an installable shell, on ui-sdk with its agent bridge (a trial) | done 2026-12-16 |
 | 02 | four boxes, the Bucharest day, sync, the week strip and the streak | 01 |
 | 03 | coins, the seed shop, plants that grow (placeholder drawings) | 02 |
 | 06 | the 20:00 evening reminder | 02 |
