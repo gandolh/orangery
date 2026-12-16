@@ -1,5 +1,5 @@
 ---
-summary: Orangery's notes for the ui-sdk trial (0.1.0-beta.25, in place of Base UI, with its agent bridge), the trial the owner asked for on 2026-12-12 in three apps. Begun 2026-12-16 with the shell, sign-in and account page, then the boxes and the week strip, then the seed shop with a purchase that asks the owner. The cost (ui-sdk is the largest chunk, about 80 KB gzipped, and the bridge adds about 21 KB), what house-style's check-base-ui no longer sees, what was easier (a password field the agent can't read, a promise-returning confirm, a policy in one file), what was harder (React installed twice through the peer, an unstyled hosted confirm), the agent policy and the controls built so far. The verdict waits for the owner.
+summary: Orangery's notes for the ui-sdk trial (0.1.0-beta.25, in place of Base UI, with its agent bridge), the trial the owner asked for on 2026-12-12 in three apps. Begun 2026-12-16 with the shell, sign-in and account page, then the boxes and the week strip, then the seed shop with a purchase that asks the owner, then the evening reminder's switch. The cost (ui-sdk is the largest chunk, about 80 KB gzipped, and the bridge adds about 21 KB), what house-style's check-base-ui no longer sees, what was easier (a password field the agent can't read, a promise-returning confirm, a policy in one file), what was harder (React installed twice through the peer, an unstyled hosted confirm), the agent policy and the controls built so far. The verdict waits for the owner.
 updated: 2026-12-16
 ---
 
@@ -41,6 +41,11 @@ After the plants, the shop and the tab bar (brief 03, 2026-12-16): the main entr
 gzipped and the ui-sdk chunk is again unchanged at 79.86 KB, since the shop and the shelf are
 Buttons too; the CSS is 6.78 KB. The wrappers are 379 lines (four icons more); the bridge is 116
 (four rules more).
+
+After the evening reminder (brief 06, 2026-12-16): the main entry is 28.76 KB gzipped and the
+ui-sdk chunk 81.80 KB, 1.94 KB more for the first part that isn't a Button or a field: `Switch`,
+with `FieldDescription`. The CSS is 6.93 KB. The wrappers are 430 lines (the Switch wrapper is 51);
+the bridge is 117 (no rule more: the reminder stays refused).
 
 ## What the checks no longer see
 
@@ -94,6 +99,14 @@ it names; a control on a page it doesn't render is refused by default, which is 
   with nothing written for it. The same behaviour the boxes had to avoid is the one these want.
   (Brief 03.)
 - **The wrapper passes `ref` through**, so the shop's confirm takes focus when it opens. (Brief 03.)
+- **A switch that saves first.** `onCheckedChange(next, details)` with `details.cancel()` keeps the
+  switch where it was while the browser asks for permission and the server saves the device; the
+  card turns it once both said yes. `Field`, `FieldLabel` and `FieldDescription` give the switch its
+  name and its state line with no ids written by hand, and `data-checked` and `data-disabled`
+  style it. (Brief 06.)
+- **A new kind of control is refused by itself.** The switch shows in the snapshot as a `switch`
+  with `setChecked` and its `checked` state, under its label's words. No rule names that kind, so
+  the agent can't turn the reminder on or off, and the agent test proves it. (Brief 06.)
 
 ## What was harder or broke
 
@@ -124,6 +137,8 @@ it names; a control on a page it doesn't render is refused by default, which is 
   pages it renders. (Brief 03.)
 - **The tab bar and the coins are plain links**, so an agent still can't open the Plants page by
   itself; it acts on the page the owner has open. (Brief 03.)
+- **A busy switch isn't a state of its own.** ui-sdk's Switch has no pending state like Button's,
+  so the wrapper passes `aria-busy` through and the card ignores a press while it works. (Brief 06.)
 - **A press that returns a promise stays pending.** ui-sdk keeps a Button pending until its
   `onClick` promise settles, which a box must never do: its change shows at once and the sync runs
   outside the handler. Easy once read in the docs, easy to miss. (Brief 02.)
@@ -144,7 +159,9 @@ Controls built so far, and what the policy says:
 | Page    | Control                                      | Agent   |
 | ------- | -------------------------------------------- | ------- |
 | Sign-in | Username, Password, Sign in, Sign in with Ward | Refused |
-| Account | Link Ward, Current password, Continue to Ward, Cancel, Sign out | Refused |
+| Account | Link Ward, Current password, Continue to Ward, Sign out | Refused |
+| Account | Cancel (closes the Link Ward form; the shop's Cancel rule covers it) | Allowed |
+| Account | Remind me at 20:00 (a switch), Send a test, Try again | Refused, not listed |
 | Today   | Bottle 1 to 4 of 4 (the next empty box and the last filled one) | Allowed |
 | Today   | Try again (when Today couldn't load)          | Refused, not listed |
 | Plants  | Put the (plant) on the sill, on the shelf and in the offer after a purchase | Allowed |

@@ -36,3 +36,7 @@ The owner asked to try Vercel's ui-sdk in Lectern, Oriel and Orangery, and to in
 ## [2026-12-16] done | Brief 03: coins, the seed shop and plants that grow
 
 [Brief 03](briefs/done/03-coins-the-seed-shop-and-plants-that-grow.md) is built in f3a7c69: migration 2 (owned plants, purchases, the sill, each full day's credit), coins and growth derived on every read so a late write reprices and an undo takes back, `GET`/`POST /api/plants` and `PUT /api/sill`, cheers on a write, the sill card, the Plants page with a purchase that asks the owner through the agent bridge, a tab bar, and one placeholder drawing behind `PlantPicture`. New page: [plants.md](wiki/plants.md).
+
+## [2026-12-16] done | Brief 06: the evening reminder at 20:00
+
+[Brief 06](briefs/done/06-the-evening-reminder.md) is built in 480a03f: the VAPID key script, migration 3 (push subscriptions and the day's claim), the push routes, a tick that from 20:00 Bucharest time claims a short day and sends one high-urgency push per device until midnight, the "Evening reminder" card on Account with a ui-sdk Switch, and the service worker's push and tap handlers. New page: [reminder.md](wiki/reminder.md). The desktop Chromium walk stands in for the push service, since none is reachable from a headless browser here. The browser tests now run one at a time. Left for the owner: turn it on from the Android phone after the deploy and confirm the first 20:00 push.

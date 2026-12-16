@@ -1,5 +1,5 @@
 ---
-summary: Where Orangery stands, as of 2026-12-16. Briefs 01, 02 and 03 are built - three workspaces on Node 26.15.0, the API with ward-auth sign-in, the page on ui-sdk with its agent bridge, installable and opening offline; then the four boxes on the Bucharest day, an offline queue, the midnight move, the week strip and the streak; then coins, the seed shop and plants that grow, with placeholder drawings and a tab bar - with Ward's seed entry and the image build left for the owner. Briefs 04-06 are in todo (the mint art pilot with the look and a stop for the owner, the other five plants, the 20:00 reminder), and vps-deploy holds the stack brief. The order to build them in. The web is a ui-sdk trial the owner asked for in three apps.
+summary: Where Orangery stands, as of 2026-12-16. Briefs 01, 02, 03 and 06 are built - three workspaces on Node 26.15.0, the API with ward-auth sign-in, the page on ui-sdk with its agent bridge, installable and opening offline; then the four boxes on the Bucharest day, an offline queue, the midnight move, the week strip and the streak; then coins, the seed shop and plants that grow, with placeholder drawings and a tab bar; then the 20:00 evening reminder by web push - with Ward's seed entry, the image build and a first real push on the Android phone left for the owner. Briefs 04 and 05 are in todo (the mint art pilot with the look and a stop for the owner, the other five plants), and vps-deploy holds the stack brief. The order to build them in. The web is a ui-sdk trial the owner asked for in three apps.
 updated: 2026-12-16
 ---
 
@@ -37,6 +37,14 @@ a seed, then a sprout at 3 full days and full at 10. It looks happy on a full da
 a short one. A tab bar on the phone holds Today, Plants and Account. How:
 [plants.md](plants.md).
 
+## 2026-12-16: brief 06 built
+
+The evening reminder works: on a day short of four bottles, each device the owner turned it on
+for gets one push at 20:00 Bucharest time, "2 bottles left today", and a tap opens Today. The
+switch is on the Account page. How: [reminder.md](reminder.md). Left for the owner: the VAPID
+settings in the deploy's secrets, then turning it on from the Android phone and seeing the first
+20:00 push arrive.
+
 ## Roadmap
 
 Build in this order; each brief names what it depends on.
@@ -46,7 +54,7 @@ Build in this order; each brief names what it depends on.
 | 01 | the skeleton, Ward sign-in, an installable shell, on ui-sdk with its agent bridge (a trial) | done 2026-12-16 |
 | 02 | four boxes, the Bucharest day, sync, the week strip and the streak | done 2026-12-16 |
 | 03 | coins, the seed shop, plants that grow (placeholder drawings) | done 2026-12-16 |
-| 06 | the 20:00 evening reminder | 02 |
+| 06 | the 20:00 evening reminder | done 2026-12-16 |
 | 04 | the mint drawn with sprite-gen and anidoodle, the look, a stop for the owner | 03 |
 | 05 | the other five plants | 04 and the owner's yes |
 

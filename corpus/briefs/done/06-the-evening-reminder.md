@@ -61,3 +61,46 @@ The server must be up at 20:00 for this to work; the deploy brief keeps it from 
   Today. With a fake clock at 20:00 and two bottles, the real tick sends one push.
 - The owner's step in the outcome: turn the reminder on from the Android phone after the deploy
   and confirm the first 20:00 push arrives.
+
+## Outcome (2026-12-16)
+
+Built in 480a03f, from Almanac's pipeline with one fixed time. `npm run vapid-keys -w
+@orangery/server` writes the three VAPID lines into `.env` (0600), refuses to replace them, and
+prints them with `-- --print`. `config.ts` takes all three or none. Migration 3 adds
+`push_subscriptions` and `reminders_sent`. The `push` feature serves `GET /api/push/key`, `PUT` and
+`DELETE /api/push/subscriptions` and `POST /api/push/test`, all behind the guard, and deletes a
+subscription the push service answers 404 or 410. The `reminder` feature's tick runs once a minute:
+from 20:00 Bucharest time it claims a short day, then sends one high-urgency push per device, "2
+bottles left today" / "A litre to go before midnight.", with a TTL to midnight. On the web: an
+"Evening reminder" card on Account, on ui-sdk's Switch, with the states off, asking, on, blocked,
+not available (no keys, no support, old iOS), the iPhone's Home Screen note, a failed check, and
+"Send a test". The service worker shows the push and opens Today on a tap. The switch and the test
+are left out of the agent policy, so an agent is refused. Details: `corpus/wiki/reminder.md`.
+
+**Tests:** 251 in 31 files (server 147, shared 33, web 71) and 11 Playwright. The brief's list is
+covered: the tick at 19:59, 20:00 and 23:59 with today short and full; one send per day across a
+restart; a gone subscription deleted; the keys all or none; the message for 1 to 4 bottles left.
+The worker's push and tap handlers have their own tests in a Node `vm`.
+
+**Checks run:** `npm run check` (exit 0). The walk in desktop Chromium at 1280 x 800, as
+`web/e2e/reminder.spec.ts`: turn on, send the test push, see it among the worker's notifications,
+tap it and land on Today; then the API's clock at 19:59 (nothing) and 20:00 with two bottles, where
+the real tick sends exactly one push. No headless Chromium here reaches a push service, so the walk
+uses three stand-ins, all named in the spec and in `reminder.md`:
+- The full Chromium in new headless mode, because Playwright's headless shell always reports
+  notifications as denied.
+- A stand-in `PushManager` subscription, with the test API keeping the pushes it would send.
+- Each push handed to the real service worker over the DevTools protocol, and the worker's own
+  `notificationclick` dispatched from inside it.
+
+The browser tests now run one spec at a time (`--workers=2` dropped): the specs share the test
+API's clock, and two at once made the Today spec read the wrong day.
+
+**Not done:** none of the brief. Untried: a real push service, Chrome on Android and Safari on an
+iPhone.
+
+**The owner's step:** after the deploy, set the three VAPID settings in the server's secrets file
+(with a real contact as `VAPID_SUBJECT`), turn the reminder on from the Android phone, and confirm
+the first 20:00 push arrives.
+
+brief-board was not installed here.

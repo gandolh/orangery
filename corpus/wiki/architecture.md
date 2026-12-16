@@ -1,5 +1,5 @@
 ---
-summary: How Orangery is put together, as built on 2026-12-16. Three npm workspaces (shared, server, web), the server's features (health, days, plants, coins) and the web's pages (Today, Plants, Account) behind a tab bar; the page at /orangery/ and the API at /orangery-api, the prefix stripped by Caddy in production and by the server itself, so one build runs both ways; the API on 8816 and Vite on 5183; one SQLite file in DATA_DIR; a hand-written service worker that keeps the built shell and never touches the API; sign-in through the vendored ward-auth library; the web's parts from ui-sdk behind wrappers, with an agent bridge that refuses whatever its policy leaves out. Read before adding a route, a table, a page or a control.
+summary: How Orangery is put together, as built on 2026-12-16. Three npm workspaces (shared, server, web), the server's features (health, days, plants, coins, push, reminder) and the web's pages (Today, Plants, Account) behind a tab bar; the page at /orangery/ and the API at /orangery-api, the prefix stripped by Caddy in production and by the server itself, so one build runs both ways; the API on 8816 and Vite on 5183; one SQLite file in DATA_DIR; a hand-written service worker that keeps the built shell, never touches the API and shows the evening reminder; sign-in through the vendored ward-auth library; the web's parts from ui-sdk behind wrappers, with an agent bridge that refuses whatever its policy leaves out. Read before adding a route, a table, a page or a control.
 updated: 2026-12-16
 ---
 
@@ -15,7 +15,8 @@ updated: 2026-12-16
 - **`server/`**: Fastify 5 with zod schemas (`@fastify/type-provider-zod`) and better-sqlite3. The
   entry is `server/src/server.ts`; `app.ts` builds the app from the settings and registers each
   feature from `server/src/features/<name>/` (`health`, `days`, `plants`, with `coins` used by
-  both), each with the clock in its context, so tests set the time. The owner's row, which every
+  both; `push` and `reminder` for the evening reminder, [reminder.md](reminder.md)), each with the
+  clock in its context, so tests set the time. The owner's row, which every
   feature hangs from, is in `server/src/domain/owners.ts`. Settings come from the environment through
   `config.ts`, which reads `.env` at the repo root when it exists and names a bad value without
   echoing it.
@@ -73,8 +74,13 @@ own migration; Orangery's tables come from `server/src/db/migrations.ts`, number
 - **Assets** are cache first; their names carry a content hash, so a kept one is never stale.
 - **The API is never handled**: anything under `/orangery-api`, or outside the scope, goes to the
   network untouched. Offline writes are the page's job, not the worker's.
+- **A push** shows the evening reminder; **a tap** on it focuses or opens Orangery at Today
+  ([reminder.md](reminder.md)).
 
-It registers only in a production build. Bump the cache name when the caching rule changes.
+A production build registers it on load. The dev server's page registers it only when the
+reminder is turned on, since push needs it. The page listens to it in both: a window the worker
+can't move gets an `orangery:open` message and moves itself. Bump the cache name when the caching
+rule changes.
 
 ## ui-sdk and the agent bridge
 
@@ -87,7 +93,8 @@ ui-sdk lists every part on the page for an agent. `web/src/agent/` builds that b
 Orangery's policy (`policy.ts`): a step runs only if the policy lists its control, and a step on a
 control marked `data-agent-confirm` runs only after the owner says yes in a dialog. `main.tsx`
 offers the bridge to the browser's own agent through WebMCP (`document.modelContext`) where the
-browser has it. Signing in and out, linking Ward and the password are never listed.
+browser has it. Signing in and out, linking Ward, the password and the evening reminder are never
+listed.
 
 ## Ports
 
@@ -99,6 +106,7 @@ browser has it. Signing in and out, linking Ward and the password are never list
 | e2e: Vite, then the API  | 5184, 8817 |
 
 The browser tests (`npm run test:e2e`) start their own Vite and their own API on a scratch
-database with a throwaway password. Their API is `server/src/testing/browserServer.ts`, the real
-app plus a route that sets its clock and one that lays down a history; the production entry is
-`server/src/server.ts`.
+database with a throwaway password, and run one spec at a time, since the specs share the API's
+clock. Their API is `server/src/testing/browserServer.ts`, the real app with throwaway VAPID keys,
+plus a route that sets its clock, one that lays down a history and one that reads the pushes it
+kept instead of sending; the production entry is `server/src/server.ts`.
