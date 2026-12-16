@@ -1,0 +1,64 @@
+{
+  "name": "orangery",
+  "version": "0.1.0",
+  "description": "A water tracker: four bottles a day, and a plant on the sill that grows on full days.",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "server",
+    "web"
+  ],
+  "engines": {
+    "node": ">=26",
+    "npm": ">=11.21.3"
+  },
+  "scripts": {
+    "dev": "tsc -b shared && concurrently --names server,web --kill-others-on-fail \"npm run dev -w @orangery/server\" \"npm run dev -w @orangery/web\"",
+    "build": "tsc -b && npm run build -w @orangery/web",
+    "start": "node server/dist/server.js",
+    "pretest": "tsc -b shared",
+    "test": "vitest run",
+    "typecheck": "tsc -b && tsc -p web --noEmit",
+    "lint": "eslint .",
+    "house-style:sync": "node vendor/house-style/bin/sync.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check . --cache --cache-location node_modules/.cache/prettier-check/.prettier-cache",
+    "check": "node scripts/check.mjs typecheck lint format:check check:conventions test",
+    "check:fast": "npm run typecheck && node scripts/check-fast.mjs",
+    "check:conventions": "knip && depcruise server/src web/src shared/src --cache node_modules/.cache/dependency-cruiser && node vendor/house-style/bin/check-base-ui.mjs && node vendor/house-style/bin/check-structure.mjs && node scripts/contrast.mjs > /dev/null",
+    "contrast": "node scripts/contrast.mjs",
+    "test:e2e": "npm run e2e -w @orangery/web"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.2",
+    "@testing-library/user-event": "14.6.1",
+    "@types/node": "26.6.12",
+    "@vitest/eslint-plugin": "1.6.28",
+    "concurrently": "10.0.5",
+    "dependency-cruiser": "18.7.2",
+    "eslint": "10.17.0",
+    "eslint-plugin-better-tailwindcss": "4.10.0",
+    "eslint-plugin-import-x": "4.18.1",
+    "eslint-plugin-n": "18.5.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "jsdom": "31.0.0",
+    "knip": "6.44.2",
+    "prettier": "3.9.10",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "4.1.12"
+  },
+  "overrides": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "shell-quote": "1.11.0",
+    "zod": "4.6.7"
+  },
+  "allowScripts": {
+    "better-sqlite3": false,
+    "esbuild": false
+  }
+}

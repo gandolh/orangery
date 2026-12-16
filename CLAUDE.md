@@ -8,7 +8,14 @@ when the day is short. Started on 2026-12-12 from an empty repo. Read
 
 ## Commands
 
-None yet: brief 01 lays down the workspaces, and this section gets them then.
+- `npm run dev`: the API on 8816 and Vite on 5183; the page is at `http://localhost:5183/orangery/`.
+- `npm run seed -w @orangery/server`: creates the first account from `SEED_USERNAME` and `SEED_PASSWORD`, or asks.
+- `npm run check`: type checks, lint, format check, conventions (knip, dependency-cruiser, house-style's
+  check-base-ui and check-structure, the contrast check) and the unit tests.
+- `npm run check:fast`: the type checks, then lint on the changed files only.
+- `npm run test:e2e`: the Playwright tests, against their own API and a scratch database.
+- `npm run format`: Prettier. `npm run contrast`: every colour pair the stylesheet uses, with its ratio.
+- `npm run house-style:sync`: refreshes `vendor/house-style/` from the library; never edit it by hand.
 
 ## Hard rules
 
@@ -20,6 +27,10 @@ None yet: brief 01 lays down the workspaces, and this section gets them then.
 - **No CI.** Don't add GitHub Actions, runners or other GitHub-specific automation.
 - **Builders commit locally.** Pushing is the controller's job, after a secret scan.
 - **English** in everything written into the repo.
+- **ui-sdk is a trial.** The web's parts are ui-sdk's, pinned at `0.1.0-beta.25` and imported only in
+  `web/src/components/ui/` (and the agent bridge in `web/src/agent/`). A brief that adds a control lists it in the
+  agent policy (`web/src/agent/policy.ts`), and a brief that touches the web adds what ui-sdk made easier or harder to
+  `corpus/wiki/ui-sdk-trial.md`.
 
 ## brief-board
 

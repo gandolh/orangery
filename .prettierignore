@@ -1,0 +1,16 @@
+# Markdown stays out of Prettier, as in the sibling apps.
+*.md
+
+# Generated or vendored copies.
+server/vendor/
+web/vendor/
+vendor/house-style/
+
+# Lockfile, build output, local data.
+package-lock.json
+dist/
+dev-dist/
+data/
+coverage/
+web/test-results/
+web/playwright-report/

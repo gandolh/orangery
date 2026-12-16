@@ -1,0 +1,93 @@
+---
+summary: How Orangery is put together, as built on 2026-12-16. Three npm workspaces (shared, server, web); the page at /orangery/ and the API at /orangery-api, the prefix stripped by Caddy in production and by the server itself, so one build runs both ways; the API on 8816 and Vite on 5183; one SQLite file in DATA_DIR; a hand-written service worker that keeps the built shell and never touches the API; sign-in through the vendored ward-auth library; the web's parts from ui-sdk behind wrappers, with an agent bridge that refuses whatever its policy leaves out. Read before adding a route, a table, a page or a control.
+updated: 2026-12-16
+---
+
+# Architecture
+
+## The three workspaces
+
+- **`shared/`**: what both sides read. The error codes and the error body's schema; the day
+  helpers and request schemas join it as the tracker lands. Built to `shared/dist` with `tsc -b`,
+  which `npm run dev`, `npm test` and the e2e tests run first.
+- **`server/`**: Fastify 5 with zod schemas (`@fastify/type-provider-zod`) and better-sqlite3. The
+  entry is `server/src/server.ts`; `app.ts` builds the app from the settings and registers each
+  feature from `server/src/features/<name>/`. Settings come from the environment through
+  `config.ts`, which reads `.env` at the repo root when it exists and names a bad value without
+  echoing it.
+- **`web/`**: React 19 with Vite 8 and Tailwind 4. Pages live in `web/src/features/<name>/`, the
+  ui-sdk wrappers in `web/src/components/ui/`, the agent bridge in `web/src/agent/`. A small
+  router in `web/src/router.ts` maps paths under the base to pages.
+
+The house-style harness (`vendor/house-style/`, synced from the skills library) supplies the lint,
+format, dependency-cruiser and structure rules; `npm run check` runs them all.
+
+## The request path
+
+The page lives at `/orangery/` and the API at `/orangery-api`.
+
+- **In development**, Vite serves the page on port 5183 and forwards `/orangery-api` to the API
+  on 127.0.0.1:8816, stripping the prefix and setting `Origin` to `PUBLIC_ORIGIN` for same-origin
+  requests.
+- **In production**, Caddy serves the built page from `web/dist` under `/orangery/` and forwards
+  `/orangery-api` to the API container, which publishes 8816 on loopback only
+  (`infrastructure/docker-compose.yml`). Caddy strips the prefix.
+- **The server strips it too** (Fastify's `rewriteUrl`), so a request that arrives with the
+  prefix and one that arrives without it reach the same route. One build runs both ways.
+
+Routes are written without the prefix (`GET /api/health`). Every route needs a signed-in session
+except those in `PUBLIC_ROUTES` (`server/src/plugins/auth/index.ts`); a request without one gets a
+401 with `{ "error": { "code": "unauthorized", ... } }`. Writes from another origin are refused
+before they reach a route.
+
+## Sign-in
+
+Accounts and sessions come from the vendored **ward-auth** library (`server/vendor/ward` and
+`web/vendor/ward`, byte-identical to the copies in Almanac). It gives a local username and
+password, a session cookie (`orangery_session`, path `/orangery-api`), a login lockout, and
+"Sign in with Ward" over OpenID Connect when the five `WARD_OIDC_*` settings are present. With
+them absent the page offers the password alone. The first account comes from
+`npm run seed -w @orangery/server`.
+
+## Where the data lives
+
+One SQLite file, `orangery.db`, in `DATA_DIR` (`./data` by default, `/data` in the container,
+both ignored by git). WAL mode and foreign keys are on. The accounts tables come from ward-auth's
+own migration; Orangery's tables come from `server/src/db/migrations.ts`, numbered by
+`PRAGMA user_version`; the pending ones run together in one transaction.
+
+## The service worker
+
+`web/public/sw.js`, hand-written, scoped to `/orangery/`, cache `orangery-shell-v<n>`.
+
+- **Install** keeps the page, the manifest and the icons, then reads the page and keeps the
+  `/assets/` files it names.
+- **Navigation** is network first: a fresh page replaces the kept one and the assets it names,
+  and stale assets are dropped. Without a network the kept page answers.
+- **Assets** are cache first; their names carry a content hash, so a kept one is never stale.
+- **The API is never handled**: anything under `/orangery-api`, or outside the scope, goes to the
+  network untouched. Offline writes are the page's job, not the worker's.
+
+It registers only in a production build. Bump the cache name when the caching rule changes.
+
+## ui-sdk and the agent bridge
+
+The web's parts (buttons, fields, dialogs, toasts) are ui-sdk's `0.1.0-beta.25`, a trial
+([ui-sdk-trial.md](ui-sdk-trial.md)). Only `web/src/components/ui/` and `web/src/agent/` may import
+`@ui-sdk/*`; a lint block in `eslint.config.js` refuses it anywhere else. `OverlayHost` sits in
+the app's root with a styled toast and a styled confirm dialog; pages call `notify()` and `ask()`.
+
+ui-sdk lists every part on the page for an agent. `web/src/agent/` builds that bridge with
+Orangery's policy (`policy.ts`): a step runs only if the policy lists its control, and a step on a
+control marked `data-agent-confirm` runs only after the owner says yes in a dialog. `main.tsx`
+offers the bridge to the browser's own agent through WebMCP (`document.modelContext`) where the
+browser has it. Signing in and out, linking Ward and the password are never listed.
+
+## Ports
+
+| What                     | Port |
+| ------------------------ | ---- |
+| The API                  | 8816 |
+| Vite in development      | 5183 |
+| `vite preview`           | 4183 |
+| e2e: Vite, then the API  | 5184, 8817 |

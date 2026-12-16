@@ -1,0 +1,224 @@
+@import "@ui-sdk/core/layer.css";
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --font-weight-*: initial;
+  --tracking-*: initial;
+  --leading-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
+}
+
+@theme static {
+  --color-ground: light-dark(#f3f5ef, #121512);
+  --color-surface: light-dark(#ffffff, #1c201c);
+  --color-control: light-dark(#e3e8de, #2a302a);
+  --color-field: light-dark(#e6eae1, #0c0e0c);
+  --color-hairline: light-dark(#d4dacd, #353c35);
+  --color-divider: light-dark(#d4dacd, #353c35);
+  --color-outline: light-dark(#767d72, #7f877c);
+  --color-input: light-dark(#ffffff, #0c0e0c);
+  --color-input-edge: light-dark(#7d847a, #7f877c);
+  --color-ink: light-dark(#191c17, #e9ece5);
+  --color-ink-2: light-dark(#3b4137, #ccd2c7);
+  --color-muted: light-dark(#596055, #a8aea3);
+  --color-accent: light-dark(#2d6a2a, #9fd290);
+  --color-accent-press: light-dark(#21501f, #c0e5b4);
+  --color-accent-ink: light-dark(#1f4a1c, #d3eec9);
+  --color-accent-tint: light-dark(#dff0d8, #243b20);
+  --color-on-accent: light-dark(#fbfdf9, #0f220d);
+  --color-water: light-dark(#1d64b0, #82b9f3);
+  --color-water-press: light-dark(#164f8c, #a8cff8);
+  --color-on-water: light-dark(#fbfdff, #0b1d31);
+  --color-water-tint: light-dark(#dfeaf7, #1a2a3c);
+  --color-coin: light-dark(#8a5a00, #f0c25e);
+  --color-danger: light-dark(#ad2a2c, #f47b79);
+  --color-toast-surface: light-dark(#191c17, #e9ece5);
+  --color-toast-ink: light-dark(#f2f4ef, #191c17);
+  --color-toast-action: light-dark(#9fd290, #2d6a2a);
+
+  --color-control-hover: color-mix(in srgb, var(--color-control) 92%, var(--color-ink));
+  --color-control-press: color-mix(in srgb, var(--color-control) 84%, var(--color-ink));
+  --color-hover: color-mix(in srgb, var(--color-ink-2) 8%, transparent);
+  --color-press: color-mix(in srgb, var(--color-ink-2) 12%, transparent);
+  --color-focus-ring: var(--color-accent);
+  --color-selection: var(--color-accent-tint);
+  --color-scrim: light-dark(rgb(17 21 17 / 0.5), rgb(0 0 0 / 0.62));
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --text-title: 30px;
+  --text-heading: 18px;
+  --text-action-large: 16px;
+  --text-input-phone: 16px; /* fields: below 16 px iOS zooms in */
+  --text-body: 15px;
+  --text-meta: 14px;
+  --text-small: 13px;
+  --text-label: 12px;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --tracking-title: -0.02em;
+  --leading-body: 1.45;
+  --leading-tight: 1.25;
+
+  --radius-control: 10px;
+  --radius-field: 10px;
+  --radius-card: 14px;
+  --radius-container: 18px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 1px 2px rgb(17 21 17 / 0.07), 0 4px 14px rgb(17 21 17 / 0.06);
+  --shadow-dialog: 0 8px 28px rgb(17 21 17 / 0.18), 0 0 0 1px var(--color-hairline);
+
+  --size-touch: 44px;
+  --height-control: 40px;
+  --height-control-large: 48px;
+  --height-field: 44px;
+  --height-topbar: 56px;
+  --height-tabbar: 64px;
+  --container-page: 560px;
+  --container-gate: 380px;
+  --container-dialog: 400px;
+  --spacing-gutter: 16px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --shadow-card: none;
+    --shadow-dialog: 0 0 0 1px var(--color-hairline);
+  }
+}
+
+@theme {
+  --animate-dialog-in: dialog-in var(--duration-normal) var(--ease-out);
+  --animate-toast-in: toast-in var(--duration-slow) var(--ease-out);
+  --animate-scrim-in: scrim-in var(--duration-normal) var(--ease-out);
+  --animate-gate-wait-in: gate-wait-in var(--duration-normal) var(--ease-out) 400ms both;
+
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      translate: 0 16px;
+    }
+  }
+
+  @keyframes scrim-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes gate-wait-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+:root {
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 260ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+    --duration-slow: 0ms;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    background: var(--color-ground);
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  input {
+    caret-color: var(--color-accent);
+  }
+
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+
+  ::selection {
+    background: var(--color-selection);
+    color: var(--color-ink);
+  }
+
+  :focus {
+    outline: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  a {
+    color: var(--color-accent);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+
+  a:hover {
+    color: var(--color-accent-press);
+  }
+}

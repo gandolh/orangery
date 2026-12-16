@@ -1,0 +1,111 @@
+---
+summary: Orangery's notes for the ui-sdk trial (0.1.0-beta.25, in place of Base UI, with its agent bridge), the trial the owner asked for on 2026-12-12 in three apps. Begun 2026-12-16 with the shell, sign-in and account page. The cost (ui-sdk is the largest chunk, about 80 KB gzipped, and the bridge adds about 21 KB), what house-style's check-base-ui no longer sees, what was easier (a password field the agent can't read, a promise-returning confirm, a policy in one file), what was harder (React installed twice through the peer, an unstyled hosted confirm), the agent policy and the controls built so far. The verdict waits for the owner.
+updated: 2026-12-16
+---
+
+# The ui-sdk trial
+
+On 2026-12-12 the owner asked to try ui-sdk in three apps (Lectern, Oriel and Orangery) in place
+of Base UI, with its agent bridge, before anything changes elsewhere. The decision and what was
+rejected are in [decisions.md](decisions.md). This page keeps Orangery's half of the evidence;
+each brief that touches the web adds to it.
+
+## Before and after
+
+Orangery started on ui-sdk, so there is no before. Measured on 2026-12-16 with the shell, the
+sign-in gate, the account page and the bridge (`vite build`, gzipped):
+
+| Build                                   | Gzipped JS |
+| --------------------------------------- | ---------- |
+| As shipped, split: main entry           | 17.98 KB   |
+| As shipped, split: ui-sdk chunk         | 79.86 KB   |
+| As shipped, split: React chunk          | 59.59 KB   |
+| As shipped, split: zod chunk            | 22.64 KB   |
+| As shipped, split: total                | 180.49 KB  |
+| One chunk, with the bridge              | 180.39 KB  |
+| One chunk, without the bridge's import  | 159.31 KB  |
+
+So the bridge (`@ui-sdk/react/agent` and its WebMCP registration) costs about 21.1 KB gzipped, and
+ui-sdk as a whole is larger than React. The build keeps ui-sdk in a chunk of its own on purpose,
+so every later build shows its cost. In one chunk with the bridge the bundle is 555 KB minified
+and Vite warns about the 500 KB limit; without the bridge it is 494 KB and the warning goes.
+
+The wrappers in `web/src/components/ui/` are 313 lines in five files (Button, TextField,
+PasswordField, Overlays, icons); the bridge in `web/src/agent/` is 80 lines.
+
+## What the checks no longer see
+
+house-style's `check-base-ui` still runs and still checks the one stylesheet, arbitrary colours,
+native dialogs and the focus ring. Its other rules look for `@base-ui/react` only, so with ui-sdk
+they pass without looking:
+
+- **Rule 1, the exact pin.** Nothing checks that `@ui-sdk/react` and `@ui-sdk/core` stay at
+  `0.1.0-beta.25`; `.npmrc`'s `save-exact` and review hold it. `@ui-sdk/react` asks for
+  `@ui-sdk/core` with a caret on a prerelease, so a loose pin would float to the next beta.
+- **Rules 2 and 3, subpaths and the ui folder.** Replaced by the `orangery/ui-sdk-only-in-wrappers`
+  block in `eslint.config.js`, which refuses any `@ui-sdk/*` import outside
+  `web/src/components/ui/` and `web/src/agent/` (tried once on 2026-12-16: refused). It does not
+  ask for subpaths; ui-sdk has no root entry to import by mistake.
+- **Rule 9, `render`.** The check that a trigger's `render` doesn't nest a button in a button
+  reads Base UI's parts only. ui-sdk takes the same prop, unchecked.
+- **Rule 10, a select with items.** Unchecked; Orangery has no select yet.
+
+Nothing checks that a new control is in the agent policy either. The agent test renders the pages
+it names; a control on a page it doesn't render is refused by default, which is safe but silent.
+
+## What was easier
+
+- **The password field.** `PasswordInput` with its show/hide toggle is one part, and the agent
+  snapshot reads its value as `"[redacted]"` without any mark.
+- **Asking the owner.** `confirm()` returns a promise, so the agent's "may I?" and a page's
+  "are you sure?" are the same call. `data-agent-confirm` puts the sentence on the control
+  itself, and the bridge's `allow` hands it to that dialog.
+- **The policy.** One list in `web/src/agent/policy.ts`; whatever it leaves out is refused, so a
+  control a later brief adds is refused until listed. The test that proves "Sign out" is refused
+  fails when the policy lists it (checked on 2026-12-16).
+- **WebMCP.** `registerTools(agent, { allow })` is one call in `main.tsx`; a browser without
+  `document.modelContext` gets nothing and nothing breaks. The Playwright test stands one in and
+  reads the account page through `snapshot`.
+- **Fields.** `Field`, `FieldLabel` and `FieldError` with `match` tie messages to the browser's own
+  validation without a form library.
+
+## What was harder or broke
+
+- **React installed twice** (`0.1.0-beta.25`, npm 11.21.3 workspaces). Reproduction: `web` pins
+  `react@19.2.8`; npm hoists `@ui-sdk/react` and the root's test libraries to the root and
+  installs the newest React there to meet their peer range (19.3.1 on 2026-12-16). A jsdom test
+  that renders any ui-sdk part then fails with "Cannot read properties of null (reading
+  'useState')". Fixed with root `overrides` for `react` and `react-dom` at 19.2.8, then a clean
+  install. Not ui-sdk's bug alone, but its peer is what pulled the second copy in.
+- **The hosted confirm is unstyled.** `OverlayHost` renders `confirm()` with a bare dialog. A
+  styled `AlertDialog` attached to `confirm.controller` takes over (`Overlays.tsx`); the docs say
+  so, but the default looks broken until then.
+- **A wrapper's children.** ui-sdk's `Button` types `children` as a node or a render function, so
+  a wrapper that spreads its props and takes plain `ReactNode` children has to omit theirs first.
+- **jsdom needs stubs.** `showPopover`, `hidePopover`, `getAnimations` and a
+  `[popover] { display: block }` rule, from ui-sdk's testing docs (`web/src/testing/dom.ts`).
+- **Links are invisible to the agent.** The snapshot lists ui-sdk parts only, so the top bar's
+  plain links (Today, Account) can't be followed by an agent. The docs suggest rendering a link
+  the agent should follow through `Button`; not done, since no listed control needs it yet.
+
+## The agent policy
+
+From brief 01, settled 2026-12-12:
+
+| Control                                                        | Agent |
+| -------------------------------------------------------------- | ----- |
+| Filling today's next box, undoing the last one                 | Allowed: what an assistant does when told "I drank a bottle". Only today changes anyway. |
+| Moving a plant between the shelf and the sill                  | Allowed: nothing is spent and it moves back. |
+| Buying a plant in the seed shop                                | Asks the owner: `data-agent-confirm` with the price ("Spends 25 coins on the fern"), and the bridge's `allow` asks with `confirm()`. |
+| The evening reminder's switch, sign-in, sign-out, linking Ward | Refused: a browser permission or an account needs the person. |
+
+Controls built so far, and what the policy says:
+
+| Page    | Control                                      | Agent   |
+| ------- | -------------------------------------------- | ------- |
+| Sign-in | Username, Password, Sign in, Sign in with Ward | Refused |
+| Account | Link Ward, Current password, Continue to Ward, Cancel, Sign out | Refused |
+
+## Verdict
+
+Left for the owner, after the three apps and briefs 02 to 06.
