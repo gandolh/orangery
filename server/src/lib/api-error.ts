@@ -8,6 +8,7 @@ export const ERROR_STATUS = {
   forbidden: 403,
   not_found: 404,
   conflict: 409,
+  day_closed: 409,
   rate_limited: 429,
   internal: 500,
 } as const satisfies Record<ErrorCode, number>;

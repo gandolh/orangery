@@ -1,0 +1,90 @@
+---
+summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only and refuses other days with day_closed; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move. Read before touching the boxes, the week strip, the streak or the sync.
+updated: 2026-12-16
+---
+
+# The tracker
+
+The rules come from [garden-rules.md](garden-rules.md) and the words from
+[glossary.md](glossary.md). This page says how the code carries them out.
+
+## The day
+
+`shared/src/day.ts` turns an instant into the Bucharest day, `YYYY-MM-DD`, with `Intl` and the
+Europe/Bucharest zone, so the server and the page agree whatever zone the phone is in.
+
+- `dayOf(instant)`: the day an instant falls on.
+- `dayStart(day)`: the instant a day begins. Bucharest moves its clocks at 03:00 and 04:00, never
+  at midnight, so every day has exactly one start; 28 March 2027 is 23 hours long and 31 October
+  2027 is 25 (both tested).
+- `addDays(day, n)`: calendar arithmetic on the string, never on hours.
+
+**The server decides today.** Its clock is the `now` in `FeatureContext`; the page uses the helper
+only while it can't reach the server, and to time the midnight move.
+
+## Storage
+
+Migration 1 (`server/src/db/migrations.ts`):
+
+- **`owners`**: one row per account, holding its **first day**, the day of its first Today
+  request. Days before it are never missed.
+- **`days`**: the account, the day, the bottles (0 to 4, checked by the database too) and when
+  it last changed. A day without a row has 0 bottles.
+
+The streak and the week are worked out from the rows on every read; nothing derived is stored.
+
+## The routes
+
+Both sit behind the sign-in guard (`server/src/features/days/`).
+
+- **`GET /api/today`** answers `today`, `bottles`, `firstDay`, `week` (seven days, today last,
+  each with its bottles and `counted: false` before the first day), `streak`, and `streakBefore`:
+  full days in a row ending the day before yesterday. With `streakBefore`, a page can work out the
+  streak itself while a write to today or yesterday is still waiting (`buildToday` in
+  `shared/src/today.ts` does it for both sides).
+- **`PUT /api/days/:day`** with `{ "bottles": n }` sets that day's count and answers
+  `{ "today": ... }`. It sets rather than adds, so a retried write is harmless. Only **today and
+  yesterday** are open, so a tap queued before midnight still lands. Any other day, or a day before
+  the first day, answers 409 `day_closed` in the contract's error shape. A count outside 0 to 4,
+  or a day that doesn't exist, answers 400 `validation`.
+
+## The boxes
+
+`web/src/features/today/Boxes.tsx`: four ui-sdk buttons, 112 px tall. A tap on any empty box
+fills the next one, a tap on the last filled box empties it, and the boxes before it are disabled
+but stay focusable (`focusableWhenDisabled`), so focus never drops out of the row. Each is named
+"Bottle 2 of 4, drunk" or "Bottle 3 of 4, not drunk yet". The tap shows at once; the sync sends it
+behind. The agent policy allows the boxes (see [ui-sdk-trial.md](ui-sdk-trial.md)).
+
+## The sync and the offline queue
+
+`web/src/features/today/sync.ts`. One loop does every request, one at a time, so a late answer
+never overwrites a newer one:
+
+1. Each tap sets the day's count in the **pending** map (one count per day), kept in
+   `localStorage` under `orangery.pending.<username>` so it outlives a closed page.
+2. The loop sends the waiting counts, oldest day first. On success the count leaves the map
+   (unless a newer tap changed it meanwhile; then that one goes next) and the answer replaces the
+   page's Today.
+3. Without a network the loop stops, the page says "Saved on this device, waiting to sync", and
+   it tries again on the `online` event, when the page is shown again, every 30 seconds, and the
+   next time the page opens.
+4. A refused write (say, a count queued two days ago, now `day_closed`) leaves the map, a toast
+   says so, and the loop asks for Today again, which puts the boxes back.
+
+The page shows the server's answer with the pending counts laid over it (`withPending`).
+
+## The midnight move
+
+The sync sets a timer for the next Bucharest midnight (`dayStart` of tomorrow, re-armed hourly
+when further off, so a sleeping phone's drift doesn't matter). At midnight it asks the server for
+Today, which empties the boxes and shifts the week strip without a reload. If the server's day
+hasn't turned yet, it asks again five seconds later. If there is no network, the page moves to
+the new day itself (`moveToDay`) and catches up when the network is back.
+
+## The browser tests
+
+`web/e2e/today.spec.ts` walks the boxes, a reload, offline and back, and midnight. The API they run
+against is `server/src/testing/browserServer.ts`: the real app on a scratch database with one extra
+route, `PUT /testing/clock`, which sets the server's clock so it crosses midnight with the page's
+fake clock. The production entry, `server/src/server.ts`, has no such route.

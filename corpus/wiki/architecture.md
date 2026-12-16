@@ -7,12 +7,14 @@ updated: 2026-12-16
 
 ## The three workspaces
 
-- **`shared/`**: what both sides read. The error codes and the error body's schema; the day
-  helpers and request schemas join it as the tracker lands. Built to `shared/dist` with `tsc -b`,
-  which `npm run dev`, `npm test` and the e2e tests run first.
+- **`shared/`**: what both sides read. The error codes and the error body's schema, the
+  Bucharest day helpers, and the Today answer with the function that builds it, so the server and
+  the page's offline view can't disagree ([tracker.md](tracker.md)). Built to `shared/dist` with
+  `tsc -b`, which `npm run dev`, `npm test` and the e2e tests run first.
 - **`server/`**: Fastify 5 with zod schemas (`@fastify/type-provider-zod`) and better-sqlite3. The
   entry is `server/src/server.ts`; `app.ts` builds the app from the settings and registers each
-  feature from `server/src/features/<name>/`. Settings come from the environment through
+  feature from `server/src/features/<name>/` (`health`, `days`), each with the clock in its
+  context, so tests set the time. Settings come from the environment through
   `config.ts`, which reads `.env` at the repo root when it exists and names a bad value without
   echoing it.
 - **`web/`**: React 19 with Vite 8 and Tailwind 4. Pages live in `web/src/features/<name>/`, the
@@ -91,3 +93,7 @@ browser has it. Signing in and out, linking Ward and the password are never list
 | Vite in development      | 5183 |
 | `vite preview`           | 4183 |
 | e2e: Vite, then the API  | 5184, 8817 |
+
+The browser tests (`npm run test:e2e`) start their own Vite and their own API on a scratch
+database with a throwaway password. Their API is `server/src/testing/browserServer.ts`, the real
+app plus one route that sets its clock; the production entry is `server/src/server.ts`.

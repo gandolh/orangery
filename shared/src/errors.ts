@@ -7,6 +7,7 @@ export const ERROR_CODES = [
   "forbidden",
   "not_found",
   "conflict",
+  "day_closed",
   "rate_limited",
   "internal",
 ] as const;

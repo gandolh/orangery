@@ -2,11 +2,13 @@
 import "../testing/dom";
 import { act as reactAct, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { buildToday } from "@orangery/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button } from "../components/ui/Button";
 import { Overlays } from "../components/ui/Overlays";
 import { AccountView } from "../features/account";
 import { LoginView } from "../features/auth";
+import { TodayView } from "../features/today";
 import { createOrangeryAgent } from "./agent";
 import { AGENT_POLICY, type AgentRule } from "./policy";
 
@@ -90,6 +92,34 @@ describe("the agent bridge", () => {
         expect({ rule: rule.why, label, named }).toEqual({ rule: rule.why, label, named: false });
       }
     }
+  });
+
+  describe("today's boxes", () => {
+    function boxes(bottles: number) {
+      const onSet = vi.fn();
+      const today = buildToday("2027-03-10", "2027-03-01", (day) => (day === "2027-03-10" ? bottles : 0), 0);
+      render(<TodayView today={today} waiting={false} onSet={onSet} />);
+      return onSet;
+    }
+
+    it("fills the next box when told about a bottle", async () => {
+      const agent = createOrangeryAgent();
+      const onSet = boxes(2);
+      const result = await agent.act({ steps: [{ ref: "Bottle 4 of 4, not drunk yet", action: "press" }] });
+      expect(result.ok).toBe(true);
+      expect(onSet).toHaveBeenCalledWith(3);
+    });
+
+    it("takes back the last bottle, and offers nothing on the boxes before it", async () => {
+      const agent = createOrangeryAgent();
+      const onSet = boxes(3);
+      const first = agent.snapshot().find((component) => component.label === "Bottle 1 of 4, drunk");
+      expect(first?.actions).not.toContain("press");
+
+      const result = await agent.act({ steps: [{ ref: "Bottle 3 of 4, drunk", action: "press" }] });
+      expect(result.ok).toBe(true);
+      expect(onSet).toHaveBeenCalledWith(2);
+    });
   });
 
   describe("a control marked data-agent-confirm", () => {

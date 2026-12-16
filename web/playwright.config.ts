@@ -32,7 +32,7 @@ export default defineConfig({
     {
       name: "api",
       cwd: "..",
-      command: "npx tsc -b shared && npx tsx server/src/seed.ts && npx tsx server/src/server.ts",
+      command: "npx tsc -b shared && npx tsx server/src/seed.ts && npx tsx server/src/testing/browserServer.ts",
       url: `http://127.0.0.1:${API_PORT}/api/health`,
       env: {
         PORT: String(API_PORT),

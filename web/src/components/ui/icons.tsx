@@ -49,3 +49,31 @@ export function EyeOffIcon() {
     </Icon>
   );
 }
+
+export function DropIcon({ size = 28 }: { size?: number }) {
+  return (
+    <Icon size={size}>
+      <path d="M12 3.5s-6 6.6-6 11a6 6 0 0 0 12 0c0-4.4-6-11-6-11Z" />
+      <path d="M9.2 15.2a2.9 2.9 0 0 0 2.4 2.6" />
+    </Icon>
+  );
+}
+
+export function PlusIcon({ size = 22 }: { size?: number }) {
+  return (
+    <Icon size={size}>
+      <path d="M12 6v12" />
+      <path d="M6 12h12" />
+    </Icon>
+  );
+}
+
+export function CloudOffIcon({ size = 18 }: { size?: number }) {
+  return (
+    <Icon size={size}>
+      <path d="M4 4l16 16" />
+      <path d="M8.5 8.6A5.5 5.5 0 0 0 6.6 18h9.9" />
+      <path d="M11 6.6a5.5 5.5 0 0 1 6.9 4.4 3.6 3.6 0 0 1 2.6 5.3" />
+    </Icon>
+  );
+}

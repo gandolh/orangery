@@ -84,6 +84,8 @@
   --height-field: 44px;
   --height-topbar: 56px;
   --height-tabbar: 64px;
+  --height-box: 112px; /* one of the four bottle boxes */
+  --height-sill: 160px; /* the plant on the sill, a placeholder until the plants are drawn */
   --container-page: 560px;
   --container-gate: 380px;
   --container-dialog: 400px;

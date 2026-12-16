@@ -7,6 +7,7 @@ export type ApiErrorCode =
   | "forbidden"
   | "not_found"
   | "conflict"
+  | "day_closed"
   | "rate_limited"
   | "internal"
   | "signed_out"

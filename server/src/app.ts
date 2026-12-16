@@ -6,17 +6,23 @@ import { databasePath, openDb, type Db } from "./db/open.js";
 import { auth } from "./plugins/auth/index.js";
 import { errors } from "./plugins/errors.js";
 import { jsonBodyParser } from "./plugins/json-body.js";
+import { createDayStore, dayRoutes } from "./features/days/index.js";
 import { healthRoutes } from "./features/health/index.js";
 import { stripPrefix } from "./lib/strip-prefix.js";
 
 export interface FeatureContext {
   config: Config;
   db: Db;
+  /** The server's clock; tests and the browser tests set their own. */
+  now: () => Date;
 }
 
 export type Feature = (app: FastifyInstance, ctx: FeatureContext) => PromiseLike<unknown>;
 
-const FEATURES: Feature[] = [(app) => app.register(healthRoutes)];
+const FEATURES: Feature[] = [
+  (app) => app.register(healthRoutes),
+  (app, { db, now }) => app.register(dayRoutes, { db, days: createDayStore(db), now }),
+];
 
 export type ServerOptions = Pick<
   FastifyServerOptions,
@@ -25,6 +31,7 @@ export type ServerOptions = Pick<
 
 export interface BuildAppOptions {
   server?: ServerOptions;
+  now?: () => Date;
 }
 
 export async function buildApp(config: Config, options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -47,7 +54,7 @@ export async function buildApp(config: Config, options: BuildAppOptions = {}): P
   app.setSerializerCompiler(serializerCompiler);
   await app.register(auth, { config, db });
 
-  const ctx: FeatureContext = { config, db };
+  const ctx: FeatureContext = { config, db, now: options.now ?? (() => new Date()) };
   for (const feature of FEATURES) await feature(app, ctx);
 
   return app;

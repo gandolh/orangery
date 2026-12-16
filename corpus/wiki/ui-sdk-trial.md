@@ -1,5 +1,5 @@
 ---
-summary: Orangery's notes for the ui-sdk trial (0.1.0-beta.25, in place of Base UI, with its agent bridge), the trial the owner asked for on 2026-12-12 in three apps. Begun 2026-12-16 with the shell, sign-in and account page. The cost (ui-sdk is the largest chunk, about 80 KB gzipped, and the bridge adds about 21 KB), what house-style's check-base-ui no longer sees, what was easier (a password field the agent can't read, a promise-returning confirm, a policy in one file), what was harder (React installed twice through the peer, an unstyled hosted confirm), the agent policy and the controls built so far. The verdict waits for the owner.
+summary: Orangery's notes for the ui-sdk trial (0.1.0-beta.25, in place of Base UI, with its agent bridge), the trial the owner asked for on 2026-12-12 in three apps. Begun 2026-12-16 with the shell, sign-in and account page, then the boxes and the week strip. The cost (ui-sdk is the largest chunk, about 80 KB gzipped, and the bridge adds about 21 KB), what house-style's check-base-ui no longer sees, what was easier (a password field the agent can't read, a promise-returning confirm, a policy in one file), what was harder (React installed twice through the peer, an unstyled hosted confirm), the agent policy and the controls built so far. The verdict waits for the owner.
 updated: 2026-12-16
 ---
 
@@ -32,6 +32,10 @@ and Vite warns about the 500 KB limit; without the bridge it is 494 KB and the w
 
 The wrappers in `web/src/components/ui/` are 313 lines in five files (Button, TextField,
 PasswordField, Overlays, icons); the bridge in `web/src/agent/` is 80 lines.
+
+After the boxes, the week strip and the sync (brief 02, 2026-12-16): the main entry is 21.83 KB
+gzipped and the ui-sdk chunk is unchanged at 79.86 KB, since the boxes are Buttons. The wrappers
+are 341 lines (three icons more); the bridge is 87 (the boxes' rule).
 
 ## What the checks no longer see
 
@@ -68,6 +72,12 @@ it names; a control on a page it doesn't render is refused by default, which is 
   reads the account page through `snapshot`.
 - **Fields.** `Field`, `FieldLabel` and `FieldError` with `match` tie messages to the browser's own
   validation without a form library.
+- **Boxes that do nothing stay in reach.** `focusableWhenDisabled` keeps a filled box that a tap
+  wouldn't change focusable (with `aria-disabled`), so focus never drops out of the row when a tap
+  turns the last box into a middle one. (Brief 02.)
+- **The agent sees only what works.** A disabled box has no `press` in the snapshot, so the policy's
+  one rule for the boxes covers what a tap can do, and the agent names a box by the same
+  `aria-label` a screen reader reads ("Bottle 2 of 4, drunk"). (Brief 02.)
 
 ## What was harder or broke
 
@@ -87,6 +97,13 @@ it names; a control on a page it doesn't render is refused by default, which is 
 - **Links are invisible to the agent.** The snapshot lists ui-sdk parts only, so the top bar's
   plain links (Today, Account) can't be followed by an agent. The docs suggest rendering a link
   the agent should follow through `Button`; not done, since no listed control needs it yet.
+- **The Button wrapper is shaped for text buttons.** The boxes reuse it and override several of its
+  classes (padding, radius, colours, the disabled fade, hover and active), which `tailwind-merge`
+  sorts out but a reader has to follow. A shape-free variant would be cleaner if more custom
+  buttons come. (Brief 02.)
+- **A press that returns a promise stays pending.** ui-sdk keeps a Button pending until its
+  `onClick` promise settles, which a box must never do: its change shows at once and the sync runs
+  outside the handler. Easy once read in the docs, easy to miss. (Brief 02.)
 
 ## The agent policy
 
@@ -105,6 +122,8 @@ Controls built so far, and what the policy says:
 | ------- | -------------------------------------------- | ------- |
 | Sign-in | Username, Password, Sign in, Sign in with Ward | Refused |
 | Account | Link Ward, Current password, Continue to Ward, Cancel, Sign out | Refused |
+| Today   | Bottle 1 to 4 of 4 (the next empty box and the last filled one) | Allowed |
+| Today   | Try again (when Today couldn't load)          | Refused, not listed |
 
 ## Verdict
 

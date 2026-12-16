@@ -17,7 +17,14 @@ export interface AgentRule {
  * What an agent may do on Orangery's pages. Signing in and out, linking Ward and the password need a person, so
  * they are not here.
  */
-export const AGENT_POLICY: readonly AgentRule[] = [];
+export const AGENT_POLICY: readonly AgentRule[] = [
+  {
+    component: "button",
+    action: "press",
+    label: /^Bottle [1-4] of 4, (drunk|not drunk yet)$/,
+    why: 'Filling today\'s next box and taking back the last: what an assistant does when told "I drank a bottle". Only today changes, and the other boxes do nothing.',
+  },
+];
 
 export function listed(
   step: Pick<AgentAction, "component" | "action" | "label">,
