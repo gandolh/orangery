@@ -544,7 +544,7 @@
     "dos": [
       "Do take every new colour from the drawings and run npm run contrast.",
       "Do keep a plant's mood in its posture and motion.",
-      "Do add a new plant by drawing it (design/art/README.md) and listing it in DRAWN."
+      "Do add a new plant by drawing it (design/art/README.md); the page draws every plant from its own folder."
     ],
     "donts": [
       "Don't take anything from Plant Nanny: no plant, face, pot, palette, layout or wording.",

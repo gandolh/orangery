@@ -255,7 +255,7 @@ moves.
 - **Do** show drawn pixels at whole-number scales with `pixelated`, and hold the first frame under
   reduced motion.
 - **Do** keep a plant's mood in its posture and motion.
-- **Do** add a new plant by drawing it (design/art/README.md) and listing it in `DRAWN`.
+- **Do** add a new plant by drawing it (design/art/README.md); the page draws every plant from its own folder.
 
 ### Don't:
 
