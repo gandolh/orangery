@@ -6,7 +6,7 @@
 #
 # <anidoodle checkout> is a clone of github.com/alexgreensh/anidoodle at the commit README.md pins.
 # <studio dir> is where the scratch project goes (default: a new temporary folder); nothing is
-# written in the repo except web/public/art/, the icons and icon.svg.
+# written in the repo except web/public/art/, the icons, icon.svg and design/art/sheet.png.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 skill="${1:?usage: bash design/art/redraw.sh <anidoodle checkout> [<studio dir>]}/skills/anidoodle"

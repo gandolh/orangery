@@ -10,6 +10,8 @@ plant's 96 frames in <studio>/out/frames/ and the sill's two in <studio>/out/sil
 - web/public/art/sill-day.png and sill-night.png: the windowsill, 200 x 72 cells
 - web/public/icons/icon-192.png, icon-512.png, maskable-512.png and web/public/icon.svg: the mint's
   sprout in its pot
+- design/art/sheet.png: every plant's nine drawings (the first cel of each mood at each stage) at 2x on
+  the day sky, for looking at, never served
 
 The checks are anidoodle's pixel gate and the shared pot: every pixel of every plant's frames is one
 of the sixteen colours in that plant's design/art/anidoodle/<source>, whose first ten are the mint's,
@@ -40,6 +42,8 @@ CELS, G = 8, 64
 ICON_GROUND = (217, 232, 240)  # the day sky's second band, behind the icon's sprout
 ICON_FRAME = 32                # the mint's sprout, content, first cel
 POT_ROWS = range(48, G)        # the pot below the soil, the same in every plant's every frame
+SKY = (228, 237, 241)          # the page's day sky behind a plant, under the sheet's drawings
+SHEET_SCALE, SHEET_GAP = 2, 4
 
 
 def palette(name: str) -> list[tuple[int, int, int]]:
@@ -127,6 +131,20 @@ def svg(crop: list[list[int]], colours) -> str:
     )
 
 
+def sheet(firsts: list[list[tuple[list[int], list[tuple[int, int, int]]]]]) -> Image.Image:
+    """One row per plant, one column per stage and mood (seed content, thirsty, happy, then sprout, then full)."""
+    side = G * SHEET_SCALE
+    width = len(firsts[0]) * (side + SHEET_GAP) + SHEET_GAP
+    image = Image.new("RGB", (width, len(firsts) * (side + SHEET_GAP) + SHEET_GAP), (255, 255, 255))
+    for r, row in enumerate(firsts):
+        for c, (cells, colours) in enumerate(row):
+            cel = Image.new("RGB", (G, G))
+            cel.putdata([colours[i] if i else SKY for i in cells])
+            at = (SHEET_GAP + c * (side + SHEET_GAP), SHEET_GAP + r * (side + SHEET_GAP))
+            image.paste(cel.resize((side, side), Image.NEAREST), at)
+    return image.quantize(colors=256, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE)
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         sys.exit("usage: python3 design/art/cut-strips.py <studio>")
@@ -135,6 +153,7 @@ def main() -> None:
     written: list[Path] = []
     pot: list[int] | None = None
     mint_frames: list[list[int]] = []
+    firsts: list[list[tuple[list[int], list[tuple[int, int, int]]]]] = []
     for plant, (film, source) in PLANTS.items():
         colours = palette(source)
         if colours[:10] != mint_colours[:10]:
@@ -149,6 +168,8 @@ def main() -> None:
                 sys.exit(f"cut-strips: {film}-{f}.png's pot isn't the mint's")
         if plant == "mint":
             mint_frames = frames
+        moods = range(len(LOOPS) - 1)  # every loop but the cheer
+        firsts.append([(frames[(s * len(LOOPS) + l) * CELS], colours) for s in range(len(STAGES)) for l in moods])
         for s, stage in enumerate(STAGES):
             for l, loop in enumerate(LOOPS):
                 k = (s * len(LOOPS) + l) * CELS
@@ -169,6 +190,8 @@ def main() -> None:
     path = PUBLIC / "icon.svg"
     path.write_text(svg(crop, colours))
     written.append(path)
+    path = Path(__file__).parent / "sheet.png"
+    save_png(sheet(firsts), path)
     total = 0
     for path in written:
         size = path.stat().st_size

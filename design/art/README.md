@@ -21,6 +21,7 @@ kit, rendered and gated by anidoodle's own tools, then cut into the files `web/p
 | `anidoodle/page-*.ts` | The host page anidoodle's player loads for each film |
 | `cut-strips.py` | Checks every frame against its plant's palette and the mint's pot, then writes the strips, the backdrops and the icons |
 | `redraw.sh` | Every step below, in order |
+| `sheet.png` | All 54 drawings on one sheet, written by `cut-strips.py`: a row per plant, a column per stage and mood |
 
 The films are anidoodle's code, not the app's: they import anidoodle's engine and build only inside
 an anidoodle project, so lint, Prettier and knip skip `anidoodle/`.
@@ -178,8 +179,9 @@ bash design/art/redraw.sh anidoodle
 
 `redraw.sh` scaffolds a scratch anidoodle project (a temporary folder, or the second argument),
 copies the films in, installs it, renders and gates every film, writes each plant's 96 frames and
-the sill's two as stills, and runs `cut-strips.py`, which writes into `web/public/` and prints every
-file with its bytes. A rerun with no change to the films writes the same bytes.
+the sill's two as stills, and runs `cut-strips.py`, which writes into `web/public/` (and the sheet
+here) and prints every served file with its bytes. A rerun with no change to the films writes the
+same bytes.
 
 What `cut-strips.py` writes:
 
@@ -189,6 +191,9 @@ What `cut-strips.py` writes:
 - `web/public/art/sill-day.png` and `sill-night.png`: the backdrop, shown at 3x behind the mint; the
   page picks one by the system's colour scheme. The mint stands at (68, -3) on it, so its pot's foot
   (row 62) meets the sill's top.
+- `design/art/sheet.png`, for looking at and never served: every plant's nine drawings (the first cel
+  of each mood at each stage, at 2x on the day sky), a row per plant in `PLANTS` order and the columns
+  seed content, thirsty, happy, then the sprout's three and the grown plant's three.
 - The icons, from the sprout's first content frame: `icons/icon-192.png` (3x) and `icon-512.png`
   (9x) on a rounded square of the day sky, `icons/maskable-512.png` (7x) full bleed, and `icon.svg`
   as one rectangle per cell.
