@@ -1,6 +1,6 @@
 ---
-summary: How Orangery's plants and coins work in code, as built on 2026-12-16. Migration 2 stores only what can't be worked out later (the owned plants, the purchases, the plant on the sill, and on each full day the plant it was credited to); coins, each plant's full days, its stage and the mood are derived on every read, so a late write to yesterday reprices today and an undo takes coins and growth back. The Today answer's garden, GET and POST /api/plants, PUT /api/sill, the three cheer kinds, and PlantPicture as the one place a drawing is picked. Read before touching coins, growth, the shop, the sill or the plant drawings.
-updated: 2026-12-16
+summary: How Orangery's plants and coins work in code, as built on 2026-12-16. Migration 2 stores only what can't be worked out later (the owned plants, the purchases, the plant on the sill, and on each full day the plant it was credited to); coins, each plant's full days, its stage and the mood are derived on every read, so a late write to yesterday reprices today and an undo takes coins and growth back. The Today answer's garden, GET and POST /api/plants, PUT /api/sill, the three cheer kinds, and PlantPicture as the one place a drawing is picked (the mint drawn, the rest placeholders). Read before touching coins, growth, the shop, the sill or the plant drawings.
+updated: 2026-12-17
 ---
 
 # Plants and coins
@@ -91,12 +91,12 @@ nothing points back.
 
 ## Where the drawing is picked
 
-`PlantPicture` (`web/src/features/plants/PlantPicture.tsx`) takes the plant, the stage and the
-mood and returns the drawing; the pages never draw a plant themselves. Today it returns
-`PlaceholderPlant`, one plain SVG for every plant: a pot, then a seed, a sprout or a grown plant,
-yellowed and tilted when thirsty, leaves lifted when happy, labelled "The mint, a sprout, thirsty".
-The art briefs replace what `PlantPicture` returns and nothing else. No drawing, name or text here
-comes from Plant Nanny.
+`PlantPicture` (`web/src/features/plants/PlantPicture.tsx`) takes the plant, the stage, the mood
+and a playing cheer, and returns the drawing; the pages never draw a plant themselves. A plant listed
+in `DRAWN` (`art.ts`; the mint since 2026-12-17) gets its pixel-art strip through `PlantSprite`; the
+rest get `PlaceholderPlant`, one plain SVG for every plant, yellowed and tilted when thirsty, leaves
+lifted when happy. Both carry the same label, "The mint, a sprout, thirsty". How the strips play and
+how a plant is added: [design.md](design.md). No drawing, name or text here comes from Plant Nanny.
 
 ## The tests
 

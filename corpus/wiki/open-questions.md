@@ -1,12 +1,12 @@
 ---
-summary: Questions still open for Orangery as of 2026-12-12. Nothing waits on the owner before brief 04's look stop. Watched after the first weeks of use - whether a forgotten bottle (only today can change) breaks streaks often enough to keep yesterday open for a while, and whether the coin pace (every plant in about 45 perfect days) feels right. Asked at brief 04 - pixel art or sprite-gen's image mode, if a Codex or Grok login exists by then.
-updated: 2026-12-12
+summary: Questions still open for Orangery as of 2026-12-17. Nothing blocks the build. Watched after the first weeks of use - whether a forgotten bottle (only today can change) breaks streaks often enough to keep yesterday open for a while, and whether the coin pace (every plant in about 45 perfect days) feels right. Brief 04's question (pixel art or sprite-gen's image mode) is answered - pixel art, approved 2026-12-17.
+updated: 2026-12-17
 ---
 
 # Open questions
 
 Nothing blocks the build. These are the calls to look at again once the owner has used the
-tracker for a few weeks, and the one question brief 04 carries.
+tracker for a few weeks.
 
 ## Watch after the first weeks
 
@@ -17,8 +17,8 @@ tracker for a few weeks, and the one question brief 04 carries.
 - **The coin pace.** A perfect run buys every plant in about 45 days. Faster or slower is a change
   to the pay cap or the prices, both in one shared list.
 
-## Asked at brief 04
+## Answered
 
-- **Pixel art or image mode.** sprite-gen's image mode needs a Codex or Grok login, which the
-  controller's machine didn't have on 2026-12-12. If one exists when brief 04 starts, the owner
-  picks; otherwise the mint is pixel art and the owner judges it at the look stop.
+- **Pixel art or image mode** (asked at brief 04). No Codex or Grok login appeared and sprite-gen
+  wasn't reachable, so the mint is pixel art drawn with anidoodle; the owner approved the look on
+  2026-12-17. See [design.md](design.md).

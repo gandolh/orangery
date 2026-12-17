@@ -74,3 +74,54 @@ a bottle lands, droops a little when thirsty.
 - A browser walk at 412 x 915 and 1280 x 800, light and dark, shows the mint in every stage and
   mood (seeded history) and one cheer, with reduced motion once.
 - Nothing in the repo comes from Plant Nanny.
+
+## Outcome (2026-12-17)
+
+Built in 53a982f. The owner's yes, on 2026-12-17, to "Is this the look for Orangery's plants?":
+"looks good".
+
+**The tools.** sprite-gen wasn't used. The estate's sprite-gen wasn't reachable from the cloud
+session, and spritegen.io's generator needs an account and paid credits (its free mode is a hand
+pixel editor). anidoodle v0.10.2 (commit `4c782c8`) drew everything with its pixel-art kit. Its gate
+passed both films 14 of 14, and the cutting script's pixel gate checked every frame against the
+mint's sixteen colours. The owner was told at the stop and approved the look. The decision page
+records it as a dated note, and brief 05 follows the same path unless the owner asks for sprite-gen.
+
+**The drawings.** The mint at three stages in three moods plus a cheer per stage: twelve strips of
+eight 64 x 64 frames. Mood is posture and motion, with no face. The windowsill comes by day and by
+night, and the sprout is the icon at 192, 512 and maskable 512, plus `icon.svg`. The sources, the
+settings, the gate results, the redraw script and every shipped file with its bytes (54,738 in
+all) are in `design/art/`. The old placeholder-icon script is gone.
+
+**The page.** `PlantPicture` draws a plant listed in `DRAWN` (the mint) from its strip through
+`PlantSprite`. Other plants keep the placeholder. The strip:
+- is stepped with CSS, at its own pace per loop;
+- plays the cheer strip during a cheer, preloaded at low priority;
+- keeps the old strip up until the new one has loaded;
+- holds the first frame under reduced motion and on the shelf;
+- is lazy-loaded on the shelf and in the shop.
+
+Today's sill card is now a window: the backdrop at 3x by `prefers-color-scheme`, the plant at 3x on
+the sill, and a cheer's words in place of the mood line. Plants shows each plant at 2x in a tile of
+sky on a plank. The tokens come from the drawing: wall cream and night navy for the ground, the
+glaze for water, one leaf green as the accent, and the stoneware for coins. The manifest and the
+theme-color tags follow. The stage line and the bottle count lost their middle dots. The look was
+built with hallmark as an app screen, with its stamp at the top of the stylesheet. `DESIGN.md` and
+`.impeccable/design.json` describe it, and `corpus/wiki/design.md` says why.
+
+**Checks run:**
+- `npm run check` (exit 0): 257 unit tests, and 39 contrast pairs with none failing.
+- The walk `web/e2e/look.spec.ts`: the mint at every stage and mood from laid history, at 412 x 915
+  and 1280 x 800 in light and dark, with the right strip loaded and the right backdrop. Then one
+  cheer in each theme, reduced motion holding the first frame, and the still, lazy shelf.
+- The whole Playwright suite (19 tests) passed. In one earlier full run, brief 06's reminder walk
+  failed once: the 20:00 notification wasn't seen within five seconds. It passed in every run since.
+- hallmark's sloplint, static tier: 0 FAIL. One Reflex note stays: it counts Tailwind's four
+  `--font-weight` tokens as four families. The render tier wasn't run, because the pages sit behind
+  sign-in; the walk's captures took its place. The fresh-context review wasn't run either, because
+  this session starts no subagents.
+- A first visit to Today fetches at most about 21 KB of art, against the 300 KB limit.
+
+**Not done:** none of the brief. The other five plants are brief 05.
+
+brief-board was not installed here.

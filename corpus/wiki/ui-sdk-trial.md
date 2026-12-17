@@ -1,6 +1,6 @@
 ---
-summary: Orangery's notes for the ui-sdk trial (0.1.0-beta.25, in place of Base UI, with its agent bridge), the trial the owner asked for on 2026-12-12 in three apps. Begun 2026-12-16 with the shell, sign-in and account page, then the boxes and the week strip, then the seed shop with a purchase that asks the owner, then the evening reminder's switch. The cost (ui-sdk is the largest chunk, about 80 KB gzipped, and the bridge adds about 21 KB), what house-style's check-base-ui no longer sees, what was easier (a password field the agent can't read, a promise-returning confirm, a policy in one file), what was harder (React installed twice through the peer, an unstyled hosted confirm), the agent policy and the controls built so far. The verdict waits for the owner.
-updated: 2026-12-16
+summary: Orangery's notes for the ui-sdk trial (0.1.0-beta.25, in place of Base UI, with its agent bridge), the trial the owner asked for on 2026-12-12 in three apps. Begun 2026-12-16 with the shell, sign-in and account page, then the boxes and the week strip, then the seed shop with a purchase that asks the owner, then the evening reminder's switch, then the art and the look (no new part; the palette went through the tokens alone). The cost (ui-sdk is the largest chunk, about 80 KB gzipped, and the bridge adds about 21 KB), what house-style's check-base-ui no longer sees, what was easier (a password field the agent can't read, a promise-returning confirm, a policy in one file), what was harder (React installed twice through the peer, an unstyled hosted confirm), the agent policy and the controls built so far. The verdict waits for the owner.
+updated: 2026-12-17
 ---
 
 # The ui-sdk trial
@@ -46,6 +46,10 @@ After the evening reminder (brief 06, 2026-12-16): the main entry is 28.76 KB gz
 ui-sdk chunk 81.80 KB, 1.94 KB more for the first part that isn't a Button or a field: `Switch`,
 with `FieldDescription`. The CSS is 6.93 KB. The wrappers are 430 lines (the Switch wrapper is 51);
 the bridge is 117 (no rule more: the reminder stays refused).
+
+After the art and the look (brief 04, 2026-12-17): the main entry is 29.36 KB gzipped and the
+ui-sdk chunk unchanged at 81.80 KB, since the drawings are plain images and no control was added.
+The CSS is 7.19 KB. The wrappers stay at 430 lines and the bridge at 117.
 
 ## What the checks no longer see
 
@@ -107,6 +111,9 @@ it names; a control on a page it doesn't render is refused by default, which is 
 - **A new kind of control is refused by itself.** The switch shows in the snapshot as a `switch`
   with `setChecked` and its `checked` state, under its label's words. No rule names that kind, so
   the agent can't turn the reminder on or off, and the agent test proves it. (Brief 06.)
+- **A new palette went through the tokens alone.** Every ui-sdk part takes its colours from the
+  wrappers' Tailwind classes, which read the stylesheet's tokens, so moving the whole page to the
+  drawing's palette touched no wrapper; the agent bridge saw no change either. (Brief 04.)
 
 ## What was harder or broke
 

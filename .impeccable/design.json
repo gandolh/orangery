@@ -1,0 +1,556 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T12:00:00Z",
+  "title": "Design System: Orangery",
+  "extensions": {
+    "colorMeta": {
+      "wall-cream": {
+        "role": "neutral",
+        "displayName": "Wall Cream",
+        "canonical": "oklch(95% 0.013 87)",
+        "tonalRamp": [
+          "oklch(15% 0.013 87)",
+          "oklch(26% 0.013 87)",
+          "oklch(37% 0.013 87)",
+          "oklch(48% 0.013 87)",
+          "oklch(59% 0.013 87)",
+          "oklch(70% 0.013 87)",
+          "oklch(82% 0.013 87)",
+          "oklch(95% 0.013 87)"
+        ]
+      },
+      "night-navy": {
+        "role": "neutral",
+        "displayName": "Night Navy",
+        "canonical": "oklch(21% 0.017 269)",
+        "tonalRamp": [
+          "oklch(15% 0.017 269)",
+          "oklch(26% 0.017 269)",
+          "oklch(37% 0.017 269)",
+          "oklch(48% 0.017 269)",
+          "oklch(59% 0.017 269)",
+          "oklch(70% 0.017 269)",
+          "oklch(82% 0.017 269)",
+          "oklch(95% 0.017 269)"
+        ]
+      },
+      "card-light": {
+        "role": "neutral",
+        "displayName": "Card",
+        "canonical": "oklch(99% 0.007 89)",
+        "tonalRamp": [
+          "oklch(15% 0.007 89)",
+          "oklch(26% 0.007 89)",
+          "oklch(37% 0.007 89)",
+          "oklch(48% 0.007 89)",
+          "oklch(59% 0.007 89)",
+          "oklch(70% 0.007 89)",
+          "oklch(82% 0.007 89)",
+          "oklch(95% 0.007 89)"
+        ]
+      },
+      "card-dark": {
+        "role": "neutral",
+        "displayName": "Card (dark)",
+        "canonical": "oklch(25% 0.020 268)",
+        "tonalRamp": [
+          "oklch(15% 0.020 268)",
+          "oklch(26% 0.020 268)",
+          "oklch(37% 0.020 268)",
+          "oklch(48% 0.020 268)",
+          "oklch(59% 0.020 268)",
+          "oklch(70% 0.020 268)",
+          "oklch(82% 0.020 268)",
+          "oklch(95% 0.020 268)"
+        ]
+      },
+      "outline-ink": {
+        "role": "neutral",
+        "displayName": "Outline Ink",
+        "canonical": "oklch(27% 0.011 48)",
+        "tonalRamp": [
+          "oklch(15% 0.011 48)",
+          "oklch(26% 0.011 48)",
+          "oklch(37% 0.011 48)",
+          "oklch(48% 0.011 48)",
+          "oklch(59% 0.011 48)",
+          "oklch(70% 0.011 48)",
+          "oklch(82% 0.011 48)",
+          "oklch(95% 0.011 48)"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark)",
+        "canonical": "oklch(93% 0.013 87)",
+        "tonalRamp": [
+          "oklch(15% 0.013 87)",
+          "oklch(26% 0.013 87)",
+          "oklch(37% 0.013 87)",
+          "oklch(48% 0.013 87)",
+          "oklch(59% 0.013 87)",
+          "oklch(70% 0.013 87)",
+          "oklch(82% 0.013 87)",
+          "oklch(95% 0.013 87)"
+        ]
+      },
+      "muted-light": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "oklch(49% 0.021 73)",
+        "tonalRamp": [
+          "oklch(15% 0.021 73)",
+          "oklch(26% 0.021 73)",
+          "oklch(37% 0.021 73)",
+          "oklch(48% 0.021 73)",
+          "oklch(59% 0.021 73)",
+          "oklch(70% 0.021 73)",
+          "oklch(82% 0.021 73)",
+          "oklch(95% 0.021 73)"
+        ]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Muted (dark)",
+        "canonical": "oklch(72% 0.017 86)",
+        "tonalRamp": [
+          "oklch(15% 0.017 86)",
+          "oklch(26% 0.017 86)",
+          "oklch(37% 0.017 86)",
+          "oklch(48% 0.017 86)",
+          "oklch(59% 0.017 86)",
+          "oklch(70% 0.017 86)",
+          "oklch(82% 0.017 86)",
+          "oklch(95% 0.017 86)"
+        ]
+      },
+      "hairline-light": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(88% 0.022 83)",
+        "tonalRamp": [
+          "oklch(15% 0.022 83)",
+          "oklch(26% 0.022 83)",
+          "oklch(37% 0.022 83)",
+          "oklch(48% 0.022 83)",
+          "oklch(59% 0.022 83)",
+          "oklch(70% 0.022 83)",
+          "oklch(82% 0.022 83)",
+          "oklch(95% 0.022 83)"
+        ]
+      },
+      "hairline-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (dark)",
+        "canonical": "oklch(34% 0.028 268)",
+        "tonalRamp": [
+          "oklch(15% 0.028 268)",
+          "oklch(26% 0.028 268)",
+          "oklch(37% 0.028 268)",
+          "oklch(48% 0.028 268)",
+          "oklch(59% 0.028 268)",
+          "oklch(70% 0.028 268)",
+          "oklch(82% 0.028 268)",
+          "oklch(95% 0.028 268)"
+        ]
+      },
+      "leaf-green": {
+        "role": "secondary",
+        "displayName": "Leaf Green",
+        "canonical": "oklch(45% 0.091 148)",
+        "tonalRamp": [
+          "oklch(15% 0.091 148)",
+          "oklch(26% 0.091 148)",
+          "oklch(37% 0.091 148)",
+          "oklch(48% 0.091 148)",
+          "oklch(59% 0.091 148)",
+          "oklch(70% 0.091 148)",
+          "oklch(82% 0.091 148)",
+          "oklch(95% 0.091 148)"
+        ]
+      },
+      "leaf-green-dark": {
+        "role": "secondary",
+        "displayName": "Leaf Green (dark)",
+        "canonical": "oklch(82% 0.115 136)",
+        "tonalRamp": [
+          "oklch(15% 0.115 136)",
+          "oklch(26% 0.115 136)",
+          "oklch(37% 0.115 136)",
+          "oklch(48% 0.115 136)",
+          "oklch(59% 0.115 136)",
+          "oklch(70% 0.115 136)",
+          "oklch(82% 0.115 136)",
+          "oklch(95% 0.115 136)"
+        ]
+      },
+      "on-leaf": {
+        "role": "neutral",
+        "displayName": "On Leaf",
+        "canonical": "oklch(99% 0.007 124)",
+        "tonalRamp": [
+          "oklch(15% 0.007 124)",
+          "oklch(26% 0.007 124)",
+          "oklch(37% 0.007 124)",
+          "oklch(48% 0.007 124)",
+          "oklch(59% 0.007 124)",
+          "oklch(70% 0.007 124)",
+          "oklch(82% 0.007 124)",
+          "oklch(95% 0.007 124)"
+        ]
+      },
+      "leaf-tint": {
+        "role": "neutral",
+        "displayName": "Leaf Tint",
+        "canonical": "oklch(93% 0.033 130)",
+        "tonalRamp": [
+          "oklch(15% 0.033 130)",
+          "oklch(26% 0.033 130)",
+          "oklch(37% 0.033 130)",
+          "oklch(48% 0.033 130)",
+          "oklch(59% 0.033 130)",
+          "oklch(70% 0.033 130)",
+          "oklch(82% 0.033 130)",
+          "oklch(95% 0.033 130)"
+        ]
+      },
+      "leaf-tint-dark": {
+        "role": "neutral",
+        "displayName": "Leaf Tint (dark)",
+        "canonical": "oklch(30% 0.042 141)",
+        "tonalRamp": [
+          "oklch(15% 0.042 141)",
+          "oklch(26% 0.042 141)",
+          "oklch(37% 0.042 141)",
+          "oklch(48% 0.042 141)",
+          "oklch(59% 0.042 141)",
+          "oklch(70% 0.042 141)",
+          "oklch(82% 0.042 141)",
+          "oklch(95% 0.042 141)"
+        ]
+      },
+      "glaze-water": {
+        "role": "primary",
+        "displayName": "Glaze Water",
+        "canonical": "oklch(47% 0.086 248)",
+        "tonalRamp": [
+          "oklch(15% 0.086 248)",
+          "oklch(26% 0.086 248)",
+          "oklch(37% 0.086 248)",
+          "oklch(48% 0.086 248)",
+          "oklch(59% 0.086 248)",
+          "oklch(70% 0.086 248)",
+          "oklch(82% 0.086 248)",
+          "oklch(95% 0.086 248)"
+        ]
+      },
+      "glaze-water-dark": {
+        "role": "primary",
+        "displayName": "Glaze Water (dark)",
+        "canonical": "oklch(77% 0.075 246)",
+        "tonalRamp": [
+          "oklch(15% 0.075 246)",
+          "oklch(26% 0.075 246)",
+          "oklch(37% 0.075 246)",
+          "oklch(48% 0.075 246)",
+          "oklch(59% 0.075 246)",
+          "oklch(70% 0.075 246)",
+          "oklch(82% 0.075 246)",
+          "oklch(95% 0.075 246)"
+        ]
+      },
+      "on-water": {
+        "role": "neutral",
+        "displayName": "On Water",
+        "canonical": "oklch(99% 0.003 248)",
+        "tonalRamp": [
+          "oklch(15% 0.003 248)",
+          "oklch(26% 0.003 248)",
+          "oklch(37% 0.003 248)",
+          "oklch(48% 0.003 248)",
+          "oklch(59% 0.003 248)",
+          "oklch(70% 0.003 248)",
+          "oklch(82% 0.003 248)",
+          "oklch(95% 0.003 248)"
+        ]
+      },
+      "water-tint": {
+        "role": "neutral",
+        "displayName": "Water Tint",
+        "canonical": "oklch(93% 0.015 245)",
+        "tonalRamp": [
+          "oklch(15% 0.015 245)",
+          "oklch(26% 0.015 245)",
+          "oklch(37% 0.015 245)",
+          "oklch(48% 0.015 245)",
+          "oklch(59% 0.015 245)",
+          "oklch(70% 0.015 245)",
+          "oklch(82% 0.015 245)",
+          "oklch(95% 0.015 245)"
+        ]
+      },
+      "water-tint-dark": {
+        "role": "neutral",
+        "displayName": "Water Tint (dark)",
+        "canonical": "oklch(28% 0.037 254)",
+        "tonalRamp": [
+          "oklch(15% 0.037 254)",
+          "oklch(26% 0.037 254)",
+          "oklch(37% 0.037 254)",
+          "oklch(48% 0.037 254)",
+          "oklch(59% 0.037 254)",
+          "oklch(70% 0.037 254)",
+          "oklch(82% 0.037 254)",
+          "oklch(95% 0.037 254)"
+        ]
+      },
+      "stoneware-coin": {
+        "role": "neutral",
+        "displayName": "Stoneware Coin",
+        "canonical": "oklch(48% 0.054 77)",
+        "tonalRamp": [
+          "oklch(15% 0.054 77)",
+          "oklch(26% 0.054 77)",
+          "oklch(37% 0.054 77)",
+          "oklch(48% 0.054 77)",
+          "oklch(59% 0.054 77)",
+          "oklch(70% 0.054 77)",
+          "oklch(82% 0.054 77)",
+          "oklch(95% 0.054 77)"
+        ]
+      },
+      "stoneware-coin-dark": {
+        "role": "neutral",
+        "displayName": "Stoneware Coin (dark)",
+        "canonical": "oklch(83% 0.054 81)",
+        "tonalRamp": [
+          "oklch(15% 0.054 81)",
+          "oklch(26% 0.054 81)",
+          "oklch(37% 0.054 81)",
+          "oklch(48% 0.054 81)",
+          "oklch(59% 0.054 81)",
+          "oklch(70% 0.054 81)",
+          "oklch(82% 0.054 81)",
+          "oklch(95% 0.054 81)"
+        ]
+      },
+      "day-sky": {
+        "role": "neutral",
+        "displayName": "Day Sky",
+        "canonical": "oklch(94% 0.011 226)",
+        "tonalRamp": [
+          "oklch(15% 0.011 226)",
+          "oklch(26% 0.011 226)",
+          "oklch(37% 0.011 226)",
+          "oklch(48% 0.011 226)",
+          "oklch(59% 0.011 226)",
+          "oklch(70% 0.011 226)",
+          "oklch(82% 0.011 226)",
+          "oklch(95% 0.011 226)"
+        ]
+      },
+      "night-sky": {
+        "role": "neutral",
+        "displayName": "Night Sky",
+        "canonical": "oklch(29% 0.050 261)",
+        "tonalRamp": [
+          "oklch(15% 0.050 261)",
+          "oklch(26% 0.050 261)",
+          "oklch(37% 0.050 261)",
+          "oklch(48% 0.050 261)",
+          "oklch(59% 0.050 261)",
+          "oklch(70% 0.050 261)",
+          "oklch(82% 0.050 261)",
+          "oklch(95% 0.050 261)"
+        ]
+      },
+      "sill-wood": {
+        "role": "neutral",
+        "displayName": "Sill Wood",
+        "canonical": "oklch(76% 0.063 76)",
+        "tonalRamp": [
+          "oklch(15% 0.063 76)",
+          "oklch(26% 0.063 76)",
+          "oklch(37% 0.063 76)",
+          "oklch(48% 0.063 76)",
+          "oklch(59% 0.063 76)",
+          "oklch(70% 0.063 76)",
+          "oklch(82% 0.063 76)",
+          "oklch(95% 0.063 76)"
+        ]
+      },
+      "sill-wood-dark": {
+        "role": "neutral",
+        "displayName": "Sill Wood (dark)",
+        "canonical": "oklch(37% 0.028 62)",
+        "tonalRamp": [
+          "oklch(15% 0.028 62)",
+          "oklch(26% 0.028 62)",
+          "oklch(37% 0.028 62)",
+          "oklch(48% 0.028 62)",
+          "oklch(59% 0.028 62)",
+          "oklch(70% 0.028 62)",
+          "oklch(82% 0.028 62)",
+          "oklch(95% 0.028 62)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Title",
+        "purpose": "The page's h1: Today, Plants, Account."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "The plant's name, section heads and the bottle count."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Buttons, navigation links and the coins link."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "The stage line, the mood line and hints."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Tags and the tab bar, sentence case."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 1px 2px rgb(43 37 34 / 0.07), 0 4px 14px rgb(43 37 34 / 0.06)",
+        "purpose": "Cards in light mode; none in dark, where the hairline carries the edge."
+      },
+      {
+        "name": "dialog",
+        "value": "0 8px 28px rgb(43 37 34 / 0.18), 0 0 0 1px var(--color-hairline)",
+        "purpose": "Dialogs in light mode; the hairline alone in dark."
+      }
+    ],
+    "motion": [
+      {
+        "name": "sprite",
+        "value": "sprite var(--sprite-loop) steps(8) infinite",
+        "purpose": "A plant's strip, one step a frame: 1.4s content, 1.8s thirsty, 1s happy, 0.8s cheer. Off under reduced motion."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Dialogs, toasts and the cheer's words coming in."
+      },
+      {
+        "name": "duration-fast",
+        "value": "120ms",
+        "purpose": "Button colour changes; 0ms under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "768px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action on a screen: buy, put on the sill, sign in.",
+      "html": "<button class=\"ds-btn-primary\">Put the mint on the sill</button>",
+      "css": ".ds-btn-primary { background: var(--color-accent, #2c6236); color: var(--color-on-accent, #fbfdf8); min-height: 40px; padding: 0 16px; border: none; border-radius: 10px; font: 600 14px/1.25 system-ui, sans-serif; transition: background-color 120ms; } .ds-btn-primary:hover, .ds-btn-primary:active { background: var(--color-accent-press, #214a29); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-accent, #2c6236); outline-offset: 2px; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Secondary actions beside a primary one, and offers on the shelf and in the shop.",
+      "html": "<button class=\"ds-btn-quiet\">Buy the fern for 25 coins</button>",
+      "css": ".ds-btn-quiet { background: var(--color-surface, #fdfbf6); color: var(--color-ink, #2b2522); min-height: 40px; padding: 0 16px; border: 1px solid var(--color-outline, #7d7568); border-radius: 10px; font: 600 14px/1.25 system-ui, sans-serif; transition: background-color 120ms; } .ds-btn-quiet:hover { background: var(--color-field, #ece6db); } .ds-btn-quiet:focus-visible { outline: 2px solid var(--color-accent, #2c6236); outline-offset: 2px; }"
+    },
+    {
+      "name": "Bottle Box",
+      "kind": "custom",
+      "refersTo": "bottle-box-empty",
+      "description": "One of Today's four boxes: empty with a dashed glaze edge, filled with solid glaze and a drop.",
+      "html": "<div class=\"ds-boxes\"><button class=\"ds-box ds-box-filled\" aria-label=\"Bottle 1 of 4, drunk\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M12 3.5c3.2 4 5.5 7.2 5.5 10.2a5.5 5.5 0 0 1-11 0c0-3 2.3-6.2 5.5-10.2Z\"/></svg></button><button class=\"ds-box\" aria-label=\"Bottle 2 of 4, not drunk yet\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg></button><button class=\"ds-box\" aria-label=\"Bottle 3 of 4, not drunk yet\"></button><button class=\"ds-box\" aria-label=\"Bottle 4 of 4, not drunk yet\"></button></div>",
+      "css": ".ds-boxes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .ds-box { height: 112px; border: 2px dashed var(--color-water, #2f5e88); border-radius: 14px; background: var(--color-water-tint, #e1eaf2); color: var(--color-water, #2f5e88); } .ds-box-filled { border-style: solid; background: var(--color-water, #2f5e88); color: var(--color-on-water, #fbfdff); } .ds-box:hover { color: var(--color-water-press, #244a6c); } .ds-box-filled:hover { background: var(--color-water-press, #244a6c); } .ds-box:focus-visible { outline: 2px solid var(--color-accent, #2c6236); outline-offset: 2px; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Every grouped block on a page.",
+      "html": "<section class=\"ds-card\"><h2 class=\"ds-card-head\">Mint</h2><p class=\"ds-card-line\">A sprout, 6 full days to grow full</p></section>",
+      "css": ".ds-card { background: var(--color-surface, #fdfbf6); border: 1px solid var(--color-hairline, #ddd5c6); border-radius: 14px; padding: 16px; box-shadow: 0 1px 2px rgb(43 37 34 / 0.07), 0 4px 14px rgb(43 37 34 / 0.06); } .ds-card-head { margin: 0; font: 600 18px/1.25 system-ui, sans-serif; color: var(--color-ink, #2b2522); } .ds-card-line { margin: 4px 0 0; font: 400 13px/1.45 system-ui, sans-serif; color: var(--color-muted, #675e53); }"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "refersTo": "tab-bar",
+      "description": "The phone's navigation: an icon over a label, the current one on a leaf-tint pill.",
+      "html": "<nav class=\"ds-tabs\" aria-label=\"Pages\"><a class=\"ds-tab\" aria-current=\"page\" href=\"#\"><span class=\"ds-tab-pill\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M2 12h2M20 12h2\"/></svg></span>Today</a><a class=\"ds-tab\" href=\"#\"><span class=\"ds-tab-pill\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6ZM12 12c0-3 2.5-5 6-5 0 3.5-2.5 5-6 5Z\"/></svg></span>Plants</a><a class=\"ds-tab\" href=\"#\"><span class=\"ds-tab-pill\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6\"/></svg></span>Account</a></nav>",
+      "css": ".ds-tabs { display: flex; height: 64px; border-top: 1px solid var(--color-hairline, #ddd5c6); background: var(--color-ground, #f3efe6); } .ds-tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 600 12px/1.25 system-ui, sans-serif; color: var(--color-muted, #675e53); text-decoration: none; } .ds-tab[aria-current=page] { color: var(--color-accent-ink, #24502c); } .ds-tab-pill { display: flex; width: 56px; height: 28px; align-items: center; justify-content: center; border-radius: 999px; } .ds-tab[aria-current=page] .ds-tab-pill { background: var(--color-accent-tint, #e0ecd5); } .ds-tab:focus-visible { outline: 2px solid var(--color-accent, #2c6236); outline-offset: 2px; }"
+    },
+    {
+      "name": "On the Sill Tag",
+      "kind": "chip",
+      "refersTo": "tag-on-sill",
+      "description": "Marks the plant on the sill in the shelf's list.",
+      "html": "<span class=\"ds-tag\">On the sill</span>",
+      "css": ".ds-tag { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--color-accent-tint, #e0ecd5); color: var(--color-accent-ink, #24502c); font: 600 12px/1.25 system-ui, sans-serif; }"
+    },
+    {
+      "name": "The Window",
+      "kind": "custom",
+      "refersTo": "sill-scene",
+      "description": "Today's signature: the sill drawing at 3x with the plant's strip standing on it, day or night by the system theme.",
+      "html": "<div class=\"ds-window\"><div class=\"ds-window-sill\"></div><div class=\"ds-window-plant\"></div></div>",
+      "css": ".ds-window { position: relative; height: 216px; overflow: hidden; border-radius: 14px 14px 0 0; background: var(--color-window, #e4edf1); } .ds-window-sill { position: absolute; left: 0; right: 0; bottom: 30px; height: 15px; background: var(--color-sill, #c9ad85); } .ds-window-plant { position: absolute; left: 50%; top: 96px; width: 72px; height: 81px; translate: -50% 0; border-radius: 0 0 14px 14px; background: var(--color-water, #2f5e88); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The mint on the windowsill",
+    "overview": "Orangery is a small daily tool built around one picture: a pixel-art mint in a stoneware pot on a windowsill. Every colour on the page comes from that picture; by day the page is the cream wall around the window, and in dark mode it is the night outside it. The art is the only ornament; the rest is one system sans, hairline cards and conventional navigation. The plant's mood is its posture and motion, never a face.",
+    "keyCharacteristics": [
+      "One picture leads: the window scene on Today, the plant at 3x with square pixels.",
+      "Two hues do work: glaze blue for water, leaf green for actions and selection.",
+      "Warm neutrals by day, blue-grey by night, all from the drawing.",
+      "Motion is the plant's own: a mood loop and a cheer on a full day."
+    ],
+    "rules": [
+      {
+        "name": "The Two Hues Rule",
+        "body": "Water is blue and actions are green; nothing else on the page takes a hue. Coins are stoneware, a neutral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Picture Decides Rule",
+        "body": "A new colour comes from the drawings' palette or not at all, and every pair passes npm run contrast.",
+        "section": "colors"
+      },
+      {
+        "name": "The Square Pixel Rule",
+        "body": "Drawn pixels show at whole multiples (3x on the sill, 2x on the shelf) with image-rendering: pixelated, and hold their first frame under reduced motion.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do take every new colour from the drawings and run npm run contrast.",
+      "Do keep a plant's mood in its posture and motion.",
+      "Do add a new plant by drawing it (design/art/README.md) and listing it in DRAWN."
+    ],
+    "donts": [
+      "Don't take anything from Plant Nanny: no plant, face, pot, palette, layout or wording.",
+      "Don't give a plant a face, or tint the page by mood.",
+      "Don't add a third hue for coins, streaks or celebrations.",
+      "Don't animate more than the plant on the sill."
+    ]
+  }
+}
