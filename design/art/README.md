@@ -1,7 +1,7 @@
 # Orangery's art
 
 Everything the page draws with pixels comes from here: the plants (each at three stages in three
-moods plus a cheer, each a loop of eight frames; the mint, the aloe, the fern and the geranium so far), the windowsill behind
+moods plus a cheer, each a loop of eight frames; the mint, the aloe, the fern, the geranium and the lemon tree so far), the windowsill behind
 them on Today (by day and by night) and the app icon. It is drawn in code with [anidoodle](https://github.com/alexgreensh/anidoodle)'s pixel-art
 kit, rendered and gated by anidoodle's own tools, then cut into the files `web/public/` serves.
 
@@ -14,6 +14,7 @@ kit, rendered and gated by anidoodle's own tools, then cut into the files `web/p
 | `anidoodle/aloe.ts`, `aloeSheet.ts` | The aloe and its film, the same way: the mint's pot and framing, its own leaves |
 | `anidoodle/fern.ts`, `fernSheet.ts` | The fern and its film, the same way |
 | `anidoodle/geranium.ts`, `geraniumSheet.ts` | The geranium and its film, the same way |
+| `anidoodle/lemonTree.ts`, `lemonTreeSheet.ts` | The lemon tree and its film; its citrus drawing is shared |
 | `anidoodle/sill.ts` | The window and the sill, 200 x 72 cells, a day and a night palette |
 | `anidoodle/sillSheet.ts` | The sill as a film of two frames: 0 is the day, 1 the night |
 | `anidoodle/page-*.ts` | The host page anidoodle's player loads for each film |
@@ -109,6 +110,26 @@ and the heads nod outward on bent stalks, darken and drop petals on the cracked 
 lift and the heads stand up full and bright, with a drop on the two nearest leaves; the cheer is the
 mint's squash, stretch and drops.
 
+## The lemon tree
+
+A dwarf lemon tree: one woody trunk in the soil's own browns (colours 8 and 9), forking under a crown
+of glossy elliptic leaves pointed at both ends, each with a shine on its lit half. The crown is two
+layers of leaves laid out on a spiral with a fixed scatter: the far layer in the shade ramp, the near
+one from the top down so each leaf lies over the one above. The fruit hangs at the crown's edge, and
+only on the grown tree: five oval lemons with a point at the tip, each ringed in outline so it stands
+clear of the leaves, with a shine of the seed's cream (colour 4). The seed stage is a green shoot with
+three leaves out of the mint's seed; the sprout a thin brown stem with leaves up it and a tuft at the
+top. Its thirsty leaves dry to the pot's stoneware, like the geranium's:
+
+| Index | Colour | Use |
+| --- | --- | --- |
+| 10 to 13 | `#24502b` `#3f8636` `#74b445` `#c2e07c` | the leaves, shadow to shine, a fresh yellow-green |
+| 14, 15 | `#d6a21c` `#f5d93f` | a lemon, shadow and lit |
+
+Content leaves sway with the crown; thirsty leaves swing down toward hanging, the crown sinks and its
+lower outer leaves dry to stoneware; happy leaves turn up toward the light, with a drop on two; the
+cheer is the mint's squash, stretch and drops. The lemons stay on the grown tree in every mood.
+
 ## Gate results
 
 `node tools/gate.mjs <film>` in the studio, last run on 2026-12-17:
@@ -122,6 +143,8 @@ mint's squash, stretch and drops.
 - `fernSheet`: PASS, 14 of 14, on the same checks (median change 6.15%, minimum 0.58%; the player
   31 KB).
 - `geraniumSheet`: PASS, 14 of 14, on the same checks (median change 6.54%, minimum 0.43%; the
+  player 31 KB).
+- `lemonTreeSheet`: PASS, 14 of 14, on the same checks (median change 4.64%, minimum 0.16%; the
   player 31 KB).
 - `sillSheet`: PASS, 14 of 14, on the same checks (2 frames, the player 27 KB).
 - The pixel gate in `cut-strips.py`: every pixel of each plant's 96 frames is one of that plant's
@@ -218,17 +241,36 @@ What `cut-strips.py` writes:
 | `art/geranium/full-thirsty.png` | 2,020 |
 | `art/geranium/full-happy.png` | 3,228 |
 | `art/geranium/full-cheer.png` | 3,696 |
+| `art/lemon-tree/seed-content.png` | 662 |
+| `art/lemon-tree/seed-thirsty.png` | 597 |
+| `art/lemon-tree/seed-happy.png` | 718 |
+| `art/lemon-tree/seed-cheer.png` | 884 |
+| `art/lemon-tree/sprout-content.png` | 1,066 |
+| `art/lemon-tree/sprout-thirsty.png` | 830 |
+| `art/lemon-tree/sprout-happy.png` | 1,064 |
+| `art/lemon-tree/sprout-cheer.png` | 1,332 |
+| `art/lemon-tree/full-content.png` | 3,175 |
+| `art/lemon-tree/full-thirsty.png` | 2,107 |
+| `art/lemon-tree/full-happy.png` | 2,899 |
+| `art/lemon-tree/full-cheer.png` | 3,642 |
 | `art/sill-day.png` | 660 |
 | `art/sill-night.png` | 721 |
 | `icons/icon-192.png` | 4,710 |
 | `icons/icon-512.png` | 12,736 |
 | `icons/maskable-512.png` | 2,852 |
 | `icon.svg` | 14,511 |
-| Total | 112,115 |
+| Total | 131,091 |
 
-The mint's twelve strips are 18,548 bytes, the aloe's 15,855, the fern's 20,501, the geranium's
-21,021. A first visit to Today fetches one backdrop, the current plant's current strip, its cheer
-strip (early, at low priority) and the tab icon: at most 721 + 2,972 + 2,972 + 14,511 = 21,176 bytes
-with the mint on the sill, 721 + 3,600 + 3,600 + 14,511 = 22,432 with the fern and 721 + 3,696 +
-3,696 + 14,511 = 22,624 with the geranium, against the 300 KB the brief allows. The shelf's strips
-load only as they near the screen.
+A first visit to Today fetches one backdrop, the current plant's current strip, its cheer strip
+(early, at low priority) and the tab icon, and nothing for the plants off the sill. The shelf's and the
+shop's strips load only as they near the screen. Each plant's twelve strips, and the most a first visit
+to Today fetches with it on the sill (the larger backdrop, its full-cheer strip twice and `icon.svg`),
+against the 300 KB the brief allows:
+
+| Plant | Its twelve strips | At most, on the sill |
+| --- | --- | --- |
+| Mint | 18,548 | 721 + 2,972 + 2,972 + 14,511 = 21,176 |
+| Aloe | 15,855 | 721 + 2,404 + 2,404 + 14,511 = 20,040 |
+| Fern | 20,501 | 721 + 3,600 + 3,600 + 14,511 = 22,432 |
+| Geranium | 21,021 | 721 + 3,696 + 3,696 + 14,511 = 22,624 |
+| Lemon tree | 18,976 | 721 + 3,642 + 3,642 + 14,511 = 22,516 |
