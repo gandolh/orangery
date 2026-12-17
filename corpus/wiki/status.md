@@ -1,5 +1,5 @@
 ---
-summary: Where Orangery stands, as of 2026-12-17. Briefs 01, 02, 03, 06 and 04 are built - three workspaces on Node 26.15.0, the API with ward-auth sign-in, the page on ui-sdk with its agent bridge, installable and opening offline; then the four boxes on the Bucharest day, an offline queue, the midnight move, the week strip and the streak; then coins, the seed shop and plants that grow, with a tab bar; then the 20:00 evening reminder by web push; then the mint in pixel art on a windowsill, the icon and a palette taken from the drawing, approved by the owner on 2026-12-17 - with Ward's seed entry, the image build and a first real push on the Android phone left for the owner. Brief 05 (the other five plants) is next in todo, and vps-deploy holds the stack brief. The order to build them in. The web is a ui-sdk trial the owner asked for in three apps.
+summary: Where Orangery stands, as of 2026-12-17. Briefs 01, 02, 03, 06, 04 and 05 are built - three workspaces on Node 26.15.0, the API with ward-auth sign-in, the page on ui-sdk with its agent bridge, installable and opening offline; then the four boxes on the Bucharest day, an offline queue, the midnight move, the week strip and the streak; then coins, the seed shop and plants that grow, with a tab bar; then the 20:00 evening reminder by web push; then the mint in pixel art on a windowsill, the icon and a palette taken from the drawing, approved by the owner on 2026-12-17; then the other five plants drawn the same way, the placeholder gone and the shop showing seeds - with Ward's seed entry, the image build and a first real push on the Android phone left for the owner. No brief is left in todo; vps-deploy holds the stack brief. The order to build them in. The web is a ui-sdk trial the owner asked for in three apps.
 updated: 2026-12-17
 ---
 
@@ -49,9 +49,16 @@ settings in the deploy's secrets, then turning it on from the Android phone and 
 
 The mint is drawn: pixel art at three stages in three moods with a cheer, standing on a windowsill
 that is day or night as the phone's theme is, and the sprout in its pot is the icon. Today and Plants
-take their colours from the drawing. The owner approved the look the same day ("looks good"). The
-other five plants still show the placeholder. How: [design.md](design.md); the system:
-`DESIGN.md`; the drawings: `design/art/README.md`.
+take their colours from the drawing. The owner approved the look the same day ("looks good"). How:
+[design.md](design.md); the system: `DESIGN.md`; the drawings: `design/art/README.md`.
+
+## 2026-12-17: brief 05 built
+
+All six plants are drawn. The aloe, the fern, the geranium, the lemon tree and the orange tree join
+the mint, in its pot, each at three stages in three moods with a cheer. The placeholder drawing is
+gone, and the seed shop shows each plant as its seed. A first visit to Today fetches at most about
+22 KB of art with any plant on the sill. How: [design.md](design.md). Left for the owner: the deploy,
+with the stack's first one.
 
 ## Roadmap
 
@@ -64,7 +71,7 @@ Build in this order; each brief names what it depends on.
 | 03 | coins, the seed shop, plants that grow (placeholder drawings) | done 2026-12-16 |
 | 06 | the 20:00 evening reminder | done 2026-12-16 |
 | 04 | the mint drawn in pixel art (anidoodle), the look, a stop for the owner | done 2026-12-17 |
-| 05 | the other five plants | ready: the owner said yes on 2026-12-17 |
+| 05 | the other five plants | done 2026-12-17 |
 
 The web is built on ui-sdk rather than Base UI, a trial the owner started on 2026-12-12 in Orangery, Lectern and
 Oriel ([decisions.md](decisions.md)); every brief that touches the web adds to the trial page brief 01 writes.

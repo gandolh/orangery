@@ -1,5 +1,5 @@
 ---
-summary: Orangery's look as shipped on 2026-12-17 and approved by the owner the same day. The mint is pixel art drawn in code with anidoodle (sprite-gen wasn't reachable), three stages in three moods plus a cheer, each a strip of eight 64 x 64 frames; the windowsill comes by day and by night; the icon is the sprout. The page's colours come from the drawing - the wall's cream and the night's navy, the pot's glaze for water, one leaf green for actions, stoneware for coins - and only the plant on the sill moves. How the strips play, why the palette is what it is, the bytes, and how brief 05 draws a new plant. Read before changing the look, a colour or a drawing.
+summary: Orangery's look as shipped on 2026-12-17 and approved by the owner the same day. All six plants are pixel art drawn in code with anidoodle (sprite-gen wasn't reachable), the mint first and the other five in brief 05, in one pot and framing - three stages in three moods plus a cheer, each a strip of eight 64 x 64 frames; the windowsill comes by day and by night; the icon is the mint's sprout. The page's colours come from the drawing - the wall's cream and the night's navy, the pot's glaze for water, one leaf green for actions, stoneware for coins - and only the plant on the sill moves. How the strips play, why the palette is what it is, each plant's bytes, and how another plant is drawn. Read before changing the look, a colour or a drawing.
 updated: 2026-12-17
 ---
 
@@ -10,6 +10,11 @@ system is `DESIGN.md` at the repo root, with its sidecar `.impeccable/design.jso
 their tools and how to redraw them are in `design/art/README.md`. This page says why.
 
 ## The drawings
+
+Six plants, each in the same dip-glazed stoneware pot and framing, so a new stage reads as growth and
+a new plant as a new plant on the same sill. The mint came first (brief 04), and the rest followed it
+on 2026-12-17 (brief 05). The page shows each plant's own drawing on the sill, on the shelf and in
+the seed shop, where a plant shows as the seed it is sold as.
 
 One mint (spearmint) in a dip-glazed stoneware pot, drawn as pixel art on a 64 x 64 grid with
 sixteen colours, at three stages (seed, sprout, full) in three moods (content, thirsty, happy),
@@ -23,7 +28,23 @@ and a wooden sill. The night version adds a moon, stars and two lit windows. The
 sprout's first content frame on a rounded square of the day sky (192 and 512) and full bleed for
 the maskable 512.
 
-Nothing comes from Plant Nanny: the plant, the pot, the palette, the window and the layout are
+The other five, each told apart at a glance and each with its own six colours over the mint's first
+ten (`design/art/README.md` has the palettes):
+
+- **the aloe**: a rosette of thick, toothed, flecked leaves that dry brown when thirsty;
+- **the fern**: a fountain of arching fronds with combed edges and coiled fiddleheads;
+- **the geranium**: a mound of round, zoned leaves under round heads of red flowers, a red bud from
+  the seed stage on;
+- **the lemon tree** and **the orange tree**: a woody trunk and a glossy crown, the lemon tree
+  upright and yellow-green with oval lemons, the orange tree lower, rounder and darker with round
+  oranges. Their fruit hangs on the grown tree only, so in the shop they differ by their seedlings'
+  height, leaves and green. One citrus drawing serves both.
+
+Mood stays posture for all six. The geranium and the trees dry their thirsty leaves to the pot's own
+stoneware, which leaves their six colours free for flowers and fruit. No plant rises above row 6 of
+its frame in any pose: on the sill, the rows above lie over the window's frame.
+
+Nothing comes from Plant Nanny: the plants, the pot, the palettes, the window and the layout are
 Orangery's own, and no character has a face.
 
 ### The tools
@@ -33,14 +54,14 @@ The decision of 2026-12-12 named sprite-gen for the plants and anidoodle for the
 reachable from the cloud session, and spritegen.io's generator needs an account and paid credits
 (its free mode is a hand pixel editor). So anidoodle drew everything, with its pixel-art kit and its
 film contract, and its gate passed both films 14 of 14. The owner saw this at the stop and approved
-the look; brief 05 follows the same path unless the owner asks for sprite-gen.
+the look; brief 05 drew the other five the same way, and their films pass the same gate 14 of 14.
 See [decisions.md](decisions.md), "Plants drawn with sprite-gen and anidoodle".
 
 ## How the page plays them
 
-- `web/src/features/plants/art.ts` lists the drawn plants (`DRAWN`, the mint for now) and builds
-  each strip's URL, `art/<plant>/<stage>-<loop>.png` under the app's base.
-- `PlantPicture` returns `PlantSprite` for a drawn plant and the old placeholder for the rest. The
+- `web/src/features/plants/art.ts` builds each strip's URL, `art/<plant>/<stage>-<loop>.png` under
+  the app's base.
+- `PlantPicture` returns `PlantSprite` for every plant; brief 05 removed the placeholder drawing. The
   sprite is a square box holding the 512 x 64 strip at eight times the box's width, stepped across
   with a CSS animation, `steps(8)`; each loop has its own pace (content 1.4 s, thirsty 1.8 s, happy
   1 s, cheer 0.8 s).
@@ -57,7 +78,9 @@ See [decisions.md](decisions.md), "Plants drawn with sprite-gen and anidoodle".
 
 The browser walk `web/e2e/look.spec.ts` lays down a history for every stage and mood and checks the
 right strip loads, at 412 x 915 and 1280 x 800 in light and dark, then one cheer in each theme,
-reduced motion and the still shelf.
+reduced motion and the still shelf. It walks the mint only, because the test API credits every full
+day to the mint; brief 05's walk of all six plants wrote the scratch database itself and stayed out
+of the repo (its outcome says how).
 
 ## The palette
 
@@ -92,13 +115,28 @@ the first lines of the stylesheet.
 
 ## Cost
 
-The twelve mint strips are 575 to 2,972 bytes each, the two backdrops 660 and 721, the icons and
-`icon.svg` 34,809 together: 54,738 bytes for everything. A first visit to Today fetches at most
-about 21 KB of art (one backdrop, the current strip, the cheer strip and the tab icon), against the
-300 KB the brief allowed.
+The 72 strips are 575 to 3,600 bytes each. The two backdrops are 660 and 721, and the
+icons and `icon.svg` 34,809 together: 146,244 bytes for every served file. A first visit to Today
+fetches one backdrop, the current strip, the cheer strip and the tab icon, and nothing for the
+plants off the sill (brief 05's walk checked this for all 54 states). At most, against the 300 KB a
+plant may add on the sill:
 
-## Drawing the next plant
+| Plant | Its twelve strips | At most on Today |
+| --- | --- | --- |
+| Mint | 18,548 | 21,176 |
+| Aloe | 15,855 | 20,040 |
+| Fern | 20,501 | 22,432 |
+| Geranium | 19,572 | 21,964 |
+| Lemon tree | 17,559 | 21,700 |
+| Orange tree | 18,019 | 22,160 |
 
-Brief 05 repeats the mint: a `<plant>.ts` film beside `mint.ts` keeping the pot, the first ten
-palette colours and the framing; its sheet and host page; the film added to `redraw.sh` and its name
-to `cut-strips.py`; then the plant's id in `DRAWN`. The steps are in `design/art/README.md`.
+The shelf's and the shop's strips are lazy: the browser fetches them as their rows near the screen.
+Every file with its bytes is in `design/art/README.md`.
+
+## Drawing another plant
+
+Repeat the mint: a `<plant>.ts` film beside `mint.ts` keeping the pot, the first ten palette colours,
+the framing and the headroom (row 6); its sheet and host page; the film added to `redraw.sh` and to
+`cut-strips.py`. The page draws every plant in `PLANT_IDS` from its folder, so there is no list to
+add it to. `cut-strips.py` also writes `design/art/sheet.png`, every plant's nine drawings on one
+sheet. The steps are in `design/art/README.md`.

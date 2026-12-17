@@ -1,5 +1,5 @@
 ---
-summary: Orangery's notes for the ui-sdk trial (0.1.0-beta.25, in place of Base UI, with its agent bridge), the trial the owner asked for on 2026-12-12 in three apps. Begun 2026-12-16 with the shell, sign-in and account page, then the boxes and the week strip, then the seed shop with a purchase that asks the owner, then the evening reminder's switch, then the art and the look (no new part; the palette went through the tokens alone). The cost (ui-sdk is the largest chunk, about 80 KB gzipped, and the bridge adds about 21 KB), what house-style's check-base-ui no longer sees, what was easier (a password field the agent can't read, a promise-returning confirm, a policy in one file), what was harder (React installed twice through the peer, an unstyled hosted confirm), the agent policy and the controls built so far. The verdict waits for the owner.
+summary: Orangery's notes for the ui-sdk trial (0.1.0-beta.25, in place of Base UI, with its agent bridge), the trial the owner asked for on 2026-12-12 in three apps. Begun 2026-12-16 with the shell, sign-in and account page, then the boxes and the week strip, then the seed shop with a purchase that asks the owner, then the evening reminder's switch, then the art and the look (no new part; the palette went through the tokens alone), then the other five plants (no new part or rule). The cost (ui-sdk is the largest chunk, about 80 KB gzipped, and the bridge adds about 21 KB), what house-style's check-base-ui no longer sees, what was easier (a password field the agent can't read, a promise-returning confirm, a policy in one file), what was harder (React installed twice through the peer, an unstyled hosted confirm), the agent policy and the controls built so far. The verdict waits for the owner.
 updated: 2026-12-17
 ---
 
@@ -50,6 +50,11 @@ the bridge is 117 (no rule more: the reminder stays refused).
 After the art and the look (brief 04, 2026-12-17): the main entry is 29.36 KB gzipped and the
 ui-sdk chunk unchanged at 81.80 KB, since the drawings are plain images and no control was added.
 The CSS is 7.19 KB. The wrappers stay at 430 lines and the bridge at 117.
+
+After the other five plants (brief 05, 2026-12-17): no ui-sdk part, wrapper or agent rule changed.
+The plants are plain images like the mint, the placeholder's SVG component left the bundle, and the
+shop's rows show a seed instead of a grown plant with the same controls. The bundle wasn't measured
+this time: nothing on ui-sdk's side moved.
 
 ## What the checks no longer see
 
