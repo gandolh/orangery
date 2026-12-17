@@ -195,7 +195,8 @@ What `cut-strips.py` writes:
 
 ## Drawing another plant
 
-1. Copy `mint.ts` to `<name>.ts` (`aloe.ts` is a second example). Keep the pot, the palette's first
+1. Copy `mint.ts` to `<name>.ts` (`aloe.ts`, `fern.ts` and `geranium.ts` are more examples; a tree can
+   share `lemonTree.ts`'s citrus drawing, as `orangeTree.ts` does). Keep the pot, the palette's first
    ten colours and the framing (`CX`, `RIM_Y`, `SOIL_Y`, `BASE_Y`); draw the plant's own stems and
    leaves and set its poses. Change the leaf colours only if the plant needs them, within the
    sixteen, written out as sixteen literals (the cutter reads them from the file).
@@ -204,8 +205,8 @@ What `cut-strips.py` writes:
    is `lemonTree`.
 3. Add the plant to `PLANTS` in `cut-strips.py` (its id, the folder under `web/public/art/`, then its
    film and source), so it cuts `web/public/art/<plant>/`.
-4. Add the plant's id to `DRAWN` in `web/src/features/plants/art.ts`; the page then shows its
-   drawing everywhere the placeholder was.
+4. The page draws every plant in `PLANT_IDS` (in `shared/`) from its folder under `web/public/art/`,
+   so a new plant ships only with its strips cut.
 
 ## Every shipped file
 

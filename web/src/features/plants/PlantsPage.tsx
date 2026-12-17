@@ -61,7 +61,7 @@ function ShopRow({ entry, coins, confirming, onAsk, onCancel, onBuy }: ShopRowPr
 
   return (
     <li className={ROW}>
-      <PlantPicture plant={entry.plant} stage="full" mood="content" still className={PICTURE} />
+      <PlantPicture plant={entry.plant} stage="seed" mood="content" still className={PICTURE} />
       <div className="flex min-w-0 flex-col items-start gap-2">
         <div className="flex flex-col gap-0.5">
           <h3 className="text-body font-semibold">{plantTitle(entry.plant)}</h3>

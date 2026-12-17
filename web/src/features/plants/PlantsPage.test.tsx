@@ -37,6 +37,22 @@ describe("the Plants page", () => {
     ).toEqual(["Fern", "Aloe", "Geranium", "Lemon tree", "Orange tree"]);
   });
 
+  it("shows each plant in the shop as the seed it is sold as", () => {
+    page(80);
+    for (const [name, folder] of [
+      ["fern", "fern"],
+      ["aloe", "aloe"],
+      ["geranium", "geranium"],
+      ["lemon tree", "lemon-tree"],
+      ["orange tree", "orange-tree"],
+    ]) {
+      const strip = shop()
+        .getByRole("img", { name: `The ${name}, a seed, content` })
+        .querySelector("img");
+      expect(strip?.getAttribute("src")).toBe(`/art/${folder}/seed-content.png`);
+    }
+  });
+
   it("confirms a purchase inline, then offers the sill", async () => {
     const { onBuy, onPutOnSill } = page(75);
     await userEvent.click(shop().getByRole("button", { name: "Buy the fern for 25 coins" }));
