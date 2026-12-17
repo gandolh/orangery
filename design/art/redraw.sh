@@ -13,18 +13,24 @@ skill="${1:?usage: bash design/art/redraw.sh <anidoodle checkout> [<studio dir>]
 studio="${2:-$(mktemp -d)/orangery-art}"
 [ -f "$skill/engine/tools/scaffold.mjs" ] || { echo "redraw: no anidoodle engine under $skill" >&2; exit 1; }
 
+# the plants, in cut-strips.py's PLANTS order, by their film sources: <name>.ts drawn by <name>Sheet.ts
+plants=(mint aloe)
 node "$skill/engine/tools/scaffold.mjs" "$studio" --film mintSheet --size 64x64 --fps 8 --duration 12
-cp "$here"/anidoodle/{mint,mintSheet,sill,sillSheet}.ts "$studio/src/canvas-core/"
-cp "$here"/anidoodle/page-{mintSheet,sillSheet}.ts "$studio/src/hosts/"
+for plant in "${plants[@]}" sill; do
+  cp "$here/anidoodle/$plant.ts" "$here/anidoodle/${plant}Sheet.ts" "$studio/src/canvas-core/"
+  cp "$here/anidoodle/page-${plant}Sheet.ts" "$studio/src/hosts/"
+done
 cd "$studio"
 npm install --omit=optional --no-audit --no-fund
 # esbuild's binary is an optional dependency; bring the one for this machine back explicitly
 npm install --no-save --no-audit --no-fund "@esbuild/$(node -p 'process.platform + "-" + process.arch')@0.25.12"
-for film in mintSheet sillSheet; do
-  node tools/render.mjs "$film"
-  node tools/gate.mjs "$film"
+for plant in "${plants[@]}" sill; do
+  node tools/render.mjs "${plant}Sheet"
+  node tools/gate.mjs "${plant}Sheet"
 done
-node tools/still.mjs mintSheet --frames 0-95:1 --out out/frames/
+for plant in "${plants[@]}"; do
+  node tools/still.mjs "${plant}Sheet" --frames 0-95:1 --out out/frames/
+done
 node tools/still.mjs sillSheet --frames 0,1 --out out/sill/
 cd - >/dev/null
 python3 "$here/cut-strips.py" "$studio"

@@ -39,6 +39,11 @@ describe("a plant's picture", () => {
     expect(image.className).toContain("motion-safe:animate-sprite");
   });
 
+  it("draws the aloe from its own strip", () => {
+    render(<PlantPicture plant="aloe" stage="sprout" mood="thirsty" />);
+    expect(strip("The aloe, a sprout, thirsty").getAttribute("src")).toBe("/art/aloe/sprout-thirsty.png");
+  });
+
   it("plays the cheer's strip during a cheer", () => {
     render(<PlantPicture plant="mint" stage="seed" mood="happy" cheer={3} eager />);
     expect(strip("The mint, a seed, happy").getAttribute("src")).toBe("/art/mint/seed-cheer.png");

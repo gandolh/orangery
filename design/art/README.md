@@ -1,8 +1,8 @@
 # Orangery's art
 
-Everything the page draws with pixels comes from here: the mint (three stages, three moods and a
-cheer, each a loop of eight frames), the windowsill behind it on Today (by day and by night) and the
-app icon. It is drawn in code with [anidoodle](https://github.com/alexgreensh/anidoodle)'s pixel-art
+Everything the page draws with pixels comes from here: the plants (each at three stages in three
+moods plus a cheer, each a loop of eight frames; the mint and the aloe so far), the windowsill behind
+them on Today (by day and by night) and the app icon. It is drawn in code with [anidoodle](https://github.com/alexgreensh/anidoodle)'s pixel-art
 kit, rendered and gated by anidoodle's own tools, then cut into the files `web/public/` serves.
 
 ## What is here
@@ -11,10 +11,11 @@ kit, rendered and gated by anidoodle's own tools, then cut into the files `web/p
 | --- | --- |
 | `anidoodle/mint.ts` | The mint: its palette, the pot, the stems and leaves, and the pose of every frame |
 | `anidoodle/mintSheet.ts` | The mint as one film: 96 frames, 12 loops of 8, in the order the strips are cut |
+| `anidoodle/aloe.ts`, `aloeSheet.ts` | The aloe and its film, the same way: the mint's pot and framing, its own leaves |
 | `anidoodle/sill.ts` | The window and the sill, 200 x 72 cells, a day and a night palette |
 | `anidoodle/sillSheet.ts` | The sill as a film of two frames: 0 is the day, 1 the night |
 | `anidoodle/page-*.ts` | The host page anidoodle's player loads for each film |
-| `cut-strips.py` | Checks every frame against the palette, then writes the strips, the backdrops and the icons |
+| `cut-strips.py` | Checks every frame against its plant's palette and the mint's pot, then writes the strips, the backdrops and the icons |
 | `redraw.sh` | Every step below, in order |
 
 The films are anidoodle's code, not the app's: they import anidoodle's engine and build only inside
@@ -27,7 +28,9 @@ an anidoodle project, so lint, Prettier and knip skip `anidoodle/`.
   `rng(seed)`.
 - The project scaffold: `--film mintSheet --size 64x64 --fps 8 --duration 12`; the sill film keeps
   the same project and draws at 200 x 72.
-- Node 26, ffmpeg 6.1 (anidoodle's render), Python 3.13 with Pillow 13 (the cutting).
+- Node 26, ffmpeg 6.1 (anidoodle's render), Python 3.13 with Pillow 13 (the cutting). The aloe was
+  drawn with ffmpeg 4.4 and Python 3.10 with Pillow 12.2, and those wrote the mint's files byte for
+  byte the same.
 - sprite-gen was not used. The estate's sprite-gen was not reachable from the machine that drew this,
   and spritegen.io's generator needs an account and paid credits; its free mode is a hand pixel
   editor, which is what anidoodle's kit already is. The owner is asked about this at the look's stop
@@ -49,6 +52,22 @@ Mood is posture, never a face: content sways, thirsty droops (the lower leaves y
 cracks), happy lifts and bounces with a glint on two leaves, and the cheer squashes, stretches and
 throws drops of water. The pot and the framing never move, so a new stage reads as growth.
 
+## The aloe
+
+Aloe vera: no stem, a rosette of thick leaves straight out of the soil, each widest at its base and
+tapering to a point, with pale flecks and a row of teeth (points of outline) up both edges. The seed
+stage is a fan of three fat spikes out of the mint's seed; the sprout a fan of five; the grown plant a
+fountain of nine, the far four in the shade ramp. The leaves take their own six colours:
+
+| Index | Colour | Use |
+| --- | --- | --- |
+| 10 to 13 | `#2f5a4c` `#4f8a6c` `#80b391` `#c7e2c5` | the leaves, glaucous, shadow to flecks |
+| 14, 15 | `#9a6e42` `#c99d62` | a thirsty leaf, drying brown |
+
+Content sways as one; thirsty leaves thin and splay, the outer pair and every tip dry brown over the
+mint's cracked soil; happy leaves plump up and lift, with a drop on the two nearest; the cheer is the
+mint's squash, stretch and drops.
+
 ## Gate results
 
 `node tools/gate.mjs <film>` in the studio, last run on 2026-12-17:
@@ -57,8 +76,12 @@ throws drops of water. The pot and the framing never move, so a new stage reads 
   clock, network or unseeded randomness in the art core; 96 of 96 frames in the MP4; no unexplained
   identical consecutive frames and no 4-frame window under 0.5% changed (median change 5.55%,
   minimum 0.33%); the player is one self-contained 31 KB HTML file with nothing loaded.
+- `aloeSheet`: PASS, 14 of 14, on the same checks (median change 5.62%, minimum 0.30%; the player
+  31 KB).
 - `sillSheet`: PASS, 14 of 14, on the same checks (2 frames, the player 27 KB).
-- The pixel gate in `cut-strips.py`: every pixel of all 96 mint frames is one of the sixteen colours.
+- The pixel gate in `cut-strips.py`: every pixel of each plant's 96 frames is one of that plant's
+  sixteen colours, and its first ten colours are the mint's. The same script checks the pot: rows 48
+  to 63 are the mint's cell for cell in every frame but a cheer's (a cheer's drops may fly past it).
 
 ## Redraw everything
 
@@ -68,13 +91,13 @@ bash design/art/redraw.sh anidoodle
 ```
 
 `redraw.sh` scaffolds a scratch anidoodle project (a temporary folder, or the second argument),
-copies the films in, installs it, renders and gates both films, writes the mint's 96 frames and the
-sill's two as stills, and runs `cut-strips.py`, which writes into `web/public/` and prints every
+copies the films in, installs it, renders and gates every film, writes each plant's 96 frames and
+the sill's two as stills, and runs `cut-strips.py`, which writes into `web/public/` and prints every
 file with its bytes. A rerun with no change to the films writes the same bytes.
 
 What `cut-strips.py` writes:
 
-- `web/public/art/mint/<stage>-<loop>.png`: a strip of the loop's eight 64 x 64 frames side by
+- `web/public/art/<plant>/<stage>-<loop>.png`: a strip of the loop's eight 64 x 64 frames side by
   side (512 x 64), palette-indexed with colour 0 transparent. The page shows it at 3x on the sill
   and 2x on the shelf, with `image-rendering: pixelated`, and steps through it with CSS.
 - `web/public/art/sill-day.png` and `sill-night.png`: the backdrop, shown at 3x behind the mint; the
@@ -86,11 +109,15 @@ What `cut-strips.py` writes:
 
 ## Drawing another plant
 
-1. Copy `mint.ts` to `<plant>.ts`. Keep the pot, the palette's first ten colours and the framing
-   (`CX`, `RIM_Y`, `SOIL_Y`, `BASE_Y`); draw the plant's own stems and leaves and set its poses.
-   Change the leaf colours only if the plant needs them, within the sixteen.
-2. Copy `mintSheet.ts` and `page-mintSheet.ts` for it, and add the film to `redraw.sh`.
-3. Teach `cut-strips.py` the plant's name, so it cuts `web/public/art/<plant>/`.
+1. Copy `mint.ts` to `<name>.ts` (`aloe.ts` is a second example). Keep the pot, the palette's first
+   ten colours and the framing (`CX`, `RIM_Y`, `SOIL_Y`, `BASE_Y`); draw the plant's own stems and
+   leaves and set its poses. Change the leaf colours only if the plant needs them, within the
+   sixteen, written out as sixteen literals (the cutter reads them from the file).
+2. Copy `mintSheet.ts` and `page-mintSheet.ts` for it as `<name>Sheet.ts` and `page-<name>Sheet.ts`,
+   and add `<name>` to `plants` in `redraw.sh`. A film name can't hold a dash, so the lemon tree's
+   is `lemonTree`.
+3. Add the plant to `PLANTS` in `cut-strips.py` (its id, the folder under `web/public/art/`, then its
+   film and source), so it cuts `web/public/art/<plant>/`.
 4. Add the plant's id to `DRAWN` in `web/src/features/plants/art.ts`; the page then shows its
    drawing everywhere the placeholder was.
 
@@ -110,14 +137,27 @@ What `cut-strips.py` writes:
 | `art/mint/full-thirsty.png` | 2,091 |
 | `art/mint/full-happy.png` | 2,580 |
 | `art/mint/full-cheer.png` | 2,972 |
+| `art/aloe/seed-content.png` | 647 |
+| `art/aloe/seed-thirsty.png` | 631 |
+| `art/aloe/seed-happy.png` | 671 |
+| `art/aloe/seed-cheer.png` | 820 |
+| `art/aloe/sprout-content.png` | 1,101 |
+| `art/aloe/sprout-thirsty.png` | 962 |
+| `art/aloe/sprout-happy.png` | 1,121 |
+| `art/aloe/sprout-cheer.png` | 1,312 |
+| `art/aloe/full-content.png` | 2,229 |
+| `art/aloe/full-thirsty.png` | 1,816 |
+| `art/aloe/full-happy.png` | 2,141 |
+| `art/aloe/full-cheer.png` | 2,404 |
 | `art/sill-day.png` | 660 |
 | `art/sill-night.png` | 721 |
 | `icons/icon-192.png` | 4,710 |
 | `icons/icon-512.png` | 12,736 |
 | `icons/maskable-512.png` | 2,852 |
 | `icon.svg` | 14,511 |
-| Total | 54,738 |
+| Total | 70,593 |
 
-A first visit to Today fetches one backdrop, the mint's current strip, its cheer strip (early, at
-low priority) and the tab icon: at most 721 + 2,972 + 2,972 + 14,511 = 21,176 bytes, against the
+The mint's twelve strips are 18,548 bytes, the aloe's 15,855. A first visit to Today fetches one
+backdrop, the current plant's current strip, its cheer strip (early, at low priority) and the tab
+icon: at most 721 + 2,972 + 2,972 + 14,511 = 21,176 bytes with the mint on the sill, against the
 300 KB the brief allows. The shelf's strips load only as they near the screen.

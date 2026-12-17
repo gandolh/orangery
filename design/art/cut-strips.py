@@ -2,17 +2,19 @@
 
     python3 design/art/cut-strips.py <studio>
 
-<studio> is the anidoodle project the films were rendered in (design/art/redraw.sh makes it): the
-mint's 96 frames in <studio>/out/frames/ and the sill's two in <studio>/out/sill/. Writes:
+<studio> is the anidoodle project the films were rendered in (design/art/redraw.sh makes it): each
+plant's 96 frames in <studio>/out/frames/ and the sill's two in <studio>/out/sill/. Writes:
 
-- web/public/art/mint/<stage>-<loop>.png: twelve strips of eight 64 x 64 cels side by side, palette
-  indexed, colour 0 transparent
+- web/public/art/<plant>/<stage>-<loop>.png: twelve strips of eight 64 x 64 cels side by side per
+  plant, palette indexed, colour 0 transparent
 - web/public/art/sill-day.png and sill-night.png: the windowsill, 200 x 72 cells
-- web/public/icons/icon-192.png, icon-512.png, maskable-512.png and web/public/icon.svg: the
+- web/public/icons/icon-192.png, icon-512.png, maskable-512.png and web/public/icon.svg: the mint's
   sprout in its pot
 
-The check is anidoodle's pixel gate: every pixel of every mint frame is one of the sixteen palette
-colours in design/art/anidoodle/mint.ts, or the run stops. Then it prints every file with its bytes.
+The checks are anidoodle's pixel gate and the shared pot: every pixel of every plant's frames is one
+of the sixteen colours in that plant's design/art/anidoodle/<source>, whose first ten are the mint's,
+and the pot (rows 48 to 63) is the mint's cell for cell in every frame but a cheer's, or the run
+stops. Then it prints every file with its bytes.
 """
 
 import re
@@ -23,20 +25,26 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "web" / "public"
+# plant id (the folder under web/public/art) -> its film and the film's source in design/art/anidoodle
+PLANTS = {
+    "mint": ("mintSheet", "mint.ts"),
+    "aloe": ("aloeSheet", "aloe.ts"),
+}
 STAGES = ["seed", "sprout", "full"]
 LOOPS = ["content", "thirsty", "happy", "cheer"]
 CELS, G = 8, 64
 ICON_GROUND = (217, 232, 240)  # the day sky's second band, behind the icon's sprout
-ICON_FRAME = 32                # the sprout, content, first cel
+ICON_FRAME = 32                # the mint's sprout, content, first cel
+POT_ROWS = range(48, G)        # the pot below the soil, the same in every plant's every frame
 
 
-def palette() -> list[tuple[int, int, int]]:
-    source = (Path(__file__).parent / "anidoodle" / "mint.ts").read_text()
+def palette(name: str) -> list[tuple[int, int, int]]:
+    source = (Path(__file__).parent / "anidoodle" / name).read_text()
     block = source[source.index("export const PALETTE") :]
     block = block[: block.index("];")]
     colours = re.findall(r'"#([0-9a-fA-F]{6})"', block)
     if len(colours) != 16:
-        sys.exit(f"cut-strips: mint.ts's PALETTE has {len(colours)} colours, not 16")
+        sys.exit(f"cut-strips: {name}'s PALETTE has {len(colours)} colours, not 16")
     return [tuple(int(c[i : i + 2], 16) for i in (0, 2, 4)) for c in colours]
 
 
@@ -119,21 +127,37 @@ def main() -> None:
     if len(sys.argv) != 2:
         sys.exit("usage: python3 design/art/cut-strips.py <studio>")
     studio = Path(sys.argv[1])
-    colours = palette()
-    frames = [indexed(studio / "out" / "frames" / f"mintSheet-{f}.png", colours) for f in range(len(STAGES) * len(LOOPS) * CELS)]
+    mint_colours = palette(PLANTS["mint"][1])
     written: list[Path] = []
-    for s, stage in enumerate(STAGES):
-        for l, loop in enumerate(LOOPS):
-            k = (s * len(LOOPS) + l) * CELS
-            path = PUBLIC / "art" / "mint" / f"{stage}-{loop}.png"
-            save_png(strip(frames[k : k + CELS], colours), path)
-            written.append(path)
+    pot: list[int] | None = None
+    mint_frames: list[list[int]] = []
+    for plant, (film, source) in PLANTS.items():
+        colours = palette(source)
+        if colours[:10] != mint_colours[:10]:
+            sys.exit(f"cut-strips: {source}'s first ten colours aren't the mint's")
+        frames = [indexed(studio / "out" / "frames" / f"{film}-{f}.png", colours) for f in range(len(STAGES) * len(LOOPS) * CELS)]
+        for f, cells in enumerate(frames):
+            if LOOPS[f // CELS % len(LOOPS)] == "cheer":
+                continue  # a cheer's drops may fly past the pot
+            rows = cells[POT_ROWS.start * G :]
+            pot = pot if pot is not None else rows
+            if rows != pot:
+                sys.exit(f"cut-strips: {film}-{f}.png's pot isn't the mint's")
+        if plant == "mint":
+            mint_frames = frames
+        for s, stage in enumerate(STAGES):
+            for l, loop in enumerate(LOOPS):
+                k = (s * len(LOOPS) + l) * CELS
+                path = PUBLIC / "art" / plant / f"{stage}-{loop}.png"
+                save_png(strip(frames[k : k + CELS], colours), path)
+                written.append(path)
     for k, name in enumerate(["sill-day", "sill-night"]):
         image = Image.open(studio / "out" / "sill" / f"sillSheet-{k}.png").convert("RGB")
         path = PUBLIC / "art" / f"{name}.png"
         save_png(image.quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE), path)
         written.append(path)
-    crop, w, h = sprout(frames[ICON_FRAME])
+    colours = mint_colours
+    crop, w, h = sprout(mint_frames[ICON_FRAME])
     for name, size, scale, rounded in [("icon-192", 192, 3, True), ("icon-512", 512, 9, True), ("maskable-512", 512, 7, False)]:
         path = PUBLIC / "icons" / f"{name}.png"
         save_png(icon(crop, colours, size, scale, rounded), path)
