@@ -1,7 +1,7 @@
 # Orangery's art
 
 Everything the page draws with pixels comes from here: the plants (each at three stages in three
-moods plus a cheer, each a loop of eight frames; the mint, the aloe and the fern so far), the windowsill behind
+moods plus a cheer, each a loop of eight frames; the mint, the aloe, the fern and the geranium so far), the windowsill behind
 them on Today (by day and by night) and the app icon. It is drawn in code with [anidoodle](https://github.com/alexgreensh/anidoodle)'s pixel-art
 kit, rendered and gated by anidoodle's own tools, then cut into the files `web/public/` serves.
 
@@ -13,6 +13,7 @@ kit, rendered and gated by anidoodle's own tools, then cut into the files `web/p
 | `anidoodle/mintSheet.ts` | The mint as one film: 96 frames, 12 loops of 8, in the order the strips are cut |
 | `anidoodle/aloe.ts`, `aloeSheet.ts` | The aloe and its film, the same way: the mint's pot and framing, its own leaves |
 | `anidoodle/fern.ts`, `fernSheet.ts` | The fern and its film, the same way |
+| `anidoodle/geranium.ts`, `geraniumSheet.ts` | The geranium and its film, the same way |
 | `anidoodle/sill.ts` | The window and the sill, 200 x 72 cells, a day and a night palette |
 | `anidoodle/sillSheet.ts` | The sill as a film of two frames: 0 is the day, 1 the night |
 | `anidoodle/page-*.ts` | The host page anidoodle's player loads for each film |
@@ -88,6 +89,26 @@ Content fronds sway; thirsty fronds sag and narrow, the outer pair and every tip
 cracked soil, and the fiddlehead flops over; happy fronds lift and spread, their tips pale with new
 growth and a drop on the two nearest; the cheer is the mint's squash, stretch and drops.
 
+## The geranium
+
+A zonal geranium: a low mound of round leaves, each on its own stalk, with a scalloped edge and a dark
+band (the zone) round the middle, open toward the stalk; above them, on long bare stalks, round heads
+of small red flowers, lit up and to the left, the florets a scatter of lit and shaded cells. The seed
+stage is two round seed leaves and one red bud out of the mint's seed, so the shop shows a geranium
+before it has grown; the sprout five leaves and one small head; the grown plant ten leaves under three
+heads, the far three in the shade ramp. It has three greens and three reds, and its thirsty leaves dry
+to the pot's own stoneware (colours 2 and 3), so it needs no dry pair of its own:
+
+| Index | Colour | Use |
+| --- | --- | --- |
+| 10 to 12 | `#2c5527` `#4c873a` `#80b65a` | the leaves and stalks, shadow and the zone to lit |
+| 13 to 15 | `#7a1a28` `#cc2f3a` `#f27a6a` | the flower heads, shadow to lit; a faded head is 13 and 14 |
+
+Content leaves and heads sway; thirsty leaves sag and tip edge-on, the two lowest dry to stoneware,
+and the heads nod outward on bent stalks, darken and drop petals on the cracked soil; happy leaves
+lift and the heads stand up full and bright, with a drop on the two nearest leaves; the cheer is the
+mint's squash, stretch and drops.
+
 ## Gate results
 
 `node tools/gate.mjs <film>` in the studio, last run on 2026-12-17:
@@ -100,6 +121,8 @@ growth and a drop on the two nearest; the cheer is the mint's squash, stretch an
   31 KB).
 - `fernSheet`: PASS, 14 of 14, on the same checks (median change 6.15%, minimum 0.58%; the player
   31 KB).
+- `geraniumSheet`: PASS, 14 of 14, on the same checks (median change 6.54%, minimum 0.43%; the
+  player 31 KB).
 - `sillSheet`: PASS, 14 of 14, on the same checks (2 frames, the player 27 KB).
 - The pixel gate in `cut-strips.py`: every pixel of each plant's 96 frames is one of that plant's
   sixteen colours, and its first ten colours are the mint's. The same script checks the pot: rows 48
@@ -183,16 +206,29 @@ What `cut-strips.py` writes:
 | `art/fern/full-thirsty.png` | 2,028 |
 | `art/fern/full-happy.png` | 3,158 |
 | `art/fern/full-cheer.png` | 3,600 |
+| `art/geranium/seed-content.png` | 694 |
+| `art/geranium/seed-thirsty.png` | 633 |
+| `art/geranium/seed-happy.png` | 871 |
+| `art/geranium/seed-cheer.png` | 1,037 |
+| `art/geranium/sprout-content.png` | 1,336 |
+| `art/geranium/sprout-thirsty.png` | 1,043 |
+| `art/geranium/sprout-happy.png` | 1,489 |
+| `art/geranium/sprout-cheer.png` | 1,769 |
+| `art/geranium/full-content.png` | 3,205 |
+| `art/geranium/full-thirsty.png` | 2,020 |
+| `art/geranium/full-happy.png` | 3,228 |
+| `art/geranium/full-cheer.png` | 3,696 |
 | `art/sill-day.png` | 660 |
 | `art/sill-night.png` | 721 |
 | `icons/icon-192.png` | 4,710 |
 | `icons/icon-512.png` | 12,736 |
 | `icons/maskable-512.png` | 2,852 |
 | `icon.svg` | 14,511 |
-| Total | 91,094 |
+| Total | 112,115 |
 
-The mint's twelve strips are 18,548 bytes, the aloe's 15,855, the fern's 20,501. A first visit to
-Today fetches one backdrop, the current plant's current strip, its cheer strip (early, at low
-priority) and the tab icon: at most 721 + 2,972 + 2,972 + 14,511 = 21,176 bytes with the mint on the
-sill, and 721 + 3,600 + 3,600 + 14,511 = 22,432 with the fern, against the 300 KB the brief allows.
-The shelf's strips load only as they near the screen.
+The mint's twelve strips are 18,548 bytes, the aloe's 15,855, the fern's 20,501, the geranium's
+21,021. A first visit to Today fetches one backdrop, the current plant's current strip, its cheer
+strip (early, at low priority) and the tab icon: at most 721 + 2,972 + 2,972 + 14,511 = 21,176 bytes
+with the mint on the sill, 721 + 3,600 + 3,600 + 14,511 = 22,432 with the fern and 721 + 3,696 +
+3,696 + 14,511 = 22,624 with the geranium, against the 300 KB the brief allows. The shelf's strips
+load only as they near the screen.
