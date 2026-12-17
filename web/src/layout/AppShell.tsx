@@ -65,7 +65,7 @@ export function AppShell() {
   const route = useRoute();
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 border-b border-hairline bg-ground pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-10 border-b border-hairline bg-ground pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-topbar w-full max-w-page items-center justify-between gap-3 px-gutter">
           <p className="text-heading font-bold tracking-title">Orangery</p>
           <nav aria-label="Pages" className="hidden gap-1 md:flex">
