@@ -14,7 +14,7 @@ studio="${2:-$(mktemp -d)/orangery-art}"
 [ -f "$skill/engine/tools/scaffold.mjs" ] || { echo "redraw: no anidoodle engine under $skill" >&2; exit 1; }
 
 # the plants, in cut-strips.py's PLANTS order, by their film sources: <name>.ts drawn by <name>Sheet.ts
-plants=(mint aloe)
+plants=(mint aloe fern)
 node "$skill/engine/tools/scaffold.mjs" "$studio" --film mintSheet --size 64x64 --fps 8 --duration 12
 for plant in "${plants[@]}" sill; do
   cp "$here/anidoodle/$plant.ts" "$here/anidoodle/${plant}Sheet.ts" "$studio/src/canvas-core/"

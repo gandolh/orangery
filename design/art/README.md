@@ -1,7 +1,7 @@
 # Orangery's art
 
 Everything the page draws with pixels comes from here: the plants (each at three stages in three
-moods plus a cheer, each a loop of eight frames; the mint and the aloe so far), the windowsill behind
+moods plus a cheer, each a loop of eight frames; the mint, the aloe and the fern so far), the windowsill behind
 them on Today (by day and by night) and the app icon. It is drawn in code with [anidoodle](https://github.com/alexgreensh/anidoodle)'s pixel-art
 kit, rendered and gated by anidoodle's own tools, then cut into the files `web/public/` serves.
 
@@ -12,6 +12,7 @@ kit, rendered and gated by anidoodle's own tools, then cut into the files `web/p
 | `anidoodle/mint.ts` | The mint: its palette, the pot, the stems and leaves, and the pose of every frame |
 | `anidoodle/mintSheet.ts` | The mint as one film: 96 frames, 12 loops of 8, in the order the strips are cut |
 | `anidoodle/aloe.ts`, `aloeSheet.ts` | The aloe and its film, the same way: the mint's pot and framing, its own leaves |
+| `anidoodle/fern.ts`, `fernSheet.ts` | The fern and its film, the same way |
 | `anidoodle/sill.ts` | The window and the sill, 200 x 72 cells, a day and a night palette |
 | `anidoodle/sillSheet.ts` | The sill as a film of two frames: 0 is the day, 1 the night |
 | `anidoodle/page-*.ts` | The host page anidoodle's player loads for each film |
@@ -68,6 +69,25 @@ Content sways as one; thirsty leaves thin and splay, the outer pair and every ti
 mint's cracked soil; happy leaves plump up and lift, with a drop on the two nearest; the cheer is the
 mint's squash, stretch and drops.
 
+## The fern
+
+A Boston fern: no stem, a crown of long fronds that rise and arch outward in a fountain. Each frond is
+a dark midrib with small leaflets close together up both sides, slanting toward the tip, shortest at
+the base and the tip; the gaps between them open at the edge, so the outline gives every frond its
+comb. New fronds come up as fiddleheads, coiled tight. The seed stage is a fiddlehead and one small
+frond out of the mint's seed; the sprout four fronds round a fiddlehead; the grown plant a fountain of
+seven, the outer pair arching out past the rim and the far two in the shade ramp. The fronds take
+their own six colours:
+
+| Index | Colour | Use |
+| --- | --- | --- |
+| 10 to 13 | `#21492f` `#367f3b` `#62b245` `#b2dd6a` | the fronds, midrib to new growth and fiddleheads |
+| 14, 15 | `#8a6234` `#c19a57` | a thirsty frond, drying brown |
+
+Content fronds sway; thirsty fronds sag and narrow, the outer pair and every tip dry brown over the
+cracked soil, and the fiddlehead flops over; happy fronds lift and spread, their tips pale with new
+growth and a drop on the two nearest; the cheer is the mint's squash, stretch and drops.
+
 ## Gate results
 
 `node tools/gate.mjs <film>` in the studio, last run on 2026-12-17:
@@ -77,6 +97,8 @@ mint's squash, stretch and drops.
   identical consecutive frames and no 4-frame window under 0.5% changed (median change 5.55%,
   minimum 0.33%); the player is one self-contained 31 KB HTML file with nothing loaded.
 - `aloeSheet`: PASS, 14 of 14, on the same checks (median change 5.62%, minimum 0.30%; the player
+  31 KB).
+- `fernSheet`: PASS, 14 of 14, on the same checks (median change 6.15%, minimum 0.58%; the player
   31 KB).
 - `sillSheet`: PASS, 14 of 14, on the same checks (2 frames, the player 27 KB).
 - The pixel gate in `cut-strips.py`: every pixel of each plant's 96 frames is one of that plant's
@@ -149,15 +171,28 @@ What `cut-strips.py` writes:
 | `art/aloe/full-thirsty.png` | 1,816 |
 | `art/aloe/full-happy.png` | 2,141 |
 | `art/aloe/full-cheer.png` | 2,404 |
+| `art/fern/seed-content.png` | 792 |
+| `art/fern/seed-thirsty.png` | 681 |
+| `art/fern/seed-happy.png` | 830 |
+| `art/fern/seed-cheer.png` | 984 |
+| `art/fern/sprout-content.png` | 1,355 |
+| `art/fern/sprout-thirsty.png` | 936 |
+| `art/fern/sprout-happy.png` | 1,323 |
+| `art/fern/sprout-cheer.png` | 1,598 |
+| `art/fern/full-content.png` | 3,216 |
+| `art/fern/full-thirsty.png` | 2,028 |
+| `art/fern/full-happy.png` | 3,158 |
+| `art/fern/full-cheer.png` | 3,600 |
 | `art/sill-day.png` | 660 |
 | `art/sill-night.png` | 721 |
 | `icons/icon-192.png` | 4,710 |
 | `icons/icon-512.png` | 12,736 |
 | `icons/maskable-512.png` | 2,852 |
 | `icon.svg` | 14,511 |
-| Total | 70,593 |
+| Total | 91,094 |
 
-The mint's twelve strips are 18,548 bytes, the aloe's 15,855. A first visit to Today fetches one
-backdrop, the current plant's current strip, its cheer strip (early, at low priority) and the tab
-icon: at most 721 + 2,972 + 2,972 + 14,511 = 21,176 bytes with the mint on the sill, against the
-300 KB the brief allows. The shelf's strips load only as they near the screen.
+The mint's twelve strips are 18,548 bytes, the aloe's 15,855, the fern's 20,501. A first visit to
+Today fetches one backdrop, the current plant's current strip, its cheer strip (early, at low
+priority) and the tab icon: at most 721 + 2,972 + 2,972 + 14,511 = 21,176 bytes with the mint on the
+sill, and 721 + 3,600 + 3,600 + 14,511 = 22,432 with the fern, against the 300 KB the brief allows.
+The shelf's strips load only as they near the screen.

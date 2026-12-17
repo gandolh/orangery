@@ -29,6 +29,7 @@ PUBLIC = ROOT / "web" / "public"
 PLANTS = {
     "mint": ("mintSheet", "mint.ts"),
     "aloe": ("aloeSheet", "aloe.ts"),
+    "fern": ("fernSheet", "fern.ts"),
 }
 STAGES = ["seed", "sprout", "full"]
 LOOPS = ["content", "thirsty", "happy", "cheer"]

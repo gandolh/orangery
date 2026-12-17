@@ -5,7 +5,7 @@ import { appBase } from "../../lib/base";
 export type Loop = Mood | "cheer";
 
 /** The plants drawn so far; the rest show the placeholder until their drawings land. */
-const DRAWN: ReadonlySet<PlantId> = new Set<PlantId>(["mint", "aloe"]);
+const DRAWN: ReadonlySet<PlantId> = new Set<PlantId>(["mint", "aloe", "fern"]);
 
 export function isDrawn(plant: PlantId): boolean {
   return DRAWN.has(plant);

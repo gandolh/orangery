@@ -44,6 +44,11 @@ describe("a plant's picture", () => {
     expect(strip("The aloe, a sprout, thirsty").getAttribute("src")).toBe("/art/aloe/sprout-thirsty.png");
   });
 
+  it("draws the fern from its own strip", () => {
+    render(<PlantPicture plant="fern" stage="full" mood="content" />);
+    expect(strip("The fern, fully grown, content").getAttribute("src")).toBe("/art/fern/full-content.png");
+  });
+
   it("plays the cheer's strip during a cheer", () => {
     render(<PlantPicture plant="mint" stage="seed" mood="happy" cheer={3} eager />);
     expect(strip("The mint, a seed, happy").getAttribute("src")).toBe("/art/mint/seed-cheer.png");
@@ -67,7 +72,7 @@ describe("a plant's picture", () => {
   });
 
   it("shows the placeholder for a plant not drawn yet", () => {
-    render(<PlantPicture plant="fern" stage="sprout" mood="thirsty" />);
-    expect(screen.getByRole("img", { name: "The fern, a sprout, thirsty" }).tagName.toLowerCase()).toBe("svg");
+    render(<PlantPicture plant="geranium" stage="sprout" mood="thirsty" />);
+    expect(screen.getByRole("img", { name: "The geranium, a sprout, thirsty" }).tagName.toLowerCase()).toBe("svg");
   });
 });
