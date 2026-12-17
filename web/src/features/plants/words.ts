@@ -21,11 +21,11 @@ function daysText(days: number): string {
 
 const STAGE_NAMES: Record<Stage, string> = { seed: "a seed", sprout: "a sprout", full: "fully grown" };
 
-/** "A sprout · 6 full days to grow full": where the plant stands and what it needs next. */
+/** "A sprout, 6 full days to grow full": where the plant stands and what it needs next. */
 export function stageLine(stage: Stage, fullDays: number): string {
-  if (stage === "seed") return `A seed · ${daysText(SPROUT_AT - fullDays)} to sprout`;
-  if (stage === "sprout") return `A sprout · ${daysText(FULL_AT - fullDays)} to grow full`;
-  return `Fully grown · ${daysText(fullDays)}`;
+  if (stage === "seed") return `A seed, ${daysText(SPROUT_AT - fullDays)} to sprout`;
+  if (stage === "sprout") return `A sprout, ${daysText(FULL_AT - fullDays)} to grow full`;
+  return `Fully grown, ${daysText(fullDays)}`;
 }
 
 const MOOD_LINES: Record<Mood, string> = {

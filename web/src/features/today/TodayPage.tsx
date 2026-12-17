@@ -39,7 +39,7 @@ export function TodayView({ today, waiting, onSet, cheer, onCheerPlayed }: Today
         <Boxes bottles={today.bottles} onSet={onSet} />
         <div className="flex flex-col gap-1">
           <p className="text-heading font-semibold" aria-live="polite">
-            {today.bottles} of {BOTTLES_PER_DAY} bottles · {litres(today.bottles)}
+            {today.bottles} of {BOTTLES_PER_DAY} bottles, {litres(today.bottles)}
           </p>
           <p className="text-small text-muted">Tap a box for each bottle. Tap the last one again to take it back.</p>
         </div>

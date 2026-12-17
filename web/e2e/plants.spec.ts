@@ -28,7 +28,7 @@ test("a 12-day streak pays for a fern, which goes on the sill", async ({ page },
   await page.reload();
 
   await expect(sill(page).getByRole("img", { name: "The mint, fully grown, content" })).toBeVisible();
-  await expect(sill(page).getByText("Fully grown · 12 full days")).toBeVisible();
+  await expect(sill(page).getByText("Fully grown, 12 full days")).toBeVisible();
   await expect(page.getByRole("link", { name: "75 coins" })).toBeVisible();
   await expect(page.getByText("Four bottles today pay 10.")).toBeVisible();
 
@@ -60,7 +60,7 @@ test("a 12-day streak pays for a fern, which goes on the sill", async ({ page },
   await page.getByRole("link", { name: "Today" }).click();
   await expect(sill(page).getByRole("heading", { name: "Fern" })).toBeVisible();
   await expect(sill(page).getByRole("img", { name: "The fern, a seed, happy" })).toBeVisible();
-  await expect(sill(page).getByText("A seed · 3 full days to sprout")).toBeVisible();
+  await expect(sill(page).getByText("A seed, 3 full days to sprout")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("today-phone.png"), fullPage: true });
 });
 
@@ -74,7 +74,7 @@ test("a missed day leaves the plant thirsty, at its stage", async ({ page }, tes
 
   await expect(sill(page).getByRole("img", { name: "The mint, a sprout, thirsty" })).toBeVisible();
   await expect(sill(page).getByText("The mint is thirsty: yesterday ended short.")).toBeVisible();
-  await expect(sill(page).getByText("A sprout · 5 full days to grow full")).toBeVisible();
+  await expect(sill(page).getByText("A sprout, 5 full days to grow full")).toBeVisible();
   await expect(page.getByRole("link", { name: "15 coins" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("thirsty-phone.png") });
 });

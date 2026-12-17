@@ -12,10 +12,10 @@ describe("plant words", () => {
   });
 
   it("says what each stage needs next", () => {
-    expect(stageLine("seed", 0)).toBe("A seed · 3 full days to sprout");
-    expect(stageLine("seed", 2)).toBe("A seed · 1 full day to sprout");
-    expect(stageLine("sprout", 3)).toBe("A sprout · 7 full days to grow full");
-    expect(stageLine("full", 12)).toBe("Fully grown · 12 full days");
+    expect(stageLine("seed", 0)).toBe("A seed, 3 full days to sprout");
+    expect(stageLine("seed", 2)).toBe("A seed, 1 full day to sprout");
+    expect(stageLine("sprout", 3)).toBe("A sprout, 7 full days to grow full");
+    expect(stageLine("full", 12)).toBe("Fully grown, 12 full days");
   });
 
   it("words each cheer", () => {

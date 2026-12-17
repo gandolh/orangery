@@ -6,6 +6,9 @@ server/vendor/
 web/vendor/
 vendor/house-style/
 
+# anidoodle films, built in an anidoodle checkout (design/art/redraw.sh), in that project's style.
+design/art/anidoodle/
+
 # Lockfile, build output, local data.
 package-lock.json
 dist/

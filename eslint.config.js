@@ -8,7 +8,8 @@ export default [
     server: "server/src",
     scripts: ["scripts"],
     console: ["server/src/server.ts", "server/src/seed.ts", "server/src/vapid-keys.ts"],
-    ignores: ["data/**"],
+    // design/art/anidoodle holds anidoodle films, built in an anidoodle checkout by design/art/redraw.sh.
+    ignores: ["data/**", "design/art/anidoodle/**"],
     playwright: ["web/e2e/**/*.ts"],
     assertFunctionNames: ["expect", "expectTypeOf"],
   }),

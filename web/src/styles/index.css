@@ -1,3 +1,9 @@
+/* Hallmark · shape: app screen · genre: editorial · theme: custom (the palette taken from the mint and its window, by brief)
+ * paper: oklch(95% 0.013 87) · accent: oklch(45% 0.091 148) · display: system-ui · body: system-ui
+ * nav: the app's top bar and phone tab bar · signature: the mint on the windowsill · states: loading, error, waiting to sync, cheer, every plant owned
+ * axes: wall cream/system sans/leaf green · posture: the window above the four boxes · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V3 · weakest: V, the shell and the cards are the app's own from its first build; the window scene is new and carries the page */
+/* Hallmark · note 37 · one family, --font-sans; sloplint counts Tailwind's four --font-weight tokens as families */
 @import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 
@@ -17,41 +23,41 @@
 }
 
 @theme static {
-  --color-ground: light-dark(#f3f5ef, #121512);
-  --color-surface: light-dark(#ffffff, #1c201c);
-  --color-control: light-dark(#e3e8de, #2a302a);
-  --color-field: light-dark(#e6eae1, #0c0e0c);
-  --color-hairline: light-dark(#d4dacd, #353c35);
-  --color-divider: light-dark(#d4dacd, #353c35);
-  --color-outline: light-dark(#767d72, #7f877c);
-  --color-input: light-dark(#ffffff, #0c0e0c);
-  --color-input-edge: light-dark(#7d847a, #7f877c);
-  --color-ink: light-dark(#191c17, #e9ece5);
-  --color-ink-2: light-dark(#3b4137, #ccd2c7);
-  --color-muted: light-dark(#596055, #a8aea3);
-  --color-accent: light-dark(#2d6a2a, #9fd290);
-  --color-accent-press: light-dark(#21501f, #c0e5b4);
-  --color-accent-ink: light-dark(#1f4a1c, #d3eec9);
-  --color-accent-tint: light-dark(#dff0d8, #243b20);
-  --color-on-accent: light-dark(#fbfdf9, #0f220d);
-  --color-water: light-dark(#1d64b0, #82b9f3);
-  --color-water-press: light-dark(#164f8c, #a8cff8);
-  --color-on-water: light-dark(#fbfdff, #0b1d31);
-  --color-water-tint: light-dark(#dfeaf7, #1a2a3c);
-  --color-coin: light-dark(#8a5a00, #f0c25e);
-  --color-coin-tint: light-dark(#f7ecd5, #3a2f17);
+  --color-ground: light-dark(#f3efe6, #14171f);
+  --color-surface: light-dark(#fdfbf6, #1d212b);
+  --color-control: light-dark(#e9e3d7, #2a2f3b);
+  --color-field: light-dark(#ece6db, #10131a);
+  --color-hairline: light-dark(#ddd5c6, #323847);
+  --color-divider: light-dark(#ddd5c6, #323847);
+  --color-outline: light-dark(#7d7568, #858b99);
+  --color-input: light-dark(#fffdf9, #10131a);
+  --color-input-edge: light-dark(#80786b, #858b99);
+  --color-ink: light-dark(#2b2522, #ece8df);
+  --color-ink-2: light-dark(#4b433b, #cdc8bd);
+  --color-muted: light-dark(#675e53, #a8a398);
+  --color-accent: light-dark(#2c6236, #a3d68a);
+  --color-accent-press: light-dark(#214a29, #c3e7ad);
+  --color-accent-ink: light-dark(#24502c, #cdebbb);
+  --color-accent-tint: light-dark(#e0ecd5, #22331f);
+  --color-on-accent: light-dark(#fbfdf8, #10230f);
+  --color-water: light-dark(#2f5e88, #8dbae2);
+  --color-water-press: light-dark(#244a6c, #b0d1ee);
+  --color-on-water: light-dark(#fbfdff, #0d1b2a);
+  --color-water-tint: light-dark(#e1eaf2, #1d2b3c);
+  --color-coin: light-dark(#6e5939, #d8c39f);
   --color-leaf: light-dark(#3f8a35, #7cc46d);
-  --color-leaf-dry: light-dark(#9a8a2e, #c7b45a);
+  --color-leaf-dry: light-dark(#8f7f27, #c7b45a);
   --color-stem: light-dark(#2f6b28, #5fa553);
   --color-pot: light-dark(#b5603a, #c8734c);
   --color-pot-rim: light-dark(#9a4d2c, #a95c3a);
   --color-soil: light-dark(#5a3d2b, #3d2a1e);
   --color-seed: light-dark(#c9a46a, #d9b77e);
-  --color-window: light-dark(#e8f0f4, #1a2226);
+  --color-window: light-dark(#e4edf1, #1c2a43);
+  --color-sill: light-dark(#c9ad85, #4b3d31);
   --color-danger: light-dark(#ad2a2c, #f47b79);
-  --color-toast-surface: light-dark(#191c17, #e9ece5);
-  --color-toast-ink: light-dark(#f2f4ef, #191c17);
-  --color-toast-action: light-dark(#9fd290, #2d6a2a);
+  --color-toast-surface: light-dark(#2b2522, #ece8df);
+  --color-toast-ink: light-dark(#f6f2ea, #2b2522);
+  --color-toast-action: light-dark(#a3d68a, #2c6236);
 
   --color-control-hover: color-mix(in srgb, var(--color-control) 92%, var(--color-ink));
   --color-control-press: color-mix(in srgb, var(--color-control) 84%, var(--color-ink));
@@ -59,7 +65,7 @@
   --color-press: color-mix(in srgb, var(--color-ink-2) 12%, transparent);
   --color-focus-ring: var(--color-accent);
   --color-selection: var(--color-accent-tint);
-  --color-scrim: light-dark(rgb(17 21 17 / 0.5), rgb(0 0 0 / 0.62));
+  --color-scrim: light-dark(rgb(43 37 34 / 0.5), rgb(0 0 0 / 0.62));
 
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --text-title: 30px;
@@ -84,8 +90,8 @@
   --radius-container: 18px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 1px 2px rgb(17 21 17 / 0.07), 0 4px 14px rgb(17 21 17 / 0.06);
-  --shadow-dialog: 0 8px 28px rgb(17 21 17 / 0.18), 0 0 0 1px var(--color-hairline);
+  --shadow-card: 0 1px 2px rgb(43 37 34 / 0.07), 0 4px 14px rgb(43 37 34 / 0.06);
+  --shadow-dialog: 0 8px 28px rgb(43 37 34 / 0.18), 0 0 0 1px var(--color-hairline);
 
   --size-touch: 44px;
   --height-control: 40px;
@@ -94,8 +100,9 @@
   --height-topbar: 56px;
   --height-tabbar: 64px;
   --height-box: 112px; /* one of the four bottle boxes */
-  --height-sill: 160px; /* the plant on the sill */
-  --height-shelf-plant: 96px; /* a plant on the shelf or in the seed shop */
+  --height-scene: 216px; /* the window and sill on Today: 72 drawn pixels at 3x */
+  --size-sprite: 192px; /* a plant on the sill: 64 drawn pixels at 3x */
+  --size-shelf-sprite: 128px; /* a plant on the shelf or in the seed shop: 64 drawn pixels at 2x */
   --container-page: 560px;
   --container-gate: 380px;
   --container-dialog: 400px;
@@ -118,6 +125,7 @@
   --animate-scrim-in: scrim-in var(--duration-normal) var(--ease-out);
   --animate-gate-wait-in: gate-wait-in var(--duration-normal) var(--ease-out) 400ms both;
   --animate-cheer: cheer 900ms var(--ease-out);
+  --animate-sprite: sprite var(--sprite-loop, 1s) steps(8) infinite;
   --animate-cheer-note-in: cheer-note-in var(--duration-slow) var(--ease-out);
 
   @keyframes dialog-in {
@@ -166,6 +174,13 @@
     }
   }
 
+  /* A strip of eight frames, one step a frame. */
+  @keyframes sprite {
+    to {
+      translate: -100% 0;
+    }
+  }
+
   @keyframes cheer-note-in {
     from {
       opacity: 0;
@@ -188,6 +203,11 @@
   }
 }
 
+/* Drawn pixels stay square at whole-number sizes. */
+@utility pixelated {
+  image-rendering: pixelated;
+}
+
 @layer base {
   :root {
     color-scheme: light dark;
@@ -198,6 +218,7 @@
 
   html {
     background: var(--color-ground);
+    scrollbar-color: var(--color-outline) var(--color-ground);
   }
 
   body {
@@ -259,7 +280,8 @@
     text-underline-offset: 0.18em;
   }
 
-  a:hover {
+  a:hover,
+  a:active {
     color: var(--color-accent-press);
   }
 }

@@ -7,7 +7,8 @@ import { usePlants } from "./usePlants";
 import { coinsText, plantName, plantTitle, stageLine } from "./words";
 
 const ROW = "flex items-center gap-4 rounded-card border border-hairline bg-surface p-3 shadow-card";
-const PICTURE = "aspect-square h-shelf-plant w-auto flex-none rounded-control bg-window";
+/** A plant in a square of window, standing on a plank of the sill's wood. */
+const PICTURE = "size-shelf-sprite box-content flex-none rounded-control border-b-6 border-sill bg-window";
 const WRAP = "whitespace-normal text-left";
 
 export interface PlantsViewProps {
@@ -19,7 +20,7 @@ export interface PlantsViewProps {
 function ShelfRow({ entry, onPutOnSill }: { entry: PlantEntry; onPutOnSill: (plant: PlantId) => Promise<void> }) {
   return (
     <li className={ROW}>
-      <PlantPicture plant={entry.plant} stage={entry.stage} mood="content" className={PICTURE} />
+      <PlantPicture plant={entry.plant} stage={entry.stage} mood="content" still className={PICTURE} />
       <div className="flex min-w-0 flex-col items-start gap-2">
         <div className="flex flex-col gap-0.5">
           <h3 className="text-body font-semibold">{plantTitle(entry.plant)}</h3>
@@ -60,7 +61,7 @@ function ShopRow({ entry, coins, confirming, onAsk, onCancel, onBuy }: ShopRowPr
 
   return (
     <li className={ROW}>
-      <PlantPicture plant={entry.plant} stage="full" mood="content" className={PICTURE} />
+      <PlantPicture plant={entry.plant} stage="full" mood="content" still className={PICTURE} />
       <div className="flex min-w-0 flex-col items-start gap-2">
         <div className="flex flex-col gap-0.5">
           <h3 className="text-body font-semibold">{plantTitle(entry.plant)}</h3>

@@ -28,7 +28,7 @@ describe("the Plants page", () => {
     expect(screen.getByText("80 coins")).toBeDefined();
     expect(shelf().getByRole("heading", { name: "Mint" })).toBeDefined();
     expect(shelf().getByText("On the sill")).toBeDefined();
-    expect(shelf().getByText("A sprout · 6 full days to grow full")).toBeDefined();
+    expect(shelf().getByText("A sprout, 6 full days to grow full")).toBeDefined();
     expect(shelf().getByRole("img", { name: "The mint, a sprout, content" })).toBeDefined();
     expect(
       shop()
