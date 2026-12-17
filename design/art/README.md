@@ -159,12 +159,12 @@ Its moods and its cheer are the lemon tree's.
   31 KB).
 - `fernSheet`: PASS, 14 of 14, on the same checks (median change 6.15%, minimum 0.58%; the player
   31 KB).
-- `geraniumSheet`: PASS, 14 of 14, on the same checks (median change 6.54%, minimum 0.43%; the
-  player 31 KB).
-- `lemonTreeSheet`: PASS, 14 of 14, on the same checks (median change 4.64%, minimum 0.16%; the
-  player 31 KB).
+- `geraniumSheet`: PASS, 14 of 14, on the same checks (median change 6.25%, minimum 0.50%; the
+  player 32 KB).
+- `lemonTreeSheet`: PASS, 14 of 14, on the same checks (median change 4.41%, minimum 0.16%; the
+  player 32 KB).
 - `orangeTreeSheet`: PASS, 14 of 14, on the same checks (median change 3.78%, minimum 0.68%; the
-  player 31 KB).
+  player 33 KB).
 - `sillSheet`: PASS, 14 of 14, on the same checks (2 frames, the player 27 KB).
 - The pixel gate in `cut-strips.py`: every pixel of each plant's 96 frames is one of that plant's
   sixteen colours, and its first ten colours are the mint's. The same script checks the pot: rows 48
@@ -203,7 +203,8 @@ What `cut-strips.py` writes:
 1. Copy `mint.ts` to `<name>.ts` (`aloe.ts`, `fern.ts` and `geranium.ts` are more examples; a tree can
    share `lemonTree.ts`'s citrus drawing, as `orangeTree.ts` does). Keep the pot, the palette's first
    ten colours and the framing (`CX`, `RIM_Y`, `SOIL_Y`, `BASE_Y`); draw the plant's own stems and
-   leaves and set its poses. Change the leaf colours only if the plant needs them, within the
+   leaves and set its poses. Keep the plant's top at row 6 or below in every pose, the cheer's
+   included: on the sill the rows above it lie over the window's frame. Change the leaf colours only if the plant needs them, within the
    sixteen, written out as sixteen literals (the cutter reads them from the file).
 2. Copy `mintSheet.ts` and `page-mintSheet.ts` for it as `<name>Sheet.ts` and `page-<name>Sheet.ts`,
    and add `<name>` to `plants` in `redraw.sh`. A film name can't hold a dash, so the lemon tree's
@@ -253,18 +254,18 @@ What `cut-strips.py` writes:
 | `art/fern/full-thirsty.png` | 2,028 |
 | `art/fern/full-happy.png` | 3,158 |
 | `art/fern/full-cheer.png` | 3,600 |
-| `art/geranium/seed-content.png` | 694 |
-| `art/geranium/seed-thirsty.png` | 633 |
-| `art/geranium/seed-happy.png` | 871 |
-| `art/geranium/seed-cheer.png` | 1,037 |
-| `art/geranium/sprout-content.png` | 1,336 |
-| `art/geranium/sprout-thirsty.png` | 1,043 |
-| `art/geranium/sprout-happy.png` | 1,489 |
-| `art/geranium/sprout-cheer.png` | 1,769 |
-| `art/geranium/full-content.png` | 3,205 |
-| `art/geranium/full-thirsty.png` | 2,020 |
-| `art/geranium/full-happy.png` | 3,228 |
-| `art/geranium/full-cheer.png` | 3,696 |
+| `art/geranium/seed-content.png` | 689 |
+| `art/geranium/seed-thirsty.png` | 631 |
+| `art/geranium/seed-happy.png` | 791 |
+| `art/geranium/seed-cheer.png` | 990 |
+| `art/geranium/sprout-content.png` | 1,285 |
+| `art/geranium/sprout-thirsty.png` | 1,017 |
+| `art/geranium/sprout-happy.png` | 1,377 |
+| `art/geranium/sprout-cheer.png` | 1,702 |
+| `art/geranium/full-content.png` | 2,955 |
+| `art/geranium/full-thirsty.png` | 1,914 |
+| `art/geranium/full-happy.png` | 2,855 |
+| `art/geranium/full-cheer.png` | 3,366 |
 | `art/lemon-tree/seed-content.png` | 662 |
 | `art/lemon-tree/seed-thirsty.png` | 597 |
 | `art/lemon-tree/seed-happy.png` | 718 |
@@ -273,10 +274,10 @@ What `cut-strips.py` writes:
 | `art/lemon-tree/sprout-thirsty.png` | 830 |
 | `art/lemon-tree/sprout-happy.png` | 1,064 |
 | `art/lemon-tree/sprout-cheer.png` | 1,332 |
-| `art/lemon-tree/full-content.png` | 3,175 |
-| `art/lemon-tree/full-thirsty.png` | 2,107 |
-| `art/lemon-tree/full-happy.png` | 2,899 |
-| `art/lemon-tree/full-cheer.png` | 3,642 |
+| `art/lemon-tree/full-content.png` | 2,815 |
+| `art/lemon-tree/full-thirsty.png` | 1,826 |
+| `art/lemon-tree/full-happy.png` | 2,531 |
+| `art/lemon-tree/full-cheer.png` | 3,234 |
 | `art/orange-tree/seed-content.png` | 691 |
 | `art/orange-tree/seed-thirsty.png` | 592 |
 | `art/orange-tree/seed-happy.png` | 731 |
@@ -285,17 +286,17 @@ What `cut-strips.py` writes:
 | `art/orange-tree/sprout-thirsty.png` | 781 |
 | `art/orange-tree/sprout-happy.png` | 962 |
 | `art/orange-tree/sprout-cheer.png` | 1,225 |
-| `art/orange-tree/full-content.png` | 3,359 |
-| `art/orange-tree/full-thirsty.png` | 2,238 |
-| `art/orange-tree/full-happy.png` | 3,138 |
-| `art/orange-tree/full-cheer.png` | 3,850 |
+| `art/orange-tree/full-content.png` | 2,985 |
+| `art/orange-tree/full-thirsty.png` | 1,950 |
+| `art/orange-tree/full-happy.png` | 2,766 |
+| `art/orange-tree/full-cheer.png` | 3,464 |
 | `art/sill-day.png` | 660 |
 | `art/sill-night.png` | 721 |
 | `icons/icon-192.png` | 4,710 |
 | `icons/icon-512.png` | 12,736 |
 | `icons/maskable-512.png` | 2,852 |
 | `icon.svg` | 14,511 |
-| Total | 150,530 |
+| Total | 146,244 |
 
 A first visit to Today fetches one backdrop, the current plant's current strip, its cheer strip
 (early, at low priority) and the tab icon, and nothing for the plants off the sill. The shelf's and the
@@ -308,6 +309,6 @@ against the 300 KB the brief allows:
 | Mint | 18,548 | 721 + 2,972 + 2,972 + 14,511 = 21,176 |
 | Aloe | 15,855 | 721 + 2,404 + 2,404 + 14,511 = 20,040 |
 | Fern | 20,501 | 721 + 3,600 + 3,600 + 14,511 = 22,432 |
-| Geranium | 21,021 | 721 + 3,696 + 3,696 + 14,511 = 22,624 |
-| Lemon tree | 18,976 | 721 + 3,642 + 3,642 + 14,511 = 22,516 |
-| Orange tree | 19,439 | 721 + 3,850 + 3,850 + 14,511 = 22,932 |
+| Geranium | 19,572 | 721 + 3,366 + 3,366 + 14,511 = 21,964 |
+| Lemon tree | 17,559 | 721 + 3,234 + 3,234 + 14,511 = 21,700 |
+| Orange tree | 18,019 | 721 + 3,464 + 3,464 + 14,511 = 22,160 |

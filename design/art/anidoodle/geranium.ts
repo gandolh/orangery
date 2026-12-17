@@ -192,7 +192,7 @@ interface Pose {
 // tall parts most), narrows and rises when it lifts, spreads and sinks when it sags.
 function place(at: Pt, p: Pose): Pt {
   const dx = at[0] - CX, dy = at[1] - SOIL_Y, reach = Math.min(1, -dy / 34);
-  let x = dx * (1 - 0.12 * p.lift), y = dy * (1 + 0.14 * p.lift) * (1 + 0.12 * p.stretch);
+  let x = dx * (1 - 0.12 * p.lift), y = dy * (1 + 0.08 * p.lift) * (1 + 0.06 * p.stretch);
   const a = p.sway * (0.5 + 0.5 * reach);
   [x, y] = [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
   return [CX + x, SOIL_Y + y + p.rise];
@@ -282,9 +282,9 @@ const FULL = {
     { at: [37.5, 42.5], r: 4.4, from: [33, 46] },
   ] as LeafSpec[],
   heads: [
-    { at: [33.5, 21], r: 4.2, from: [32, 36] },
-    { at: [22.5, 15], r: 5.2, from: [30, 36] },
-    { at: [41.5, 13.5], r: 5.4, from: [34, 35] },
+    { at: [33.5, 24.5], r: 4.2, from: [32, 37] },
+    { at: [22.5, 19], r: 5, from: [30, 37] },
+    { at: [41.5, 17.5], r: 5.2, from: [34, 36] },
   ] as HeadSpec[],
 };
 
@@ -341,7 +341,7 @@ const cleanNubs = (buf: Uint8Array) => {
 
 function sparkles(buf: Uint8Array, cel: number, stage: Stage) {
   const r = [0, 0, 0, 1, 2, 3, 0, 0][cel]; if (!r) return;
-  const top = stage === "full" ? 14 : stage === "sprout" ? 26 : 34;
+  const top = stage === "full" ? 18 : stage === "sprout" ? 26 : 34;
   const spots: Pt[] = [[13, top + 8], [52, top + 6], [30, top - 6], [46, top + 18]];
   spots.forEach(([x, y], k) => {
     const set = (X: number, Y: number, c: number) => { if (X >= 0 && Y >= 0 && X < G && Y < G) buf[Y * G + X] = c; };

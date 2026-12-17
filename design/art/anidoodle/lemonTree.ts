@@ -245,9 +245,9 @@ export const LEMON: Citrus = {
   fruit: "lemon",
   seed: { tall: 7, bob: 10, leaves: [[0.55, 0.15, 4], [1, -2.15, 4.6], [1, -0.95, 4.6]] },
   sprout: { tall: 20, lean: 0.04, leaves: [[0.35, 0.1, 5.2], [0.5, -2.9, 5.4], [0.65, -0.3, 5.6], [0.78, -2.6, 5.6], [0.9, -0.6, 5.4], [1, -2.2, 5.2], [1, -1.0, 5.2], [1, -1.6, 4.8]] },
-  crown: { cx: 31.5, cy: 25, rx: 14, ry: 13, far: 30, near: 36, len: 5.4, wid: 2.7 },
-  trunk: { top: 34, w: 2, fork: 0.55 },
-  fruitAt: [[22, 30.5, 2.3], [40, 26, 2.3], [27.5, 36, 2.2], [41, 33, 2.2], [31, 19.5, 2.1]],
+  crown: { cx: 31.5, cy: 27.5, rx: 13, ry: 11.5, far: 28, near: 34, len: 5.2, wid: 2.6 },
+  trunk: { top: 36, w: 2, fork: 0.55 },
+  fruitAt: [[22.5, 32.5, 2.3], [39.5, 28.5, 2.3], [27.5, 37, 2.2], [40.5, 34.5, 2.2], [31, 22.5, 2.1]],
 };
 
 function crownLeaves(spec: Citrus, p: Pose, mood: Mood): Part[] {
@@ -362,7 +362,7 @@ const cleanNubs = (buf: Uint8Array) => {
 
 function sparkles(buf: Uint8Array, cel: number, stage: Stage) {
   const r = [0, 0, 0, 1, 2, 3, 0, 0][cel]; if (!r) return;
-  const top = stage === "full" ? 10 : stage === "sprout" ? 26 : 34;
+  const top = stage === "full" ? 14 : stage === "sprout" ? 26 : 34;
   const spots: Pt[] = [[13, top + 8], [51, top + 6], [24, top - 4], [46, top + 16]];
   spots.forEach(([x, y], k) => {
     const set = (X: number, Y: number, c: number) => { if (X >= 0 && Y >= 0 && X < G && Y < G) buf[Y * G + X] = c; };
