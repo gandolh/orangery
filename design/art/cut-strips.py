@@ -32,6 +32,7 @@ PLANTS = {
     "fern": ("fernSheet", "fern.ts"),
     "geranium": ("geraniumSheet", "geranium.ts"),
     "lemon-tree": ("lemonTreeSheet", "lemonTree.ts"),
+    "orange-tree": ("orangeTreeSheet", "orangeTree.ts"),
 }
 STAGES = ["seed", "sprout", "full"]
 LOOPS = ["content", "thirsty", "happy", "cheer"]

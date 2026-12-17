@@ -59,6 +59,11 @@ describe("a plant's picture", () => {
     expect(strip("The lemon tree, fully grown, thirsty").getAttribute("src")).toBe("/art/lemon-tree/full-thirsty.png");
   });
 
+  it("draws the orange tree from its own strip", () => {
+    render(<PlantPicture plant="orange-tree" stage="sprout" mood="content" />);
+    expect(strip("The orange tree, a sprout, content").getAttribute("src")).toBe("/art/orange-tree/sprout-content.png");
+  });
+
   it("plays the cheer's strip during a cheer", () => {
     render(<PlantPicture plant="mint" stage="seed" mood="happy" cheer={3} eager />);
     expect(strip("The mint, a seed, happy").getAttribute("src")).toBe("/art/mint/seed-cheer.png");
@@ -79,10 +84,5 @@ describe("a plant's picture", () => {
       for (const load of LoadingImage.waiting) load();
     });
     expect(strip("The mint, fully grown, content").getAttribute("src")).toBe("/art/mint/full-cheer.png");
-  });
-
-  it("shows the placeholder for a plant not drawn yet", () => {
-    render(<PlantPicture plant="orange-tree" stage="sprout" mood="thirsty" />);
-    expect(screen.getByRole("img", { name: "The orange tree, a sprout, thirsty" }).tagName.toLowerCase()).toBe("svg");
   });
 });

@@ -1,7 +1,7 @@
 # Orangery's art
 
 Everything the page draws with pixels comes from here: the plants (each at three stages in three
-moods plus a cheer, each a loop of eight frames; the mint, the aloe, the fern, the geranium and the lemon tree so far), the windowsill behind
+moods plus a cheer, each a loop of eight frames: the mint, the aloe, the fern, the geranium, the lemon tree and the orange tree), the windowsill behind
 them on Today (by day and by night) and the app icon. It is drawn in code with [anidoodle](https://github.com/alexgreensh/anidoodle)'s pixel-art
 kit, rendered and gated by anidoodle's own tools, then cut into the files `web/public/` serves.
 
@@ -15,6 +15,7 @@ kit, rendered and gated by anidoodle's own tools, then cut into the files `web/p
 | `anidoodle/fern.ts`, `fernSheet.ts` | The fern and its film, the same way |
 | `anidoodle/geranium.ts`, `geraniumSheet.ts` | The geranium and its film, the same way |
 | `anidoodle/lemonTree.ts`, `lemonTreeSheet.ts` | The lemon tree and its film; its citrus drawing is shared |
+| `anidoodle/orangeTree.ts`, `orangeTreeSheet.ts` | The orange tree and its film, drawn with the lemon tree's citrus code |
 | `anidoodle/sill.ts` | The window and the sill, 200 x 72 cells, a day and a night palette |
 | `anidoodle/sillSheet.ts` | The sill as a film of two frames: 0 is the day, 1 the night |
 | `anidoodle/page-*.ts` | The host page anidoodle's player loads for each film |
@@ -130,6 +131,21 @@ Content leaves sway with the crown; thirsty leaves swing down toward hanging, th
 lower outer leaves dry to stoneware; happy leaves turn up toward the light, with a drop on two; the
 cheer is the mint's squash, stretch and drops. The lemons stay on the grown tree in every mood.
 
+## The orange tree
+
+Drawn with the lemon tree's citrus code (`orangeTree.ts` imports it from `lemonTree.ts` and gives it
+its own palette and shape), so the two trees move alike. Beside the lemon tree it is lower and rounder:
+a dense globe of darker leaves on a stouter trunk, and seven round oranges with the calyx on top, on
+the grown tree only. The seed stage is a short shoot with four leaves, and the sprout a short brown
+stem with a round tuft at the top, so the two trees differ in the shop before either bears fruit:
+
+| Index | Colour | Use |
+| --- | --- | --- |
+| 10 to 13 | `#1a4128` `#2d6b35` `#549a45` `#a3cf76` | the leaves, shadow to shine, a deep green; 10 is also the calyx |
+| 14, 15 | `#cf5f17` `#f5952b` | an orange, shadow and lit |
+
+Its moods and its cheer are the lemon tree's.
+
 ## Gate results
 
 `node tools/gate.mjs <film>` in the studio, last run on 2026-12-17:
@@ -145,6 +161,8 @@ cheer is the mint's squash, stretch and drops. The lemons stay on the grown tree
 - `geraniumSheet`: PASS, 14 of 14, on the same checks (median change 6.54%, minimum 0.43%; the
   player 31 KB).
 - `lemonTreeSheet`: PASS, 14 of 14, on the same checks (median change 4.64%, minimum 0.16%; the
+  player 31 KB).
+- `orangeTreeSheet`: PASS, 14 of 14, on the same checks (median change 3.78%, minimum 0.68%; the
   player 31 KB).
 - `sillSheet`: PASS, 14 of 14, on the same checks (2 frames, the player 27 KB).
 - The pixel gate in `cut-strips.py`: every pixel of each plant's 96 frames is one of that plant's
@@ -253,13 +271,25 @@ What `cut-strips.py` writes:
 | `art/lemon-tree/full-thirsty.png` | 2,107 |
 | `art/lemon-tree/full-happy.png` | 2,899 |
 | `art/lemon-tree/full-cheer.png` | 3,642 |
+| `art/orange-tree/seed-content.png` | 691 |
+| `art/orange-tree/seed-thirsty.png` | 592 |
+| `art/orange-tree/seed-happy.png` | 731 |
+| `art/orange-tree/seed-cheer.png` | 891 |
+| `art/orange-tree/sprout-content.png` | 981 |
+| `art/orange-tree/sprout-thirsty.png` | 781 |
+| `art/orange-tree/sprout-happy.png` | 962 |
+| `art/orange-tree/sprout-cheer.png` | 1,225 |
+| `art/orange-tree/full-content.png` | 3,359 |
+| `art/orange-tree/full-thirsty.png` | 2,238 |
+| `art/orange-tree/full-happy.png` | 3,138 |
+| `art/orange-tree/full-cheer.png` | 3,850 |
 | `art/sill-day.png` | 660 |
 | `art/sill-night.png` | 721 |
 | `icons/icon-192.png` | 4,710 |
 | `icons/icon-512.png` | 12,736 |
 | `icons/maskable-512.png` | 2,852 |
 | `icon.svg` | 14,511 |
-| Total | 131,091 |
+| Total | 150,530 |
 
 A first visit to Today fetches one backdrop, the current plant's current strip, its cheer strip
 (early, at low priority) and the tab icon, and nothing for the plants off the sill. The shelf's and the
@@ -274,3 +304,4 @@ against the 300 KB the brief allows:
 | Fern | 20,501 | 721 + 3,600 + 3,600 + 14,511 = 22,432 |
 | Geranium | 21,021 | 721 + 3,696 + 3,696 + 14,511 = 22,624 |
 | Lemon tree | 18,976 | 721 + 3,642 + 3,642 + 14,511 = 22,516 |
+| Orange tree | 19,439 | 721 + 3,850 + 3,850 + 14,511 = 22,932 |

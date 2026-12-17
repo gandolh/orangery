@@ -233,7 +233,7 @@ function moodAngle(a: number, p: Pose, mood: Mood): number {
 /** What makes one citrus tree itself: its colours come from its own palette, its shape from here. */
 export interface Citrus {
   fruit: "lemon" | "orange";
-  seed: { tall: number; leaves: [number, number, number][] };    // [fraction up the shoot, angle, length]
+  seed: { tall: number; bob: number; leaves: [number, number, number][] };  // bob: how far the tip sways; [fraction up the shoot, angle, length]
   sprout: { tall: number; lean: number; leaves: [number, number, number][] };
   crown: { cx: number; cy: number; rx: number; ry: number; far: number; near: number; len: number; wid: number };
   trunk: { top: number; w: number; fork: number };
@@ -243,7 +243,7 @@ export interface Citrus {
 /** The lemon tree: upright and open, a fresh green crown, five oval lemons. */
 export const LEMON: Citrus = {
   fruit: "lemon",
-  seed: { tall: 7, leaves: [[0.55, 0.15, 4], [1, -2.15, 4.6], [1, -0.95, 4.6]] },
+  seed: { tall: 7, bob: 10, leaves: [[0.55, 0.15, 4], [1, -2.15, 4.6], [1, -0.95, 4.6]] },
   sprout: { tall: 20, lean: 0.04, leaves: [[0.35, 0.1, 5.2], [0.5, -2.9, 5.4], [0.65, -0.3, 5.6], [0.78, -2.6, 5.6], [0.9, -0.6, 5.4], [1, -2.2, 5.2], [1, -1.0, 5.2], [1, -1.6, 4.8]] },
   crown: { cx: 31.5, cy: 25, rx: 14, ry: 13, far: 30, near: 36, len: 5.4, wid: 2.7 },
   trunk: { top: 34, w: 2, fork: 0.55 },
@@ -306,7 +306,7 @@ function seedParts(spec: Citrus, p: Pose, mood: Mood): Part[] {
   }));
   const q = { ...p, rise: 0 }, thirsty = mood === "thirsty";
   const tall = spec.seed.tall * (thirsty ? 0.8 : mood === "happy" ? 1.15 : 1);
-  const base: Pt = [sx + 3, sy + 1], tip: Pt = [base[0] + (thirsty ? 1.5 : 0) + p.sway * 10, base[1] - tall];
+  const base: Pt = [sx + 3, sy + 1], tip: Pt = [base[0] + (thirsty ? 1.5 : 0) + p.sway * spec.seed.bob, base[1] - tall];
   const parts = [coat, shootPart(base, tip)];
   spec.seed.leaves.forEach(([f, a, len], k) => {
     const at: Pt = [base[0] + (tip[0] - base[0]) * f, base[1] + (tip[1] - base[1]) * f];
