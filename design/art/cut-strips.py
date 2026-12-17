@@ -1,0 +1,153 @@
+"""Cuts Orangery's art out of the anidoodle films, checks it and writes the files the page serves.
+
+    python3 design/art/cut-strips.py <studio>
+
+<studio> is the anidoodle project the films were rendered in (design/art/redraw.sh makes it): the
+mint's 96 frames in <studio>/out/frames/ and the sill's two in <studio>/out/sill/. Writes:
+
+- web/public/art/mint/<stage>-<loop>.png: twelve strips of eight 64 x 64 cels side by side, palette
+  indexed, colour 0 transparent
+- web/public/art/sill-day.png and sill-night.png: the windowsill, 200 x 72 cells
+- web/public/icons/icon-192.png, icon-512.png, maskable-512.png and web/public/icon.svg: the
+  sprout in its pot
+
+The check is anidoodle's pixel gate: every pixel of every mint frame is one of the sixteen palette
+colours in design/art/anidoodle/mint.ts, or the run stops. Then it prints every file with its bytes.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parents[2]
+PUBLIC = ROOT / "web" / "public"
+STAGES = ["seed", "sprout", "full"]
+LOOPS = ["content", "thirsty", "happy", "cheer"]
+CELS, G = 8, 64
+ICON_GROUND = (217, 232, 240)  # the day sky's second band, behind the icon's sprout
+ICON_FRAME = 32                # the sprout, content, first cel
+
+
+def palette() -> list[tuple[int, int, int]]:
+    source = (Path(__file__).parent / "anidoodle" / "mint.ts").read_text()
+    block = source[source.index("export const PALETTE") :]
+    block = block[: block.index("];")]
+    colours = re.findall(r'"#([0-9a-fA-F]{6})"', block)
+    if len(colours) != 16:
+        sys.exit(f"cut-strips: mint.ts's PALETTE has {len(colours)} colours, not 16")
+    return [tuple(int(c[i : i + 2], 16) for i in (0, 2, 4)) for c in colours]
+
+
+def indexed(frame: Path, colours: list[tuple[int, int, int]]) -> list[int]:
+    image = Image.open(frame).convert("RGB")
+    if image.size != (G, G):
+        sys.exit(f"cut-strips: {frame.name} is {image.size}, not {G} x {G}: render at --scale 1")
+    lookup = {c: i for i, c in enumerate(colours)}
+    cells = []
+    for pixel in getattr(image, "get_flattened_data", image.getdata)():
+        if pixel not in lookup:
+            sys.exit(f"cut-strips: {frame.name} has a pixel off the palette, {pixel}")
+        cells.append(lookup[pixel])
+    return cells
+
+
+def strip(frames: list[list[int]], colours: list[tuple[int, int, int]]) -> Image.Image:
+    image = Image.new("P", (G * len(frames), G))
+    image.putpalette([v for c in colours for v in c])
+    for k, cells in enumerate(frames):
+        cel = Image.new("P", (G, G))
+        cel.putdata(cells)
+        image.paste(cel, (k * G, 0))
+    image.info["transparency"] = 0
+    return image
+
+
+def save_png(image: Image.Image, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path, optimize=True, **({"transparency": 0} if image.mode == "P" else {}))
+
+
+def sprout(cells: list[int]) -> tuple[list[list[int]], int, int]:
+    rows = [cells[y * G : (y + 1) * G] for y in range(G)]
+    ys = [y for y in range(G) if any(rows[y])]
+    xs = [x for x in range(G) if any(rows[y][x] for y in range(G))]
+    crop = [row[xs[0] : xs[-1] + 1] for row in rows[ys[0] : ys[-1] + 1]]
+    return crop, len(crop[0]), len(crop)
+
+
+def icon(crop: list[list[int]], colours, size: int, scale: int, rounded: bool) -> Image.Image:
+    w, h = len(crop[0]), len(crop)
+    big = Image.new("RGBA", (size * 4, size * 4), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(big)
+    if rounded:
+        draw.rounded_rectangle((0, 0, size * 4 - 1, size * 4 - 1), radius=size * 4 * 0.22, fill=ICON_GROUND + (255,))
+    else:
+        draw.rectangle((0, 0, size * 4, size * 4), fill=ICON_GROUND + (255,))
+    image = big.resize((size, size), Image.LANCZOS)
+    sprite = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    sprite.putdata([colours[c] + (255,) if c else (0, 0, 0, 0) for row in crop for c in row])
+    sprite = sprite.resize((w * scale, h * scale), Image.NEAREST)
+    image.alpha_composite(sprite, ((size - w * scale) // 2, (size - h * scale) // 2 + scale))
+    return image
+
+
+def svg(crop: list[list[int]], colours) -> str:
+    w, h = len(crop[0]), len(crop)
+    side = max(w, h) + 8
+    ox, oy = (side - w) // 2, (side - h) // 2 + 1
+    hexes = ["#%02x%02x%02x" % c for c in colours]
+    rects = []
+    for y, row in enumerate(crop):
+        x = 0
+        while x < w:
+            c, e = row[x], x + 1
+            while e < w and row[e] == c:
+                e += 1
+            if c:
+                rects.append(f'<rect x="{x + ox}" y="{y + oy}" width="{e - x}" height="1" fill="{hexes[c]}"/>')
+            x = e
+    ground = "#%02x%02x%02x" % ICON_GROUND
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {side} {side}" shape-rendering="crispEdges">'
+        f'<rect width="{side}" height="{side}" rx="{side * 0.22:.1f}" fill="{ground}"/>' + "".join(rects) + "</svg>\n"
+    )
+
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        sys.exit("usage: python3 design/art/cut-strips.py <studio>")
+    studio = Path(sys.argv[1])
+    colours = palette()
+    frames = [indexed(studio / "out" / "frames" / f"mintSheet-{f}.png", colours) for f in range(len(STAGES) * len(LOOPS) * CELS)]
+    written: list[Path] = []
+    for s, stage in enumerate(STAGES):
+        for l, loop in enumerate(LOOPS):
+            k = (s * len(LOOPS) + l) * CELS
+            path = PUBLIC / "art" / "mint" / f"{stage}-{loop}.png"
+            save_png(strip(frames[k : k + CELS], colours), path)
+            written.append(path)
+    for k, name in enumerate(["sill-day", "sill-night"]):
+        image = Image.open(studio / "out" / "sill" / f"sillSheet-{k}.png").convert("RGB")
+        path = PUBLIC / "art" / f"{name}.png"
+        save_png(image.quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE), path)
+        written.append(path)
+    crop, w, h = sprout(frames[ICON_FRAME])
+    for name, size, scale, rounded in [("icon-192", 192, 3, True), ("icon-512", 512, 9, True), ("maskable-512", 512, 7, False)]:
+        path = PUBLIC / "icons" / f"{name}.png"
+        save_png(icon(crop, colours, size, scale, rounded), path)
+        written.append(path)
+    path = PUBLIC / "icon.svg"
+    path.write_text(svg(crop, colours))
+    written.append(path)
+    total = 0
+    for path in written:
+        size = path.stat().st_size
+        total += size
+        print(f"| `{path.relative_to(ROOT)}` | {size} |")
+    print(f"| total | {total} |")
+
+
+if __name__ == "__main__":
+    main()

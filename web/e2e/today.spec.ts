@@ -1,0 +1,73 @@
+import { expect, test, type Page } from "@playwright/test";
+import { resetServerClock, setServerClock, signIn } from "./scratch";
+
+const box = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const count = (page: Page) => page.getByText(/^\d of 4 bottles/);
+
+/** What the server holds for today, read past the page. */
+async function serverBottles(page: Page): Promise<number> {
+  const response = await page.request.get(new URL("/orangery-api/api/today", page.url()).href);
+  return ((await response.json()) as { bottles: number }).bottles;
+}
+
+test.beforeEach(async ({ page }) => {
+  await signIn(page);
+});
+
+test.afterEach(async ({ page }) => {
+  await page.context().setOffline(false);
+  await resetServerClock(page);
+});
+
+test("four taps fill the day, the last is taken back, and a reload keeps three", async ({ page }) => {
+  await setServerClock(page, "2027-03-10T10:00:00+02:00");
+  await page.reload();
+  await expect(page.getByText("Wednesday 10 March")).toBeVisible();
+  await expect(count(page)).toHaveText("0 of 4 bottles, 0 l");
+
+  for (const bottle of [1, 2, 3, 4]) await box(page, `Bottle ${bottle} of 4, not drunk yet`).click();
+  await expect(count(page)).toHaveText("4 of 4 bottles, 2 l");
+  await expect(page.getByText("1 full day in a row")).toBeVisible();
+  await expect(box(page, "Bottle 4 of 4, drunk")).toBeEnabled();
+
+  await box(page, "Bottle 4 of 4, drunk").click();
+  await expect(count(page)).toHaveText("3 of 4 bottles, 1.5 l");
+  await expect(page.getByText("No streak yet")).toBeVisible();
+  await expect.poll(() => serverBottles(page)).toBe(3);
+
+  await page.reload();
+  await expect(count(page)).toHaveText("3 of 4 bottles, 1.5 l");
+  await expect(box(page, "Bottle 3 of 4, drunk")).toBeVisible();
+});
+
+test("a tap without a signal waits on the device and syncs when the signal is back", async ({ page }) => {
+  await setServerClock(page, "2027-03-12T10:00:00+02:00");
+  await page.reload();
+  await expect(count(page)).toHaveText("0 of 4 bottles, 0 l");
+
+  await page.context().setOffline(true);
+  await box(page, "Bottle 1 of 4, not drunk yet").click();
+  await expect(count(page)).toHaveText("1 of 4 bottles, 0.5 l");
+  await expect(page.getByText("Saved on this device, waiting to sync.")).toBeVisible();
+
+  await page.context().setOffline(false);
+  await expect(page.getByText("Saved on this device, waiting to sync.")).toBeHidden();
+  await expect.poll(() => serverBottles(page)).toBe(1);
+  await expect(count(page)).toHaveText("1 of 4 bottles, 0.5 l");
+});
+
+test("a page left open empties its boxes at midnight", async ({ page }) => {
+  const beforeMidnight = "2027-03-14T23:59:50+02:00";
+  await setServerClock(page, beforeMidnight);
+  await page.clock.install({ time: new Date(beforeMidnight) });
+  await page.reload();
+  await expect(page.getByText("Sunday 14 March")).toBeVisible();
+  await box(page, "Bottle 1 of 4, not drunk yet").click();
+  await expect.poll(() => serverBottles(page)).toBe(1);
+
+  await setServerClock(page, "2027-03-15T00:00:01+02:00");
+  await page.clock.runFor(15_000);
+  await expect(page.getByText("Monday 15 March")).toBeVisible();
+  await expect(count(page)).toHaveText("0 of 4 bottles, 0 l");
+  await expect(page.getByRole("listitem").filter({ hasText: "Sunday 14 March: 1 of 4 bottles" })).toBeVisible();
+});

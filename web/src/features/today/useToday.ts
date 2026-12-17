@@ -1,0 +1,84 @@
+import { dayWriteResultSchema, todaySchema, type Cheer, type Today } from "@orangery/shared";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { notify } from "../../components/ui/Overlays";
+import { apiRequest, type ApiError } from "../../lib/api";
+import { longDay, withPending } from "./model";
+import { createDaySync, storedPending, type DaySync, type SyncState, type SyncTransport } from "./sync";
+
+const transport: SyncTransport = {
+  fetchToday: () => apiRequest("/api/today", { schema: todaySchema }),
+  sendDay: (day, bottles) =>
+    apiRequest(`/api/days/${day}`, { method: "PUT", body: { bottles }, schema: dayWriteResultSchema }),
+};
+
+const NOTHING_YET: SyncState = { answer: null, pending: {}, waiting: false, loadError: null };
+
+function sayRefused(day: string, error: ApiError): void {
+  notify("A bottle wasn't saved", {
+    description:
+      error.code === "day_closed"
+        ? `The count for ${longDay(day)} came too late: only today and yesterday can change.`
+        : error.message,
+    urgent: true,
+  });
+}
+
+/** A cheer to play, numbered so the same kind twice plays twice. */
+export interface CheerShown {
+  cheer: Cheer;
+  id: number;
+}
+
+export interface TodayHandle {
+  /** What the page shows: the server's answer with the counts still waiting laid over it. */
+  today: Today | null;
+  /** The cheer the last write made, until the page has played it. */
+  cheer: CheerShown | null;
+  cheerPlayed(): void;
+  waiting: boolean;
+  loadError: ApiError | null;
+  setBottles(day: string, bottles: number): void;
+  retry(): void;
+}
+
+/**
+ * Today for the signed-in owner, kept in step with the server: counts set offline wait on this device (one per day)
+ * and go up when the page is back online, is shown again or next opens; past midnight the page moves to the new day.
+ */
+export function useToday(username: string): TodayHandle {
+  const [state, setState] = useState<SyncState>(NOTHING_YET);
+  const [cheer, setCheer] = useState<CheerShown | null>(null);
+  const sync = useRef<DaySync | null>(null);
+
+  useEffect(() => {
+    const current = createDaySync(transport, storedPending(`orangery.pending.${username}`, localStorage), {
+      onRefused: sayRefused,
+      onWritten: (result) => {
+        const made = result.cheer;
+        if (made !== null) setCheer((last) => ({ cheer: made, id: (last?.id ?? 0) + 1 }));
+      },
+    });
+    sync.current = current;
+    const unsubscribe = current.subscribe(() => setState(current.state()));
+    const wake = () => {
+      if (document.visibilityState === "visible") current.refresh();
+    };
+    window.addEventListener("online", current.refresh);
+    document.addEventListener("visibilitychange", wake);
+    current.refresh();
+    return () => {
+      window.removeEventListener("online", current.refresh);
+      document.removeEventListener("visibilitychange", wake);
+      unsubscribe();
+      current.stop();
+      sync.current = null;
+    };
+  }, [username]);
+
+  const setBottles = useCallback((day: string, bottles: number) => sync.current?.set(day, bottles), []);
+  const retry = useCallback(() => sync.current?.refresh(), []);
+  const cheerPlayed = useCallback(() => setCheer(null), []);
+  const today = useMemo(() => (state.answer === null ? null : withPending(state.answer, state.pending)), [state]);
+
+  return { today, cheer, cheerPlayed, waiting: state.waiting, loadError: state.loadError, setBottles, retry };
+}

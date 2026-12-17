@@ -1,6 +1,6 @@
 ---
-summary: Locked calls for Orangery, all settled 2026-12-12, each with what was rejected and why. One user, synced through a server with Ward sign-in rather than kept on the phone; the day is Bucharest's wherever the phone is; a missed day pauses the plant, which never wilts or dies; Plant Nanny is a reference for the feel and nothing is copied from it; the plants are drawn with sprite-gen and anidoodle after a one-plant pilot; the web's parts come from ui-sdk, not Base UI, as a trial with its agent bridge (revisited the same day). Read before proposing local-only data, other users, a punishing plant, borrowed art, hand-drawn plants or a move back to Base UI.
-updated: 2026-12-12
+summary: Locked calls for Orangery, all settled 2026-12-12, each with what was rejected and why. One user, synced through a server with Ward sign-in rather than kept on the phone; the day is Bucharest's wherever the phone is; a missed day pauses the plant, which never wilts or dies; Plant Nanny is a reference for the feel and nothing is copied from it; the plants are drawn with sprite-gen and anidoodle after a one-plant pilot (the pilot, approved 2026-12-17, drew the mint with anidoodle alone); the web's parts come from ui-sdk, not Base UI, as a trial with its agent bridge (revisited the same day). Read before proposing local-only data, other users, a punishing plant, borrowed art, hand-drawn plants or a move back to Base UI.
+updated: 2026-12-17
 ---
 
 # Decisions
@@ -54,6 +54,12 @@ sprite-gen's only mode with a login on the controller's machine is pixel-draw, s
 pixel art unless a Codex or Grok login appears first. Rejected: plants drawn as SVG in code,
 which needs no tools but isn't what the owner asked for. This is the only app where the owner
 let these tools run on 2026-12-11; the art briefs for other sites wait for a better model.
+
+_2026-12-17, the pilot._ sprite-gen wasn't reachable from the cloud session that ran brief 04, and
+spritegen.io's generator needs an account and paid credits, so anidoodle drew the mint as well as
+the sill, in pixel art with its kit and its gate. The owner saw that at the look stop and approved
+the look the same day. Brief 05 draws the other five plants the same way unless the owner asks for
+sprite-gen. [design.md](design.md) has the details.
 
 ## The web's parts come from ui-sdk, as a trial
 

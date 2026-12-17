@@ -19,8 +19,28 @@ The dependency audit of 2026-12-12 found Almanac, whose files brief 01 copies, o
 
 ## [2026-12-12] todo | brief 01 starts on Node 26.15.0
 
-The owner asked to move every repo to Node 26, and npm with it. Nothing is built here, so [brief 01](briefs/todo/01-skeleton-sign-in-and-an-installable-shell.md) starts on 26.15.0 and the npm 11.21.3 that comes with it. If a web test says `localStorage` is undefined, `execArgv: ["--no-experimental-webstorage"]` in the Vitest config is the cure: Node 26 has its own, and it hides happy-dom's.
+The owner asked to move every repo to Node 26, and npm with it. Nothing is built here, so [brief 01](briefs/done/01-skeleton-sign-in-and-an-installable-shell.md) starts on 26.15.0 and the npm 11.21.3 that comes with it. If a web test says `localStorage` is undefined, `execArgv: ["--no-experimental-webstorage"]` in the Vitest config is the cure: Node 26 has its own, and it hides happy-dom's.
 
 ## [2026-12-12] decision | The web starts on ui-sdk, a trial with its agent bridge
 
-The owner asked to try Vercel's ui-sdk in Lectern, Oriel and Orangery, and to include its agent bridge in all three. This revisits the stack in decisions.md's first entry: Orangery has no code, so [brief 01](briefs/todo/01-skeleton-sign-in-and-an-installable-shell.md) now lays the web down on ui-sdk `0.1.0-beta.25` (pinned exactly, a lint rule keeping its imports in the wrappers, the `csp-nonce` meta tag) with the bridge and its policy, and writes the trial page the later briefs add to. Its builder is now Opus. Measured first in copies of Lectern and Oriel: the parts typecheck and pass the checks, the bridge runs in jsdom, and the JS is about twice Base UI's for the same parts.
+The owner asked to try Vercel's ui-sdk in Lectern, Oriel and Orangery, and to include its agent bridge in all three. This revisits the stack in decisions.md's first entry: Orangery has no code, so [brief 01](briefs/done/01-skeleton-sign-in-and-an-installable-shell.md) now lays the web down on ui-sdk `0.1.0-beta.25` (pinned exactly, a lint rule keeping its imports in the wrappers, the `csp-nonce` meta tag) with the bridge and its policy, and writes the trial page the later briefs add to. Its builder is now Opus. Measured first in copies of Lectern and Oriel: the parts typecheck and pass the checks, the bridge runs in jsdom, and the JS is about twice Base UI's for the same parts.
+
+## [2026-12-16] done | Brief 01: the skeleton, sign-in and an installable shell
+
+[Brief 01](briefs/done/01-skeleton-sign-in-and-an-installable-shell.md) is built in 961dba1: three workspaces on Node 26.15.0, the API on 8816 with the prefix stripped, sign-in through ward-auth, the page on ui-sdk `0.1.0-beta.25` with its agent bridge (an empty policy so far), a manifest, placeholder icons and a service worker that opens the shell offline. New pages: [architecture.md](wiki/architecture.md) and [ui-sdk-trial.md](wiki/ui-sdk-trial.md). Left for the owner: Ward's seed entry (no push access to that repo from here) and the image build.
+
+## [2026-12-16] done | Brief 02: four boxes, the Bucharest day, sync and the week strip
+
+[Brief 02](briefs/done/02-four-boxes-the-day-and-the-week-strip.md) is built in 987f488: the Bucharest day helper in shared, the `owners` and `days` tables, `GET /api/today` and `PUT /api/days/:day` (today and yesterday only), the four boxes, an offline queue that sends one count per day in order, the midnight move, the week strip and the streak. New page: [tracker.md](wiki/tracker.md). The browser tests now run against a test-only API entry with a settable clock.
+
+## [2026-12-16] done | Brief 03: coins, the seed shop and plants that grow
+
+[Brief 03](briefs/done/03-coins-the-seed-shop-and-plants-that-grow.md) is built in f3a7c69: migration 2 (owned plants, purchases, the sill, each full day's credit), coins and growth derived on every read so a late write reprices and an undo takes back, `GET`/`POST /api/plants` and `PUT /api/sill`, cheers on a write, the sill card, the Plants page with a purchase that asks the owner through the agent bridge, a tab bar, and one placeholder drawing behind `PlantPicture`. New page: [plants.md](wiki/plants.md).
+
+## [2026-12-16] done | Brief 06: the evening reminder at 20:00
+
+[Brief 06](briefs/done/06-the-evening-reminder.md) is built in 480a03f: the VAPID key script, migration 3 (push subscriptions and the day's claim), the push routes, a tick that from 20:00 Bucharest time claims a short day and sends one high-urgency push per device until midnight, the "Evening reminder" card on Account with a ui-sdk Switch, and the service worker's push and tap handlers. New page: [reminder.md](wiki/reminder.md). The desktop Chromium walk stands in for the push service, since none is reachable from a headless browser here. The browser tests now run one at a time. Left for the owner: turn it on from the Android phone after the deploy and confirm the first 20:00 push.
+
+## [2026-12-17] done | Brief 04: the mint on the sill, and the look around it
+
+[Brief 04](briefs/done/04-art-pilot-the-mint-on-the-sill-and-the-look.md) is built in 53a982f and approved by the owner on 2026-12-17 ("looks good"). The mint is pixel art drawn with anidoodle at three stages in three moods plus a cheer, as strips of eight frames, on a windowsill that follows the phone's light or dark theme. The sprout is the new icon. Today and Plants take every colour from the drawing, with leaf green as the one accent beyond the glaze-blue water. sprite-gen wasn't reachable and spritegen.io's generator needs paid credits, so anidoodle drew the plant too; [decisions.md](wiki/decisions.md) keeps a dated note under the art decision. New: [design.md](wiki/design.md), `DESIGN.md` with its sidecar, and `design/art/`. A new browser walk checks every stage and mood at both sizes in both themes.
