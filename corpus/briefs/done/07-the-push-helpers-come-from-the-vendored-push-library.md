@@ -104,3 +104,26 @@ All settled. None of them is open.
 
 - Asked 2026-12-18 (owner): more of the estate's shared code as vendored libraries. The library and this switch are
   my-personal-skills task 74's calls; no user sees a change.
+
+## Outcome (2026-12-20)
+
+Built in f7d7d86. `push` 1.0.0 is vendored into `web/vendor/push/` and `server/vendor/push/`; both READMEs name
+`push 1.0.0`, the `libraries` repository and `packages/push/`. The copy was built from the libraries branch
+`claude/serene-lamport-lltlpq`, which holds the library and is not yet merged there; vendor again from `main` once it
+is, and expect no change. `push.ts` re-exports the eight names `EveningReminder.tsx` and the test import, keeps
+`currentRegistration`, and `pushRegistration()` is the library's on `appBase()` with `registerUrl` `<base>sw.js`.
+`PushSupport` is no longer exported: nothing imported it. `service.ts` lost `GONE`, `statusOf` and its
+`pushServiceOf`; `deliver` calls `deliverPush(send, target, payload, ttl)` with today's log keys and words.
+
+**One change to the plan.** Re-exporting the library's `SendPush` as written failed the typecheck: its TTL is
+optional, so `server/src/testing/browserServer.ts`, which records each send's TTL as a number and was not this
+brief's file, no longer compiled. A send that requires its TTL didn't fit `deliverPush` either. The library got the
+fix in the same unreleased 1.0.0: a `SendPushWithTtl` type and a `deliverPush` overload that takes it with a TTL.
+`sender.ts` re-exports it as `SendPush`, so every importer keeps its import and its type.
+
+**Checks run:** the push and reminder tests pass with no test file changed; the brief's grep finds nothing;
+`npm run check` exits 0 (262 tests); `npm run build` exits 0; `npm run e2e -w @orangery/web -- reminder.spec.ts`
+passes unchanged (1, on the container's Chromium); `bash corpus/lint.sh` is clean. **Checks skipped:**
+`brief-board guide`: the command isn't installed in this container, so the board wasn't updated. No `.env` was
+needed: the test API makes its own VAPID keys. No phone showed a push. **Owner steps:** from the vps-deploy checkout,
+`node cli.ts orangery all`, with the stack's first deploy.

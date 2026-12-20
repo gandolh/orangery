@@ -1,6 +1,6 @@
 ---
 summary: How Orangery's evening reminder works, as built on 2026-12-16. VAPID keys in .env from a key script (all three or none), a device's subscription saved per owner, a tick once a minute that from 20:00 Bucharest time claims a short day and then sends one high-urgency push per device, living until midnight, the message for 1 to 4 bottles left, the Account page's card and its states, the service worker's push and tap handlers, and what was tried on which browser (desktop Chromium with a stand-in push service; the Android phone is the owner's step). Read before changing the reminder, its time or its words.
-updated: 2026-12-16
+updated: 2026-12-20
 ---
 
 # The evening reminder
@@ -57,6 +57,7 @@ can't point the server at a host of the owner's network. Subscriptions live in
   with a 10-second timeout.
 - **A gone device**: a 404 or 410 from the push service deletes that subscription. Any other
   failure is logged and not retried.
+- **The helpers are the vendored `push` 1.0.0 library's** since 2026-12-20 (`server/vendor/push/`, `web/vendor/push/`): the sender, the delivery's outcome and the browser's helpers; `sender.ts`, `service.ts` and `push.ts` keep Orangery's TTL, urgency, log lines, worker URL and `currentRegistration`.
 - Claims older than 30 days are pruned.
 
 ## The message
