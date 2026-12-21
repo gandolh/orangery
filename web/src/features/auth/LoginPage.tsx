@@ -1,5 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useLogin, useSession, useWardSignIn, type AuthError } from "../../../vendor/ward/ward-auth-react.js";
+import { useEffect } from "react";
+import {
+  useLogin,
+  useSession,
+  useSignInForm,
+  useWardSignIn,
+  type AuthError,
+} from "../../../vendor/ward/ward-auth-react.js";
 import { Button } from "../../components/ui/Button";
 import { AlertIcon } from "../../components/ui/icons";
 import { PasswordField } from "../../components/ui/PasswordField";
@@ -20,8 +26,6 @@ export interface LoginViewProps {
   onDismissWard?: () => void;
 }
 
-type Missing = "username" | "password" | null;
-
 export function LoginView({
   wardEnabled,
   reason,
@@ -33,29 +37,11 @@ export function LoginView({
   onWard,
   onDismissWard,
 }: LoginViewProps) {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [missing, setMissing] = useState<Missing>(null);
-  const usernameRef = useRef<HTMLInputElement>(null);
-  const passwordRef = useRef<HTMLInputElement>(null);
+  const { username, setUsername, password, setPassword, missing, usernameRef, passwordRef, submit } = useSignInForm({
+    pending,
+    ...(onLogin ? { login: onLogin } : {}),
+  });
   const notice = sessionReasonMessage(reason);
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (pending) return;
-    const name = username.trim();
-    const empty: Missing = name === "" ? "username" : password === "" ? "password" : null;
-    setMissing(empty);
-    if (empty !== null) {
-      (empty === "username" ? usernameRef : passwordRef).current?.focus();
-      return;
-    }
-    void onLogin?.(name, password).then((signedIn) => {
-      if (signedIn) return;
-      setPassword("");
-      passwordRef.current?.focus();
-    });
-  };
 
   return (
     <main className={GATE_CLASS} aria-busy={pending || wardPending || undefined}>
@@ -87,10 +73,7 @@ export function LoginView({
               enterKeyHint="next"
               value={username}
               error={missing === "username" ? "Enter your username." : undefined}
-              onValueChange={(value) => {
-                setUsername(value);
-                if (missing === "username") setMissing(null);
-              }}
+              onValueChange={setUsername}
             />
             <PasswordField
               ref={passwordRef}
@@ -100,10 +83,7 @@ export function LoginView({
               enterKeyHint="go"
               value={password}
               error={missing === "password" ? "Enter your password." : undefined}
-              onValueChange={(value) => {
-                setPassword(value);
-                if (missing === "password") setMissing(null);
-              }}
+              onValueChange={setPassword}
             />
             {error !== null && (
               <p className={ERROR_NOTE} role="alert">
