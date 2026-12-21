@@ -52,7 +52,7 @@ unit tests; `npm run test:e2e` runs the browser tests against a scratch database
 | `server/`         | The Fastify API, its migrations and the seed command       |
 | `web/`            | The page, its service worker and the browser tests         |
 | `infrastructure/` | The API's Dockerfile and compose file                      |
-| `scripts/`        | The check runner and the contrast check                    |
+| `scripts/`        | The contrast check                                         |
 | `design/art/`     | The drawings' sources and how to redraw them               |
 | `corpus/`         | The wiki and the numbered briefs the work follows          |
 
