@@ -1,6 +1,6 @@
 ---
 summary: Orangery's notes for the ui-sdk trial (0.1.0-beta.25, in place of Base UI, with its agent bridge), the trial the owner asked for on 2026-12-12 in three apps. Begun 2026-12-16 with the shell, sign-in and account page, then the boxes and the week strip, then the seed shop with a purchase that asks the owner, then the evening reminder's switch, then the art and the look (no new part; the palette went through the tokens alone), then the other five plants (no new part or rule). The cost (ui-sdk is the largest chunk, about 80 KB gzipped, and the bridge adds about 21 KB), what house-style's check-base-ui no longer sees, what was easier (a password field the agent can't read, a promise-returning confirm, a policy in one file), what was harder (React installed twice through the peer, an unstyled hosted confirm), the agent policy and the controls built so far. The verdict waits for the owner.
-updated: 2026-12-17
+updated: 2026-12-20
 ---
 
 # The ui-sdk trial
@@ -182,6 +182,9 @@ Controls built so far, and what the policy says:
 | Plants  | Cancel, Not now                               | Allowed |
 | Plants  | Try again (when Plants couldn't load)          | Refused, not listed |
 | All     | The tab bar, the top bar and the coins link (plain links) | Not seen |
+
+Brief 07 (2026-12-20, the push helpers from the vendored `push` library) touched no ui-sdk part:
+the reminder's switch and card are unchanged.
 
 ## Verdict
 
