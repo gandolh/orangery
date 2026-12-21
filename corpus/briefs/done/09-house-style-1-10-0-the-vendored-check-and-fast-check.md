@@ -68,3 +68,7 @@ All settled. None is open.
 ## Owner decisions
 
 - 2026-12-21, owner: write all the briefs. A brief per repo replaces the plan to let the next sweep carry the switch.
+
+## Outcome
+
+Built in 619b3f7 on 2026-12-21. house-style 1.10.0 is synced; `check` calls the vendored `check.mjs` and `check:fast` the vendored `check-fast.mjs`. `scripts/check.mjs` and `scripts/check-fast.mjs` are deleted; knip's `scripts/*.mjs` entry stays because `contrast.mjs` is still there. `npm run check` exits 0, and `check:fast` with one changed file exits 0.

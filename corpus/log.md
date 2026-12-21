@@ -56,3 +56,7 @@ The owner asked to try Vercel's ui-sdk in Lectern, Oriel and Orangery, and to in
 ## [2026-12-21] done | Brief 08: the sign-in words, the sign-in form and the origin check come from Ward 1.3.0
 
 [Brief 08](briefs/done/08-the-sign-in-words-the-sign-in-form-and-the-origin-check-come-from-ward-1-3-0.md) is built in 792136e. ward-auth 1.3.0 is vendored into the server and the page; the words come from `authMessages("Orangery")` (a cancelled sign-in reads "Sign-in cancelled."), `LoginView` runs on `useSignInForm`, and `crossOriginWrite` calls Ward's `sameOrigin`. No test file changed. Left: the deploy with `node cli.ts orangery all`.
+
+## [2026-12-21] done | Brief 09: house-style 1.10.0, the vendored check and fast check
+
+[Brief 09](briefs/done/09-house-style-1-10-0-the-vendored-check-and-fast-check.md) is built in 619b3f7. house-style 1.10.0 is synced, and `npm run check` and `check:fast` call the vendored scripts; the repo's own two copies are gone. Nothing deploys.
