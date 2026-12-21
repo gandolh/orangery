@@ -88,3 +88,7 @@ All settled. None is open.
 
 - 2026-12-21, owner: one set of sign-in words for every app, with the app's name in them; a sign-in cancelled
   at Ward reads "Sign-in cancelled.". The form hook and the origin check are task 15's technical calls.
+
+## Outcome
+
+Built in 792136e on 2026-12-21. ward-auth 1.3.0 is vendored into `server/vendor/ward` and `web/vendor/ward`. `messages.ts` is `authMessages("Orangery")`, `LoginView` takes its form from `useSignInForm`, and `crossOriginWrite` uses Ward's `sameOrigin`. No test file changed: no test or e2e spec asserted a changed sentence. `npm run check` and `npm run build` exit 0. Left: the deploy (`node cli.ts orangery all`); the image build and health check are the controller's.

@@ -52,3 +52,7 @@ The owner asked to try Vercel's ui-sdk in Lectern, Oriel and Orangery, and to in
 ## [2026-12-20] done | Brief 07: the push helpers come from the vendored push library
 
 [Brief 07](briefs/done/07-the-push-helpers-come-from-the-vendored-push-library.md) is built in f7d7d86. `push` 1.0.0 is vendored into the server and the page; `push.ts`, `sender.ts` and `deliver` run on it with Orangery's TTL, urgency, log lines and worker URL. The library gained a `deliverPush` overload for a send that needs its TTL, so `sender.ts` re-exports that type as `SendPush` and every importer keeps its type. 262 tests and the reminder spec pass, with no test file changed. Left: the deploy, with the stack's first one. See [reminder.md](wiki/reminder.md).
+
+## [2026-12-21] done | Brief 08: the sign-in words, the sign-in form and the origin check come from Ward 1.3.0
+
+[Brief 08](briefs/done/08-the-sign-in-words-the-sign-in-form-and-the-origin-check-come-from-ward-1-3-0.md) is built in 792136e. ward-auth 1.3.0 is vendored into the server and the page; the words come from `authMessages("Orangery")` (a cancelled sign-in reads "Sign-in cancelled."), `LoginView` runs on `useSignInForm`, and `crossOriginWrite` calls Ward's `sameOrigin`. No test file changed. Left: the deploy with `node cli.ts orangery all`.
