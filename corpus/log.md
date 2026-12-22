@@ -68,3 +68,13 @@ From 8.3.5. GHSA-p4f5-76q4-ffq7 (critical): a dev server reachable from the netw
 ## [2026-12-22] todo | Task 10 filed: a checked model of the day sync, and charts of the main flows
 
 My-personal-skills read this repo for code whose steps can happen in more than one order. What qualifies: the day sync. The reading left three suspicions, none run yet. The brief also asks for `docs/user-flows.md` and takes house-style 1.11.0. See [the brief](briefs/todo/10-a-checked-model-of-the-day-sync.md).
+
+## [2026-12-22] todo | Tasks 11 to 12 filed: an improvements sweep
+
+Agents read this repo on 2026-12-22 for faults, dead code and structure, and each finding was read again in the code
+before it became a brief. Nothing was built.
+
+- [Task 11](briefs/todo/11-a-bottle-waits-when-the-server-is-restarting.md), A bottle waits when the server is
+  restarting: a 502 during a deploy no longer throws a queued bottle away.
+- [Task 12](briefs/todo/12-push-1-1-0-and-a-sign-out-that-ends-the-reminder.md), push 1.1.0, and a sign-out that ends
+  the reminder: the on/off flow moves to the shared library, and signing out removes the subscription.
