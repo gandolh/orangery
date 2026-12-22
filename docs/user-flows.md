@@ -155,7 +155,8 @@ stateDiagram-v2
 ```
 
 At 20:00 in Bucharest the server sends one push, only for a day short of four bottles, with the number of bottles left.
-The push service holds it for a phone that is off, until midnight.
+The push service holds it for a phone that is off, until midnight. If the push service is busy or out of reach, the server
+tries that device again for a couple of hours at most.
 
 Leaves out: a browser that can't show reminders, an iPhone before Orangery is on its Home Screen, a server without the
 reminder's keys, "Send a test", a second device, and drinking the last bottles after 20:00.

@@ -1,5 +1,5 @@
 ---
-summary: How Orangery's evening reminder works, as built on 2026-12-16. VAPID keys in .env from a key script (all three or none), a device's subscription saved per owner, a tick once a minute that from 20:00 Bucharest time claims a short day and then sends one high-urgency push per device, living until midnight, the message for 1 to 4 bottles left, the Account page's card and its states, what signing out does, the service worker's push and tap handlers, and what was tried on which browser (desktop Chromium with a stand-in push service; the Android phone is the owner's step). Read before changing the reminder, its time or its words.
+summary: How Orangery's evening reminder works, as built on 2026-12-16. VAPID keys in .env from a key script (all three or none), a device's subscription saved per owner, a tick once a minute that from 20:00 Bucharest time claims a short day and then sends one high-urgency push per device, living until midnight, tried again for a while when the push service fails, the message for 1 to 4 bottles left, the Account page's card and its states, what signing out does, the service worker's push and tap handlers, and what was tried on which browser (desktop Chromium with a stand-in push service; the Android phone is the owner's step). Read before changing the reminder, its time or its words.
 updated: 2026-12-22
 ---
 
@@ -49,6 +49,13 @@ can't point the server at a host of the owner's network. Subscriptions live in
   is **claimed first** (`INSERT OR IGNORE` into `reminders_sent`, keyed by owner and day), then
   sent. A day already claimed is skipped, so a restart, a slow tick or a second process never
   sends twice. A crash between the claim and the send loses that evening's reminder instead.
+- **A passing failure is tried again** (no answer, 429, or a status of 500 and up): 1, 5, 15, 30
+  and 60 minutes after the try before it, so a service that stays down gets six tries, the last
+  111 minutes after the first. Only the device that failed is tried, with the number and the
+  lifetime worked out again. A try is dropped when the day is full, when the device is no longer
+  subscribed, or at midnight, so a failure at 23:59 is the last one. The waiting tries are held in
+  memory: a restart loses that evening's reminder for those devices. A push that arrived but whose
+  answer was lost may come twice; the second replaces the first, since the tag is the same.
 - **A server that starts after 20:00** still sends that day's reminder, if it is short, until
   midnight. A day filled before 20:00 gets nothing; a day undone after 20:00 gets one.
 - **The push lives until midnight** (its TTL is the seconds to the next Bucharest midnight, 23
@@ -56,7 +63,7 @@ can't point the server at a host of the owner's network. Subscriptions live in
   day gets nothing stale. It goes at **high urgency**, so a phone saving battery doesn't hold it,
   with a 10-second timeout.
 - **A gone device**: a 404 or 410 from the push service deletes that subscription. Any other
-  failure is logged and not retried.
+  failure that isn't a passing one is logged and not tried again.
 - **The helpers are the vendored `push` library's** (`server/vendor/push/`, `web/vendor/push/`):
   the sender, the delivery's outcome and, in the browser, the flow that reads the state and turns
   push on and off. `sender.ts`, `service.ts` and `push.ts` keep Orangery's TTL, urgency, log lines,

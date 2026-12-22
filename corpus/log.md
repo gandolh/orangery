@@ -98,7 +98,7 @@ brief. Nothing was built.
   an answer ends after 15 seconds and counts as no network.
 - [Task 22](briefs/todo/22-the-worker-keeps-a-whole-page.md), The worker keeps a whole page and opens it when the host
   fails: a cut-off update no longer leaves a blank page, and the kept page opens when the host is down or silent.
-- [Task 23](briefs/todo/23-the-reminder-is-tried-again.md), The reminder is tried again when the push service fails:
+- [Task 23](briefs/done/23-the-reminder-is-tried-again.md), The reminder is tried again when the push service fails:
   one failed push at 20:00 no longer costs the evening's reminder.
 - [Task 24](briefs/todo/24-the-plants-page-under-a-thumb-and-a-keyboard.md), The Plants page under a thumb and a
   keyboard: 44 px buttons on the phone, messages above the tab bar, and a focus that stays where the owner is.
@@ -152,3 +152,8 @@ The day sync model has a sixth rule, `TapCountsForItsDay`; `yesterdays-boxes` ke
 
 The Account page's card reads, turns on and turns off push through the vendored `push` 1.1.0 library. Sign out ends
 this browser's subscription first and waits at most two seconds for it. Logging out itself still has no time limit.
+
+## [2026-12-22] done | Brief 23: the reminder is tried again
+
+A push that fails with no answer, 429 or a 5xx is tried again after 1, 5, 15, 30 and 60 minutes, for that device
+alone, while the day lasts and is short. The waiting tries are in memory only.

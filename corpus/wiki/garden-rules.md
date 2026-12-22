@@ -1,6 +1,6 @@
 ---
 summary: The rules Orangery's code follows, settled 2026-12-12 in the owner's grill and the controller's calls the same night. Bottles and boxes (four a day, undo on the last one, only today changes), the Bucharest day, full days and the streak, coins (day n of a streak pays n, at most 10, taken back on undo, a balance that can dip below zero), growth (the plant on the sill when the fourth bottle lands gets the day; sprout after 3 full days, full after 7 more), the three moods, when the plant cheers, the six plants and their prices, and the evening reminder. Read before touching the tracker, the coins or the plants.
-updated: 2026-12-12
+updated: 2026-12-22
 ---
 
 # Garden rules
@@ -83,4 +83,5 @@ plant in about 45 days.
 ## The evening reminder
 
 One push at 20:00 Bucharest time, only if today has fewer than four bottles, saying how many are
-left. Nothing else is ever sent.
+left. Nothing else is ever sent. A push that didn't get through is tried again that evening; a
+device still gets one reminder.

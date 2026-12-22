@@ -56,3 +56,18 @@ All settled. None is open.
   20:00:30 gets none. Two devices, one failing: only that one gets the second try. A service that is down all evening
   gets six tries.
 - `npm run check` exits 0. Deploy step: the server, the owner's.
+
+## Outcome
+
+Built on 2026-12-22 in the commit ending in "(brief 23)". The service answers which endpoints failed for a passing
+reason (`retry`) and has `sendToDevice`; the waiting tries are in `evening.ts`. The test push's answer is unchanged.
+
+- **The waits are counted from the try before:** with a service that stays down the tries are at 20:00, 20:01, 20:06,
+  20:21, 20:51 and 21:51. They are counted in whole minutes, the tick's step.
+- **At 23:59** a first try still goes out, with 60 seconds to live, as before. If it fails, its next try would fall on
+  the next day and is dropped; the next push is the next evening's own.
+- **A subscription removed between two tries** (turned off, signed out, or called gone) is not found when the try is
+  due: nothing is sent and it isn't asked about again.
+- **A day that is full** when a try is due ends the tries for that device, even if a bottle is taken back later.
+- A failure with no status that isn't the network's, such as keys `web-push` can't encrypt with, counts as no answer,
+  so it gets the same five new tries.
