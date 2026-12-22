@@ -204,6 +204,34 @@ describe("createDaySync", () => {
     expect(server.writes).toEqual([]);
   });
 
+  it("leaves a count refused after the page was left for the next page to send and say", async () => {
+    const server = fakeServer();
+    const store = memoryStore();
+    const said: string[] = [];
+    const events = (page: string) => ({
+      onRefused: () => said.push(`${page} refused`),
+      onWritten: () => said.push(`${page} written`),
+    });
+    let refuse = () => {};
+    server.transport.sendDay = () =>
+      new Promise((_, reject) => {
+        refuse = () => reject(new ApiError(400, "validation", "not that one"));
+      });
+    const left = start(server.transport, store, events("the page that was left"));
+    await vi.waitFor(() => expect(left.state().answer).not.toBeNull());
+    left.set(TODAY, 1);
+    left.stop();
+    refuse();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(store.saved).toEqual({ [TODAY]: { bottles: 1, setAt: expect.any(Number) } });
+    expect(said).toEqual([]);
+
+    start(server.transport, store, events("the next page"));
+    refuse();
+    await vi.waitFor(() => expect(said).toEqual(["the next page refused"]));
+    expect(store.saved).toEqual({});
+  });
+
   it("sets a tap after the counts it knows when this device's clock runs an hour behind", async () => {
     const server = fakeServer();
     server.counts.set(TODAY, atNine(2));

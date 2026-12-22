@@ -10,14 +10,16 @@
     "DaySync.today-one-page.cfg": "holds",
     "DaySync.today.cfg": "holds",
     "DaySync.today-refused.cfg": "holds",
-    "DaySync.today-left.cfg": "StoppedPageIsSilent",
-    "DaySync.today-left-lost.cfg": "NoCountIsLost",
+    "DaySync.today-left.cfg": "holds",
+    "DaySync.today-left-lost.cfg": "holds",
     "DaySync.today-tabs.cfg": "NoCountIsLost",
     "DaySync.today-tabs-order.cfg": "holds",
     "DaySync.today-unsent.cfg": "holds",
     "DaySync.today-old-count.cfg": "holds",
     "DaySync.arrival-order.cfg": "NewestCountStays",
     "DaySync.arrival-tabs.cfg": "NewestCountStays",
+    "DaySync.late-answer.cfg": "StoppedPageIsSilent",
+    "DaySync.late-answer-lost.cfg": "NoCountIsLost",
     "DaySync.no-check.cfg": "NoCountIsLost",
     "DaySync.fix-refused.cfg": "holds",
     "DaySync.fix-left.cfg": "holds",
@@ -37,12 +39,12 @@
   },
   "confirmed": {
     "code": {
-      "web/src/features/today/sync.ts": "346528db07456b2b1884371a7e347fa18436d0a7",
+      "web/src/features/today/sync.ts": "fdc66209323a75d7fb2591c84232de619707360d",
       "web/src/features/today/useToday.ts": "07ed6d082c6ea8cb814d186bdb8bf12e2a17789a",
       "server/src/features/days/routes.ts": "2c4da9e984e12074bec66f2fbb0e50e583314962",
       "server/src/features/days/today.ts": "18b9897f8c32bab4fffad121dcbd55600121a397",
       "server/src/features/days/store.ts": "2494da0ed75e6580dd730d74a154a9e501e39ce1"
     },
-    "model": "2077fe3f129dddf5aad75113bfe1e344226906bd329536ff6228d71ddaaaaf8f"
+    "model": "9a287c365280c1ba428819c632e9b1636297dffdfdbd45d2908558f2ee3d2185"
   }
 }

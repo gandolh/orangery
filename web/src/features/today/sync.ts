@@ -159,10 +159,14 @@ export function createDaySync(
     clearTimeout(retryTimer);
   }
 
-  /** Sends the oldest waiting count; false when the loop should stop. */
+  /**
+   * Sends the oldest waiting count; false when the loop should stop. A page that was left while the count was on its way
+   * does nothing with the answer: the next page has loaded what waits, may have changed it, and sends the count again.
+   */
   async function sendOne(day: string, count: Count): Promise<boolean> {
     try {
       const result = await transport.sendDay(day, count);
+      if (stopped) return false;
       cameOnline();
       const pending = { ...state.pending };
       if (pending[day]?.setAt === count.setAt) delete pending[day];
@@ -171,6 +175,7 @@ export function createDaySync(
       events.onWritten?.(result);
       return true;
     } catch (error) {
+      if (stopped) return false;
       const failure = asApiError(error);
       if (isRetryable(failure)) {
         wentOffline();

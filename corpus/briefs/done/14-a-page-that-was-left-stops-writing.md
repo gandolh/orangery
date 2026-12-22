@@ -57,3 +57,12 @@ All settled. None is open.
 - Both replays pass without `.fails`.
 - `check-models.mjs run` gives the recorded result for every config.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-22 in the commit ending in "(brief 14)", as written. `sendOne` returns when the sync has stopped, on an
+answer and on an error. Both replays pass as plain tests. A new test in `sync.test.ts` covers what they don't: a refusal
+that reaches a page that was left is said by the next page, not lost.
+
+The model keeps the old code as `late-answer`, which breaks `StoppedPageIsSilent`, and `late-answer-lost`, which breaks
+`NoCountIsLost`. The same commit corrects brief 15, whose two paths brief 11 had closed.

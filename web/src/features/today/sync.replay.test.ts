@@ -209,11 +209,11 @@ describe("a page left for Plants while its count is on the way", () => {
     expect(await walk()).toMatchObject({ late: "PUT 1", waited: { [TODAY]: { bottles: 2 } } });
   });
 
-  it.fails("leaves the waiting counts alone", async () => {
+  it("leaves the waiting counts alone", async () => {
     expect((await walk()).waitsAfter).toEqual({ [TODAY]: { bottles: 2, setAt: expect.any(Number) } });
   });
 
-  it.fails("loses no count when the next page closes too", async () => {
+  it("loses no count when the next page closes too", async () => {
     expect((await walk()).atTheEnd).toBe(2);
   });
 });

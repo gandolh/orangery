@@ -24,12 +24,11 @@ One page that stays open keeps all five rules, over three days and with the netw
 going at any moment (`today-one-page`). `no-check` takes out the check that `sendOne` makes before it drops an accepted
 count, and breaks the first rule, so the model can see it.
 
-The code breaks each rule in some order. Each path is a test in `web/src/features/today/sync.replay.test.ts`, marked
-`it.fails` until its brief is built.
+The code broke each rule in some order. Each path is a test in `web/src/features/today/sync.replay.test.ts`, marked
+`it.fails` until its brief is built. One is left:
 
 | Config | What happens | Brief |
 |---|---|---|
-| `today-left`, `today-left-lost` | The owner opens Plants while 1 is on its way, comes back and sets 2. The answer for 1 reaches the page they left, which writes its own empty map over the waiting 2 | [14](../../../corpus/briefs/todo/14-a-page-that-was-left-stops-writing.md) |
 | `today-tabs` | Each tab writes back the whole map it has in memory, so one tab wipes the count another has set | [17](../../../corpus/briefs/todo/17-two-tabs-share-what-waits.md) |
 
 ### Fixed
@@ -58,6 +57,15 @@ A count carries when it was set, and the server refuses one that is older than w
 |---|---|
 | `arrival-order` | The phone set 1 without a network. The laptop set 2. The phone came back and sent its 1, and the server had 1 |
 | `arrival-tabs` | A tab that was asleep sent a count again that another tab had replaced long ago |
+
+A page that was left does nothing with the answer it was waiting for
+(`StopIsFinal`, [brief 14](../../../corpus/briefs/done/14-a-page-that-was-left-stops-writing.md)). `today-left` and
+`today-left-lost` hold. The old code stays as two configs:
+
+| Config | What happened |
+|---|---|
+| `late-answer` | The owner opened Plants while 1 was on its way, came back and set 2. The answer for 1 reached the page they left, which wrote its own empty map over the waiting 2 (`StoppedPageIsSilent`) |
+| `late-answer-lost` | The next page was closed too before it had sent the 2, which was then gone (`NoCountIsLost`) |
 
 What the runs of the fixes said:
 

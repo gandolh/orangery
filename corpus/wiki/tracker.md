@@ -87,6 +87,9 @@ never overwrites a newer one:
 4. A refused write (a count queued two days ago, now `day_closed`, or one another device has
    replaced, `older_count`) leaves the map, a toast says so, and the loop asks for Today again, which puts the boxes back. If a newer tap changed
    the day's count meanwhile, nothing leaves and nothing is said; that count goes next.
+5. Opening Plants or Account stops the loop but not the request on its way. The stopped page does
+   nothing with the answer: what waits stays stored, and the next Today page sends it again and says
+   what became of it.
 
 The page shows the server's answer with the pending counts laid over it (`withPending`).
 
@@ -94,11 +97,9 @@ The page shows the server's answer with the pending counts laid over it (`withPe
 
 The skill `.claude/skills/verify-day-sync/` holds a model of the sync that TLC runs in every order (2026-12-22), and
 `npm run check` fails when the code changes under it. One page that stays open keeps every
-rule: no count is lost, no older count wins, and the page ends on the server's count. These orders break one, each
-replayed in `sync.replay.test.ts`:
+rule: no count is lost, no older count wins, and the page ends on the server's count. These are left. The two
+tabs are replayed in `sync.replay.test.ts`:
 
-- A page left for Plants writes over the next page's waiting counts when its answer comes
-  ([brief 14](../briefs/todo/14-a-page-that-was-left-stops-writing.md)).
 - A refused `GET` ends the loop with nothing to start it again
   ([brief 15](../briefs/todo/15-a-page-that-could-not-read-today-asks-again.md)).
 - Two tabs overwrite each other's waiting counts

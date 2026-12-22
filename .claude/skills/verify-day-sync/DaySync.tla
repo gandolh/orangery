@@ -18,8 +18,7 @@ CONSTANTS
   BadAnswers,    \* TRUE: an answer can be one the page can't use: cut off on its way, or a 5xx
   Stragglers,    \* TRUE: a request its page gave up on can still reach the server later
 
-  \* The code today has AcceptKeepsNewer, RefusalKeepsNewer, KeepsUnread and SetTimes TRUE
-  \* and the rest FALSE. Each of the rest is a fix.
+  \* The code today has ReadsStoreFirst and AsksAgain FALSE and the other fixes TRUE.
   AcceptKeepsNewer,   \* an accepted count leaves the map only if no newer tap replaced it
   RefusalKeepsNewer,  \* the same for a refused count
   SetTimes,           \* a count carries when it was set, and the server refuses an older one

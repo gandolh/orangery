@@ -1,29 +1,29 @@
 # Task 15: A page that could not read Today asks again
 
-**Depends on:** task 11 (it changes the same lines of `fetchOne`).
+**Depends on:** nothing. Task 11 is built.
 
-**Builder:** Sonnet: one condition, its tests and the model's constants.
+**Builder:** Sonnet: one condition, a test, and one new step in the model.
 
 **Before you start:** run `brief-board guide`.
 
-Filed 2026-12-22 by task 10. TLC found both paths and tests replay them on the real code.
+Filed 2026-12-22 by task 10. Corrected the same day, with task 14: task 11 closed both paths this brief was filed for.
 
 ## Context
 
-`fetchOne` in `web/src/features/today/sync.ts` sets the 30-second timer only when there was no network. After any
-other failure the loop ends, and only a tap, the `online` event, midnight or showing the page again starts it. Task 11
-adds the answers with status 500 and up. An answer that is cut off on its way (status 200, code `bad_response`) stays
-as it is.
+`fetchOne` in `web/src/features/today/sync.ts` sets the 30-second timer only when `isRetryable` says so: no network, a
+status of 500 and up, a 429, or a 2xx answer that can't be read. After any other failure the loop ends, and only a tap,
+the `online` event, midnight or showing the page again starts it.
 
-**The paths:**
+**Already done by task 11:** an answer to `GET /api/today` that can't be read is tried again. The two replays this brief
+named, "sends that count without another tap" and "shows the server's count in the end", pass as plain tests, and
+`DaySync.today-unsent.cfg` and `DaySync.today-old-count.cfg` hold.
 
-- `DaySync.today-unsent.cfg`: the page asks for Today, and a tap sets 1 meanwhile. The answer can't be read. The 1 waits
-  in `localStorage`, the page doesn't say so, and nothing sends it.
-- `DaySync.today-old-count.cfg`: the server takes a 1, but its answer is cut off, so the page says "A bottle wasn't
-  saved" and asks for Today. That answer is cut off too. The page keeps showing 0, and the server has 1.
+**What is left:** a `GET` that is refused with a 4xx other than 429, and that isn't `signed_out` (401): a 403 or a 404 in
+front of the server, say. If a tap sets a count while that `GET` is on its way, the count waits in `localStorage`, the
+page doesn't say so, and nothing sends it before the next tap or wake. No model run and no test shows this yet.
 
-**What it costs:** no bottle is lost for good. The count goes up late, so the laptop and the 20:00 reminder may miss it,
-or the boxes are wrong until the page is shown again.
+**What it costs:** no bottle is lost for good. The count goes up late, so the laptop and the 20:00 reminder may miss it.
+The server's own code answers this `GET` with no such status today, so it takes something in front of it.
 
 ## Decisions
 
@@ -31,31 +31,32 @@ All settled. None is open.
 
 - **Every failed `GET` is tried again after 30 seconds,** as one without a network is, except `signed_out`. The page
   then also says "Saved on this device, waiting to sync." when a count waits.
+- **A refused write stays as it is:** `isRetryable` still decides that, so the change is in `fetchOne` alone.
 - **`loadError` stays:** a first load that fails still shows its message and "Try again".
 
 ## Files you OWN
 
 - `web/src/features/today/sync.ts`, `web/src/features/today/sync.test.ts`
-- `web/src/features/today/sync.replay.test.ts`: the `.fails` of "sends that count without another tap" and "shows the
-  server's count in the end"
-- `.claude/skills/verify-day-sync/`
+- `.claude/skills/verify-day-sync/`, `corpus/wiki/tracker.md`
 
 ## Files you must NOT touch
 
-- `web/src/lib/api.ts`, the server
+- `web/src/lib/api.ts`, the server, `web/src/features/today/sync.replay.test.ts` (its `.fails` belongs to task 17)
 
 ## What to do
 
-1. Make the change in the code.
-2. In `web/src/features/today/sync.replay.test.ts`, take the `.fails` off the tests named below. Change nothing else
-   there unless a step here says so.
-3. In every `today` config of `.claude/skills/verify-day-sync/`, set `AsksAgain` to `TRUE`, and follow that skill's
-   "When you change the code": `DaySync.today-unsent.cfg` and `DaySync.today-old-count.cfg` now hold. Keep the old
-   code as a config that breaks `WhatWaitsIsSent`.
-4. `node vendor/house-style/bin/check-models.mjs run verify-day-sync`, then `sync`.
+1. Write the test first, in `sync.test.ts`: a tap made while a `GET` is on its way, which is then refused with a 403.
+   The count is sent without another tap. See it fail.
+2. Make the change in `fetchOne`.
+3. The model has no refused `GET`. With `KeepsUnread`, `AnswerGoesBad` never happens, so nothing reaches `FetchFailed`,
+   and `AsksAgain` changes nothing in the `today` configs. Add the server's refusal of a `GET` to `DaySync.tla`, apart
+   from `AnswerGoesBad`, and see `WhatWaitsIsSent` break with `AsksAgain` at `FALSE`. Keep that as a config without
+   `today` in its name.
+4. Set `AsksAgain` to `TRUE` in every `today` config, and follow the skill's "When you change the code".
+5. `node vendor/house-style/bin/check-models.mjs run verify-day-sync`, then `sync`.
 
 ## Acceptance
 
-- Both replays pass without `.fails`. A `signed_out` answer still sets no timer.
+- The new test passes. A `signed_out` answer still sets no timer.
 - `check-models.mjs run` gives the recorded result for every config.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
