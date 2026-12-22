@@ -127,3 +127,27 @@ leaves out, and the commit it was read from.
 - Before: merge my-personal-skills' branch, push the tag `house-style-v1.11.0`, update the plugin to 0.98.0.
 - Before: Java 11 or later on the machine that builds this (`java -version`). TLC downloads itself.
 - After: read what broke, if anything did, and say which fix goes first.
+
+## Outcome
+
+Built on 2026-12-22 in d8714be (house-style 1.11.0, no new finding) and the commit ending in "(brief 10)". No product
+code changed. `verify-day-sync` has one model, `DaySync.tla`, with 22 configs. `npm run check` exits 0 with 269 tests
+passing and 8 expected to fail (262 before).
+
+**The suspicions.** All three happen, and the model found one more fault:
+
+| Suspicion | Answer | Brief |
+|---|---|---|
+| 1. An offline count replaces another device's newer one | Yes, replayed | [16](../todo/16-an-older-count-never-replaces-a-newer-one.md) |
+| 2. A refusal also removes a newer count | Yes, replayed. A closed day is harmless, because the newer count would be refused too. An unreadable answer is not | [13](../todo/13-a-refused-count-leaves-a-newer-one-waiting.md) |
+| 3. A stopped sync, or a second tab, brings an old count back or removes a new one | Yes, both replayed | [14](../todo/14-a-page-that-was-left-stops-writing.md), [17](../todo/17-two-tabs-share-what-waits.md) |
+| Not suspected: a `GET` with an unreadable answer ends the loop, and a count waits unsent or an old one stays on the page | Replayed | [15](../todo/15-a-page-that-could-not-read-today-asks-again.md) |
+
+One page that stays open and gets readable answers keeps every rule, midnight included.
+
+**The fixes.** Those of 13, 14 and 15 hold alone in the model, and a scratch edit of the real code turned their five
+replays green. 16 loses counts without 13, and 17 needs 14 and 16. The fixes of 16 and 17 were only run in the model.
+
+**Deviations.** `model.json` also covers `useToday.ts` and `today.ts`, where `writeDay` is. Task 11 was to be built
+first and isn't; its brief now says what to do with the model. The charts were rendered with Mermaid 11.17.2 and 13.0.0,
+not on GitHub, because the commit isn't pushed.

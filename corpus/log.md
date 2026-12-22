@@ -67,7 +67,7 @@ From 8.3.5. GHSA-p4f5-76q4-ffq7 (critical): a dev server reachable from the netw
 
 ## [2026-12-22] todo | Task 10 filed: a checked model of the day sync, and charts of the main flows
 
-My-personal-skills read this repo for code whose steps can happen in more than one order. What qualifies: the day sync. The reading left three suspicions, none run yet. The brief also asks for `docs/user-flows.md` and takes house-style 1.11.0. See [the brief](briefs/todo/10-a-checked-model-of-the-day-sync.md).
+My-personal-skills read this repo for code whose steps can happen in more than one order. What qualifies: the day sync. The reading left three suspicions, none run yet. The brief also asks for `docs/user-flows.md` and takes house-style 1.11.0. See [the brief](briefs/done/10-a-checked-model-of-the-day-sync.md).
 
 ## [2026-12-22] todo | Tasks 11 to 12 filed: an improvements sweep
 
@@ -78,3 +78,7 @@ before it became a brief. Nothing was built.
   restarting: a 502 during a deploy no longer throws a queued bottle away.
 - [Task 12](briefs/todo/12-push-1-1-0-and-a-sign-out-that-ends-the-reminder.md), push 1.1.0, and a sign-out that ends
   the reminder: the on/off flow moves to the shared library, and signing out removes the subscription.
+
+## [2026-12-22] done | Brief 10: a checked model of the day sync, and charts of the main flows
+
+[Brief 10](briefs/done/10-a-checked-model-of-the-day-sync.md) is built in the commit ending in "(brief 10)", after d8714be for house-style 1.11.0. The skill `verify-day-sync` runs the day sync in every order and found five faults: the three suspicions, the third as two faults, and a page that stops asking after an unreadable answer. Each has a replay in `sync.replay.test.ts` and a brief: [13](briefs/todo/13-a-refused-count-leaves-a-newer-one-waiting.md), [14](briefs/todo/14-a-page-that-was-left-stops-writing.md), [15](briefs/todo/15-a-page-that-could-not-read-today-asks-again.md), [16](briefs/todo/16-an-older-count-never-replaces-a-newer-one.md) and [17](briefs/todo/17-two-tabs-share-what-waits.md). The one to fix first is 16, with 13 before it. `docs/user-flows.md` has the four main flows. No product code changed. See [tracker.md](wiki/tracker.md).

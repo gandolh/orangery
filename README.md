@@ -59,6 +59,7 @@ unit tests; `npm run test:e2e` runs the browser tests against a scratch database
 ## Docs
 
 - [corpus/](corpus/index.md): what was decided and why, where the work stands, and the briefs.
+- [docs/user-flows.md](docs/user-flows.md): the four main flows as charts.
 - [DESIGN.md](DESIGN.md): the look, its tokens and its rules; [design/art/](design/art/README.md): the drawings.
 
 ## License

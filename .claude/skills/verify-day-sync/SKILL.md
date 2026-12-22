@@ -1,0 +1,80 @@
+---
+name: verify-day-sync
+description: Model-checks the day sync, which carries a bottle count from a tap to the server without losing it or putting an older one in its place. Use before and after a change to web/src/features/today/sync.ts, useToday.ts or server/src/features/days/, and when check-models.mjs says verify-day-sync failed.
+---
+
+# Verify the day sync
+
+A tap sets the day's count on the page. The count waits in `localStorage`, one loop per page sends it, and the server
+keeps the last count it gets for a day. `DaySync.tla` describes those steps, and TLC tries them in every order: two
+tabs, two devices, a page that is left or closed, a lost network, an answer the page can't read, midnight.
+
+| Rule | In words | The harm when it breaks |
+|---|---|---|
+| `NoCountIsLost` | A count set on a device reaches the server, or the page says it was not saved | A bottle is gone |
+| `WhatWaitsIsSent` | While a page is open, it sends what waits or will try again by itself | A bottle sits on the phone unseen, and the 20:00 reminder counts it as not drunk |
+| `NewestCountStays` | An older count never replaces a newer one for the same day | A full day becomes a short one, and its coins and the streak go with it |
+| `PageShowsTheServersCount` | Once nothing waits, the page shows what the server has | The boxes are wrong until the page is shown again |
+| `StoppedPageIsSilent` | A page that was closed or replaced never writes to the waiting counts again | A newer count is wiped from the device |
+
+## What it found
+
+One page that stays open and always gets readable answers keeps all five rules, over three days and with the network
+going at any moment (`today-one-page`). `no-check` takes out the check that `sendOne` makes before it drops an accepted
+count, and breaks the first rule, so the model can see it.
+
+The code breaks each rule in some order. Each path is a test in `web/src/features/today/sync.replay.test.ts`, marked
+`it.fails` until its brief is built.
+
+| Config | What happens | Brief |
+|---|---|---|
+| `today` | The phone sets 1 without a network. The laptop sets 2. The phone comes back and sends its 1, and the server has 1 | [16](../../../corpus/briefs/todo/16-an-older-count-never-replaces-a-newer-one.md) |
+| `today-refused` | A tap sets 2 while 1 is on its way. The answer for 1 can't be read, so the page drops what waits for that day, which is the 2 | [13](../../../corpus/briefs/todo/13-a-refused-count-leaves-a-newer-one-waiting.md) |
+| `today-left`, `today-left-lost` | The owner opens Plants while 1 is on its way, comes back and sets 2. The answer for 1 reaches the page they left, which writes its own empty map over the waiting 2 | [14](../../../corpus/briefs/todo/14-a-page-that-was-left-stops-writing.md) |
+| `today-unsent`, `today-old-count` | A `GET` answer can't be read. The loop ends and nothing starts it again, with a new tap still waiting, or with an old count on the page | [15](../../../corpus/briefs/todo/15-a-page-that-could-not-read-today-asks-again.md) |
+| `today-tabs`, `today-tabs-order` | Each tab writes back the whole map it has in memory: one tab wipes the count another has set, or sends one that was replaced long ago | [17](../../../corpus/briefs/todo/17-two-tabs-share-what-waits.md) |
+
+What the runs of the fixes said:
+
+- Fixes 13, 14 and 15 each hold alone (`fix-refused`, `fix-left`, `fix-asks`).
+- Fix 16 needs 13 first. The server then refuses older counts, and a refusal today also drops a newer one
+  (`half-devices`). Together they hold (`fix-devices`).
+- Fix 17 needs 14 and 16. Without reading `localStorage` first, a tab still wipes a count (`half-tabs`). With that and
+  without the time a count was set, an old request still wins on the server (`half-tabs-order`).
+- All five together hold in the four `fixed` layouts. One case is left (`left-over`): two tabs send the same count, one
+  can't read its answer and gives up, the other gets through. The first tab shows the old number until it is shown
+  again. Nothing is lost, so no brief covers it.
+
+## Run it
+
+```sh
+node vendor/house-style/bin/check-models.mjs run verify-day-sync
+npx vitest run web/src/features/today/sync.replay.test.ts
+```
+
+The first needs Java 11 or later and takes one to three minutes. It downloads TLC once. The second needs nothing.
+
+## When you change the code
+
+1. Change `DaySync.tla` the same way. Each action's comment names its function. One action is what runs between two
+   `await`s on the page, or one transaction on the server.
+2. Run both commands. Read a broken rule's path with `/statechart`, then find each of its steps in the code. If a step
+   can't happen there, the model is wrong. If every step can, it is a bug: add its replay.
+3. When one of the briefs is built, its constant (`RefusalKeepsNewer`, `StopIsFinal`, `AsksAgain`, `SetTimes`,
+   `ReadsStoreFirst`) becomes `TRUE` in every `today` config. A finding that is gone now `holds` in `model.json`. Keep one
+   config of the old code that still breaks the rule, under a name without `today`, and take the `.fails` off its replay.
+   Move the finding in this file to what was fixed, and point its link at `done/`.
+4. `node vendor/house-style/bin/check-models.mjs sync verify-day-sync` records the files' contents, once every run gives
+   its recorded result. Run it only after steps 1 and 2.
+
+## What it covers, and what it doesn't
+
+- One page, two tabs of one browser, or two devices; not two tabs and a second device at once. Three taps in all, two in
+  `fixed-devices`. Days have one or two boxes instead of four, and there is one day or three.
+- The set time in fixes 16 and 17 is the true order of the taps: every device's clock is right.
+- A page reads and writes `localStorage` in one step. Browsers don't promise that between two tabs, but one person would
+  have to tap in both within the same millisecond.
+- "Until another device changes it": a page that stays open doesn't hear of a tap made elsewhere before it asks again,
+  so a tap on it counts from an old number. No rule here speaks of that.
+- Left out: a session that ends (the count stays, and the next page sends it), a full or blocked `localStorage`, two
+  accounts in one browser, a day before the first day, and what the server works out from the counts.

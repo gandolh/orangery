@@ -1,6 +1,8 @@
 # Task 11: A bottle waits when the server is restarting
 
-**Depends on:** none. Build it before task 10, which models the same file.
+**Depends on:** none. Task 10 has modelled this file since: after the change follow
+`.claude/skills/verify-day-sync/SKILL.md`, or `npm run check` fails. `AnswerGoesBad` in the model then stands only for
+an answer cut off on its way.
 
 **Builder:** Sonnet: one condition and its tests.
 

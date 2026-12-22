@@ -1,6 +1,6 @@
 ---
-summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only and refuses other days with day_closed; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move. The Today answer also carries the garden (plants.md). Read before touching the boxes, the week strip, the streak or the sync.
-updated: 2026-12-16
+summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only and refuses other days with day_closed; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move; and what the checked model of the sync found (five orders of steps that lose or replace a count, a brief each). The Today answer also carries the garden (plants.md). Read before touching the boxes, the week strip, the streak or the sync.
+updated: 2026-12-22
 ---
 
 # The tracker
@@ -76,6 +76,24 @@ never overwrites a newer one:
    says so, and the loop asks for Today again, which puts the boxes back.
 
 The page shows the server's answer with the pending counts laid over it (`withPending`).
+
+## What the model says about the sync
+
+The skill `.claude/skills/verify-day-sync/` holds a model of the sync that TLC runs in every order (2026-12-22), and
+`npm run check` fails when the code changes under it. One page that stays open and gets readable answers keeps every
+rule: no count is lost, no older count wins, and the page ends on the server's count. These orders break one, each
+replayed in `sync.replay.test.ts`:
+
+- A count set without a network and sent hours later replaces what another device set in between
+  ([brief 16](../briefs/todo/16-an-older-count-never-replaces-a-newer-one.md)). This one costs the most.
+- A refused or unreadable answer drops a newer tap for the same day
+  ([brief 13](../briefs/todo/13-a-refused-count-leaves-a-newer-one-waiting.md)).
+- A page left for Plants writes over the next page's waiting counts when its answer comes
+  ([brief 14](../briefs/todo/14-a-page-that-was-left-stops-writing.md)).
+- An unreadable `GET` ends the loop with nothing to start it again
+  ([brief 15](../briefs/todo/15-a-page-that-could-not-read-today-asks-again.md)).
+- Two tabs overwrite each other's waiting counts
+  ([brief 17](../briefs/todo/17-two-tabs-share-what-waits.md)).
 
 ## The midnight move
 

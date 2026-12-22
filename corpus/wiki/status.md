@@ -1,6 +1,6 @@
 ---
-summary: Where Orangery stands, as of 2026-12-20. Briefs 01, 02, 03, 06, 04, 05 and 07 are built - three workspaces on Node 26.15.0, the API with ward-auth sign-in, the page on ui-sdk with its agent bridge, installable and opening offline; then the four boxes on the Bucharest day, an offline queue, the midnight move, the week strip and the streak; then coins, the seed shop and plants that grow, with a tab bar; then the 20:00 evening reminder by web push; then the mint in pixel art on a windowsill, the icon and a palette taken from the drawing, approved by the owner on 2026-12-17; then the other five plants drawn the same way, the placeholder gone and the shop showing seeds; then the push helpers from the vendored push library - with Ward's seed entry, the image build and a first real push on the Android phone left for the owner. No brief is left in todo; vps-deploy holds the stack brief. The order to build them in. The web is a ui-sdk trial the owner asked for in three apps.
-updated: 2026-12-20
+summary: Where Orangery stands, as of 2026-12-22. Briefs 01 to 10 are built - three workspaces on Node 26.15.0, the API with ward-auth sign-in, the page on ui-sdk with its agent bridge, installable and opening offline; then the four boxes on the Bucharest day, an offline queue, the midnight move, the week strip and the streak; then coins, the seed shop and plants that grow, with a tab bar; then the 20:00 evening reminder by web push; then the mint in pixel art on a windowsill, the icon and a palette taken from the drawing, approved by the owner on 2026-12-17; then the other five plants drawn the same way, the placeholder gone and the shop showing seeds; then the push helpers from the vendored push library - with Ward's seed entry, the image build and a first real push on the Android phone left for the owner. A checked model of the day sync found five faults on 2026-12-22, briefs 13 to 17; 11 and 12 are open too. vps-deploy holds the stack brief. The order to build them in. The web is a ui-sdk trial the owner asked for in three apps.
+updated: 2026-12-22
 ---
 
 # Status
@@ -66,6 +66,13 @@ The push helpers come from the vendored `push` 1.0.0 library, in the server and 
 change anyone sees: the same reminder at the same time, in the same words. How:
 [reminder.md](reminder.md). Left for the owner: the deploy, with the stack's first one.
 
+## 2026-12-22: brief 10 built
+
+A TLA+ model runs the day sync in every order, and `npm run check` fails when that code changes under it. It found five
+faults, each with a test that replays it and a brief: 13 to 17. The one that costs the most is 16, where an old count
+from one device replaces a newer one from another; it needs 13 first. No product code changed. The four main flows are
+charts in `docs/user-flows.md`. How: [tracker.md](tracker.md).
+
 ## Roadmap
 
 Build in this order; each brief names what it depends on.
@@ -79,6 +86,12 @@ Build in this order; each brief names what it depends on.
 | 04 | the mint drawn in pixel art (anidoodle), the look, a stop for the owner | done 2026-12-17 |
 | 05 | the other five plants | done 2026-12-17 |
 | 07 | the push helpers from the vendored push library | done 2026-12-20 |
+| 10 | a checked model of the day sync, and charts of the main flows | done 2026-12-22 |
+| 11 | a bottle waits when the server is restarting | nothing |
+| 13, 14 | a refused count leaves a newer one waiting; a page that was left stops writing | nothing |
+| 15 | a page that could not read Today asks again | 11 |
+| 16 | an older count never replaces a newer one | 13 |
+| 17 | two tabs share what waits | 14, 16 |
 
 The web is built on ui-sdk rather than Base UI, a trial the owner started on 2026-12-12 in Orangery, Lectern and
 Oriel ([decisions.md](decisions.md)); every brief that touches the web adds to the trial page brief 01 writes.
