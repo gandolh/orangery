@@ -30,6 +30,9 @@ All settled. None is open.
 - **`setAt` is optional.** A page from before this change doesn't send it, and its count then counts as set on arrival.
 - **`days.changed_at` holds the set time, and there is no migration.** Nothing reads that column today. The server caps
   `setAt` at its own clock, so a phone that runs ahead can't lock a day.
+- **A device whose clock runs behind isn't refused for that.** Today and the write's answer carry the stored `setAt` of
+  the two open days. A tap takes the later of the device's clock and that time plus one millisecond. A count set without
+  a network keeps the time it got then, so it is still the older one.
 - **The server refuses a count set before the stored one,** with 409 and the new code `older_count`. The same time is
   taken: it is the same count sent again.
 - **The page says it.** `sayRefused` in `useToday.ts` gets a line for `older_count`: "Another device has a newer count
@@ -65,6 +68,7 @@ All settled. None is open.
 
 - Server tests: an older `setAt` is refused and changes nothing, the coins included; the same `setAt` again is taken;
   one from the future is stored as now; a body without `setAt` is taken.
+- With the device's clock an hour behind, a tap after a count from another device is taken.
 - Page tests: a stored plain number is read and sent; `older_count` drops the count, says so and asks for Today.
 - `check-models.mjs run` gives the recorded result for every config.
 - `npm run check` exits 0. Deploy step: server and web, the owner's.
