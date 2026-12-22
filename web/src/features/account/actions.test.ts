@@ -6,6 +6,7 @@ import { signOut } from "./actions";
 const ENDPOINT = "https://push.example/this-phone";
 
 afterEach(() => {
+  localStorage.clear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(navigator, "serviceWorker");
@@ -41,6 +42,15 @@ const never = () => new Promise<Response>(() => undefined);
 
 const FORGET = "DELETE /orangery-api/api/push/subscriptions";
 const LOGOUT = "POST /orangery-api/auth/logout";
+
+/** The two entries a page needs to open without the server, and a count that waits. */
+function remembered(): void {
+  localStorage.setItem("orangery.owner", '"ana"');
+  localStorage.setItem("orangery.today", "{}");
+  localStorage.setItem("orangery.pending.ana", "{}");
+}
+
+const left = () => Object.keys(localStorage);
 
 describe("signing out", () => {
   it("ends this browser's reminder while the session is still there, then leaves", async () => {
@@ -79,5 +89,27 @@ describe("signing out", () => {
     await expect(signOut()).rejects.toThrow();
     expect(calls).toContain("unsubscribe");
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("forgets whose page to open before it asks the server anything, and keeps the counts that wait", async () => {
+    remembered();
+    const during: string[][] = [];
+    browser(true, () => {
+      during.push(left());
+      return ok();
+    });
+    await signOut();
+    expect(during).toEqual([["orangery.pending.ana"], ["orangery.pending.ana"]]);
+    expect(left()).toEqual(["orangery.pending.ana"]);
+  });
+
+  it("forgets what another tab remembered meanwhile, though the server's answer is lost", async () => {
+    remembered();
+    browser(false, async () => {
+      remembered();
+      throw new TypeError("the connection was lost");
+    });
+    await expect(signOut()).rejects.toThrow();
+    expect(left()).toEqual(["orangery.pending.ana"]);
   });
 });

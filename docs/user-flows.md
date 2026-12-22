@@ -18,14 +18,17 @@ stateDiagram-v2
   s5: Sign in, the count stays on the device
   s6: Saved on this device, waiting to sync
   s7: Closed, the count stays on the device
+  s8: The boxes this device showed last
   [*] --> s0
   s0 --> s2: Today arrives
-  s0 --> s3: no network
+  s0 --> s3: no network, and you had signed out here
+  s0 --> s6: no network, with a count that waits
+  s0 --> s8: no network
   s0 --> s1: the server refuses the count
   s1 --> s2: the boxes go back
   s1 --> s4: you tap a box, or take one back
   s2 --> s4: you tap a box, or take one back
-  s3 --> s0: you press Try again
+  s3 --> s0: the network is back, or you press Try again
   s4 --> s1: the server refuses the count
   s4 --> s2: the server takes the count
   s4 --> s5: your session has ended
@@ -34,10 +37,16 @@ stateDiagram-v2
   s6 --> s4: the network is back
   s6 --> s7: you close Orangery
   s7 --> s0: you open it again
+  s8 --> s2: the network is back
+  s8 --> s6: you tap a box, or take one back
 ```
 
 A tap shows at once, and the page sends the count behind it. A count that waits goes up when the network is back, when the
 page is shown again, every 30 seconds, and before anything else when Orangery is opened.
+
+Opened without a network, or while the server is down, Orangery shows the boxes this device showed last, moved to today. It
+sends nothing until the server has said that the same owner is still signed in. If the session has ended, the sign-in page
+opens, and the counts stay on the device.
 
 This is the flow whose code can run in more than one order, so it has a model:
 [verify-day-sync](../.claude/skills/verify-day-sync/SKILL.md). It found orders that lose a count. Each has a brief in

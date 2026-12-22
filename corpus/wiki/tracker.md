@@ -1,5 +1,5 @@
 ---
-summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only, refuses other days with day_closed and refuses a count set before the stored one with older_count; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move, by the server's answer or by the page itself when it wakes or is tapped on a day that is over; and what the checked model of the sync found (five orders of steps that lost or replaced a count or left it unsent, all fixed). The Today answer also carries the garden (plants.md). Read before touching the boxes, the week strip, the streak or the sync.
+summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only, refuses other days with day_closed and refuses a count set before the stored one with older_count; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move, by the server's answer or by the page itself when it wakes or is tapped on a day that is over; the page that opens without a signal on the last answer this browser was given, sends nothing until the session is checked and forgets everything but the waiting counts on a sign-out; and what the checked model of the sync found (five orders of steps that lost or replaced a count or left it unsent, all fixed). The Today answer also carries the garden (plants.md). Read before touching the boxes, the week strip, the streak or the sync.
 updated: 2026-12-22
 ---
 
@@ -98,6 +98,36 @@ never overwrites a newer one:
 
 The page shows the server's answer with the pending counts laid over it (`withPending`).
 
+## Opening without a signal
+
+The service worker opens the page; since 2026-12-22 the page also has something to show. `localStorage` holds two more
+entries, read and written only by `web/src/features/auth/remembered.ts`:
+
+- `orangery.owner`: who was signed in, by the session's last answer.
+- `orangery.today`: the last Today answer, with that owner's name and `askedOn`, the day it was on this device when the
+  page asked. An entry the schema refuses, from an older version say, counts as none.
+
+**When the session can't be checked** (no network, or a status of 500 and up), the sign-in gate gives the pages the
+remembered owner. Today starts from the remembered answer, moved to today by the same rule as at midnight (below), with
+the waiting counts on top. A page whose session is fine but whose first request fails starts from it too. A page that can
+ask waits for the server's answer instead of showing the old one first, so a tap right after opening doesn't count from
+an old number.
+
+**Until the session is checked, Today sends nothing** (`mayAsk` in `sync.ts`). The counts wait, and go up when the check
+says that the same owner is still signed in. If it is someone else, the page becomes that person's, and the first one's
+counts stay under their own name. Plants and Account say that Orangery can't be reached.
+
+**A clear "signed out" wins.** Both entries go on a sign-out (before the first request, and again after the answer,
+whatever it was), on a 401 and on an answer that nobody is signed in. The waiting counts stay. Another tab hears of it at
+once.
+
+**The check comes again by itself**: when the network is back, when the page is shown again, and every 30 seconds while it
+is on the screen. A hidden page has no timer for it.
+
+**The remembered page can show only what this browser showed before.** `rememberOwner` is called in one place, for a
+session answer (`session.ts`). `rememberToday` writes only an answer that a page was given, and only while the owner of
+that page is still the remembered one. `rememberedOwner` opens the page only when both entries name the same person.
+
 ## What the model says about the sync
 
 The skill `.claude/skills/verify-day-sync/` holds a model of the sync that TLC runs in every order (2026-12-22), and
@@ -131,7 +161,8 @@ minute can still count its first tap in the morning for yesterday.
 
 ## The browser tests
 
-`web/e2e/today.spec.ts` walks the boxes, a reload, offline and back, and midnight. The API they run
+`web/e2e/today.spec.ts` walks the boxes, a reload, offline and back, and midnight. `offline.spec.ts` opens the
+built page without a network, taps, and finds the count on the server once the network is back. The API they run
 against is `server/src/testing/browserServer.ts`: the real app on a scratch database with two extra
 routes: `PUT /testing/clock`, which sets the server's clock so it crosses midnight with the page's
 fake clock, and `PUT /testing/history`, which starts the signed-in owner again from a given first

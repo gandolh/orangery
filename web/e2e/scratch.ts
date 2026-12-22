@@ -3,6 +3,9 @@ import { expect, type Page } from "@playwright/test";
 /** The owner the e2e run seeds into its scratch database. */
 export const USERNAME = "gardener";
 
+/** Where `vite preview` serves the built page, beside the dev server the other specs use. */
+export const BUILT_PORT = Number(process.env.E2E_BUILT_PORT ?? 5185);
+
 function setting(name: "E2E_PASSWORD"): string {
   const value = process.env[name];
   if (value === undefined || value === "")

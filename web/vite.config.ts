@@ -47,6 +47,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: { port: 5183, strictPort: true, proxy: devProxy(env) },
-    preview: { port: 4183, strictPort: true, proxy: devProxy(env) },
+    // Without cors: its "Vary: Origin", which the real host doesn't send, hides the scripts the service worker kept.
+    preview: { port: 4183, strictPort: true, cors: false, proxy: devProxy(env) },
   };
 });

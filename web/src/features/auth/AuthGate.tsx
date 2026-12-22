@@ -1,23 +1,74 @@
-import { useEffect, type ReactNode } from "react";
-import { useSession } from "../../../vendor/ward/ward-auth-react.js";
+import { useEffect, useMemo, type ReactNode } from "react";
+import { useSession, type AuthError } from "../../../vendor/ward/ward-auth-react.js";
 import { Button } from "../../components/ui/Button";
 import { navigate, useMatchedRoute } from "../../router";
 import { GATE_CLASS } from "./looks";
 import { LoginPage } from "./LoginPage";
-import { afterSignIn, forgetReturnPath, rememberReturnPath } from "./session";
+import { UNREACHABLE } from "./messages";
+import { OwnerContext } from "./owner";
+import { useRememberedOwner } from "./remembered";
+import { afterSignIn, forgetReturnPath, isSignedOut, rememberReturnPath } from "./session";
 
+const CHECK_AGAIN_MS = 30_000;
+
+/** Whether the server couldn't be asked: no network, no answer, or a server in trouble. */
+function couldNotAsk({ status }: AuthError): boolean {
+  return status === undefined || status >= 500;
+}
+
+/**
+ * Asks who is signed in while nobody knows: when the network is back, when the page is shown again, and every 30 seconds
+ * while it is on the screen. A hidden page has no timer.
+ */
+function useCheckAgain(wanted: boolean, refresh: () => Promise<void>): void {
+  useEffect(() => {
+    if (!wanted) return;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const check = () => void refresh().catch(() => undefined);
+    const keepTime = () => {
+      clearInterval(timer);
+      if (document.visibilityState === "visible") timer = setInterval(check, CHECK_AGAIN_MS);
+    };
+    const shownOrHidden = () => {
+      keepTime();
+      if (document.visibilityState === "visible") check();
+    };
+    keepTime();
+    window.addEventListener("online", check);
+    document.addEventListener("visibilitychange", shownOrHidden);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", check);
+      document.removeEventListener("visibilitychange", shownOrHidden);
+    };
+  }, [wanted, refresh]);
+}
+
+/**
+ * Lets the signed-in owner through. While the server can't be asked who that is, the owner this browser remembers gets
+ * the pages with `checked` false: Today then shows only what this browser was given before, and sends nothing.
+ */
 export function AuthGate({ children }: { children: ReactNode }) {
   const session = useSession();
-  switch (session.status) {
-    case "loading":
-      return <GateScreen state="loading" />;
-    case "error":
-      return <GateScreen state="unreachable" onRetry={() => void session.refresh()} />;
-    case "signed_out":
-      return <SignedOut />;
-    case "signed_in":
-      return <SignedIn>{children}</SignedIn>;
-  }
+  const remembered = useRememberedOwner();
+  const signedOut = isSignedOut(session);
+  const checked = session.status === "signed_in";
+  useCheckAgain(!checked && !signedOut, session.refresh);
+
+  let username: string | null = null;
+  if (session.status === "signed_in") username = session.user.username;
+  else if (session.status === "error" && couldNotAsk(session.error)) username = remembered;
+  const owner = useMemo(() => (username === null ? null : { username, checked }), [username, checked]);
+
+  if (signedOut) return <SignedOut />;
+  if (session.status === "loading") return <GateScreen state="loading" />;
+  if (owner === null) return <GateScreen state="unreachable" onRetry={() => void session.refresh()} />;
+  // The key gives another person pages of their own, when the check finds someone else signed in.
+  return (
+    <OwnerContext key={owner.username} value={owner}>
+      <SignedIn>{children}</SignedIn>
+    </OwnerContext>
+  );
 }
 
 function SignedOut() {
@@ -54,7 +105,7 @@ export function GateScreen({ state, onRetry }: GateScreenProps) {
             <p className="text-meta text-muted motion-safe:animate-gate-wait-in">Loading…</p>
           ) : (
             <p className="text-body leading-tight text-muted" role="alert">
-              Orangery can't be reached. Check your connection and try again.
+              {UNREACHABLE}
             </p>
           )}
         </header>

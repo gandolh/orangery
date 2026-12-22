@@ -3,6 +3,7 @@ import { useSession } from "../../../vendor/ward/ward-auth-react.js";
 import { Button } from "../../components/ui/Button";
 import { PasswordField } from "../../components/ui/PasswordField";
 import { notify } from "../../components/ui/Overlays";
+import { UNREACHABLE } from "../auth";
 import { EveningReminder } from "../reminder";
 import { AccountActionError, linkWard, signOut, useWardNotice } from "./actions";
 
@@ -135,7 +136,14 @@ export function AccountPage() {
     document.title = "Account · Orangery";
   }, []);
 
-  if (session.status !== "signed_in") return null;
+  if (session.status !== "signed_in") {
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <p className="text-body text-ink-2">{UNREACHABLE}</p>
+        <Button onClick={() => void session.refresh()}>Try again</Button>
+      </div>
+    );
+  }
   return (
     <AccountView
       username={session.user.username}

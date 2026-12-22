@@ -3,7 +3,7 @@ import { todayAnswer } from "../../testing/today";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, apiRequest } from "../../lib/api";
 import type { Count, Pending } from "./model";
-import { createDaySync, storedPending, type DaySync, type PendingStore } from "./sync";
+import { createDaySync, storedPending, type AnswerStore, type DaySync, type PendingStore } from "./sync";
 
 const TODAY = "2027-03-10";
 
@@ -550,6 +550,80 @@ describe("a page still open when its day is over", () => {
     server.today = TOMORROW;
     await vi.advanceTimersByTimeAsync(5_000);
     expect(sync.state().answer?.today).toBe(TOMORROW);
+  });
+});
+
+describe("the answer kept for a page that opens without the server", () => {
+  const DAY = 86_400_000;
+
+  /** A server with two bottles for TODAY, and the store that a page kept its answer in by a clock `clockIsOff` from it. */
+  async function visited(clockIsOff = 0) {
+    const server = fakeServer();
+    server.counts.set(TODAY, atNine(2));
+    const answers: AnswerStore & { kept: ReturnType<AnswerStore["load"]> } = {
+      kept: null,
+      load: () => answers.kept,
+      save: (kept) => {
+        answers.kept = kept;
+      },
+    };
+    const clock = { now: NINE + clockIsOff };
+    const open = (pending: Pending = {}) =>
+      start(server.transport, memoryStore(pending), {}, { now: () => clock.now, answers });
+    const first = open();
+    await vi.waitFor(() => expect(first.state().answer?.bottles).toBe(2));
+    first.stop();
+    return { server, answers, clock, open };
+  }
+
+  it("isn't shown while the server is being asked, so no tap counts from an old number", async () => {
+    const { server, open } = await visited();
+    server.counts.set(TODAY, { bottles: 3, setAt: NINE + 1 });
+    const page = open();
+    expect(page.state().answer).toBeNull();
+    await vi.waitFor(() => expect(page.state().answer?.bottles).toBe(3));
+  });
+
+  it("is what the page starts from when the count it sends first finds no network", async () => {
+    const { server, open } = await visited();
+    server.online = false;
+    const page = open({ [TODAY]: { bottles: 3, setAt: NINE + 1 } });
+    await vi.waitFor(() => expect(page.state()).toMatchObject({ waiting: true, answer: { bottles: 2 } }));
+    expect(page.state().loadError).toBeNull();
+
+    server.online = true;
+    page.refresh();
+    await vi.waitFor(() => expect(page.state()).toMatchObject({ waiting: false, answer: { bottles: 3 } }));
+  });
+
+  it("says that the server can't be reached when a count waits and no answer was kept", async () => {
+    const server = fakeServer();
+    server.online = false;
+    const page = start(server.transport, memoryStore({ [TODAY]: atNine(1) }));
+    await vi.waitFor(() => expect(page.state().loadError?.code).toBe("network"));
+  });
+
+  it.each([
+    ["a day ahead", DAY],
+    ["a day behind", -DAY],
+    ["right", 0],
+  ])("moves by the days since it was asked for when the clock is %s", async (_, clockIsOff) => {
+    const { server, clock, open } = await visited(clockIsOff);
+    server.online = false;
+    const sameDay = open();
+    await vi.waitFor(() => expect(sameDay.state().answer).toMatchObject({ today: TODAY, bottles: 2 }));
+    clock.now += 2 * DAY;
+    const later = open();
+    await vi.waitFor(() => expect(later.state().answer).toMatchObject({ today: "2027-03-12", bottles: 0 }));
+    expect(later.state().answer?.week.at(-3)).toMatchObject({ day: TODAY, bottles: 2 });
+  });
+
+  it("isn't replaced by an answer that reaches a page that was left", async () => {
+    const { server, answers, open } = await visited();
+    server.counts.set(TODAY, { bottles: 3, setAt: NINE + 1 });
+    open().stop();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(answers.kept?.answer.bottles).toBe(2);
   });
 });
 

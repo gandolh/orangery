@@ -1,6 +1,6 @@
 ---
 summary: Orangery's notes for the ui-sdk trial (0.1.0-beta.25, in place of Base UI, with its agent bridge), the trial the owner asked for on 2026-12-12 in three apps. Begun 2026-12-16 with the shell, sign-in and account page, then the boxes and the week strip, then the seed shop with a purchase that asks the owner, then the evening reminder's switch, then the art and the look (no new part; the palette went through the tokens alone), then the other five plants (no new part or rule). The cost (ui-sdk is the largest chunk, about 80 KB gzipped, and the bridge adds about 21 KB), what house-style's check-base-ui no longer sees, what was easier (a password field the agent can't read, a promise-returning confirm, a policy in one file), what was harder (React installed twice through the peer, an unstyled hosted confirm), the agent policy and the controls built so far. The verdict waits for the owner.
-updated: 2026-12-20
+updated: 2026-12-22
 ---
 
 # The ui-sdk trial
@@ -174,6 +174,7 @@ Controls built so far, and what the policy says:
 | Account | Link Ward, Current password, Continue to Ward, Sign out | Refused |
 | Account | Cancel (closes the Link Ward form; the shop's Cancel rule covers it) | Allowed |
 | Account | Remind me at 20:00 (a switch), Send a test, Try again | Refused, not listed |
+| Account | Try again (when the session couldn't be checked) | Refused, not listed |
 | Today   | Bottle 1 to 4 of 4 (the next empty box and the last filled one) | Allowed |
 | Today   | Try again (when Today couldn't load)          | Refused, not listed |
 | Plants  | Put the (plant) on the sill, on the shelf and in the offer after a purchase | Allowed |
@@ -195,6 +196,8 @@ Brief 17 (2026-12-22, two tabs share what waits) touched none either.
 Brief 15 (2026-12-22, a page that could not read Today asks again) touched none either.
 Brief 18 (2026-12-22, a tap counts for the day it is made on) touched none either.
 Brief 12 (2026-12-22, signing out ends the reminder) changed what the reminder's card is given, and no ui-sdk part.
+Brief 19 (2026-12-22, Orangery opens without a signal) used the same Try again button once more, on Account, and no new
+part.
 
 ## Verdict
 

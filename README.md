@@ -10,15 +10,17 @@ flowchart LR
   phone -.->|"Sign in with Ward"| ward["Ward<br/>(OpenID Connect)"]
 ```
 
-**Status:** Early build. Sign-in (a local password, or Ward), the installable shell and the agent bridge work; the
-boxes, the plant and the reminder are being built brief by brief ([status](corpus/wiki/status.md)).
+**Status:** Built. Sign-in (a local password, or Ward), the four boxes, the week and the streak, the coins, the seed shop
+with its six drawn plants, the evening reminder and the agent bridge all work. What came when, and what is still open:
+[status](corpus/wiki/status.md).
 
 ## What it does
 
 - Four boxes for today; a tap colours the next one, and a tap on the last coloured box takes it back.
 - The day runs midnight to midnight in Bucharest, and the boxes empty on their own at midnight.
 - Full days in a row make a streak; the streak pays coins, and coins buy other plants.
-- Installs from Chrome on Android and opens without a signal.
+- Installs from Chrome on Android. After a first visit it opens without a signal, on today's boxes: a tap waits on the
+  phone and goes up by itself when the signal is back.
 
 It is built for its owner alone: one account, no sharing, no goals other than four bottles. The plants and drawings
 are its own; Plant Nanny was a reference for the feel only ([decisions](corpus/wiki/decisions.md)).

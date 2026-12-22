@@ -1,5 +1,6 @@
 import { addDays, dayOf, dayStart, dayWriteSchema, isDay, type DayWriteResult, type Today } from "@orangery/shared";
 import { ApiError, isApiError } from "../../lib/api";
+import type { KeptToday } from "../auth";
 import { daysBetween, moveToDay, type Count, type Pending } from "./model";
 
 /**
@@ -45,13 +46,24 @@ export function storedPending(key: string, storage: Storage): PendingStore {
   };
 }
 
+/** Where the last answer is kept for a page that opens without the server. */
+export interface AnswerStore {
+  load(): KeptToday | null;
+  save(kept: KeptToday): void;
+}
+
+const NOTHING_KEPT: AnswerStore = { load: () => null, save: () => undefined };
+
 export interface SyncTransport {
   fetchToday(): Promise<Today>;
   sendDay(day: string, count: Count): Promise<DayWriteResult>;
 }
 
 export interface SyncState {
-  /** The server's last answer, moved to a later day if midnight has passed on this device since it was asked for. */
+  /**
+   * The server's last answer, or the kept one while the server can't be asked, moved to a later day if midnight has
+   * passed on this device since it was asked for.
+   */
   answer: Today | null;
   /** Counts set on this device and not yet confirmed, as this page last read them. */
   pending: Pending;
@@ -73,6 +85,13 @@ export interface SyncOptions {
   now?: () => number;
   /** How long to wait before trying again without a network or a server. */
   retryMs?: number;
+  /** Keeps each answer for the next page. */
+  answers?: AnswerStore;
+  /**
+   * Whether the page knows whose session it has. While it doesn't, it sends and asks nothing and shows the kept answer;
+   * whoever finds out calls `refresh()`.
+   */
+  mayAsk?: () => boolean;
 }
 
 export interface DaySync {
@@ -129,7 +148,7 @@ export function createDaySync(
   transport: SyncTransport,
   store: PendingStore,
   events: SyncEvents = {},
-  { now = () => Date.now(), retryMs = 30_000 }: SyncOptions = {},
+  { now = () => Date.now(), retryMs = 30_000, answers = NOTHING_KEPT, mayAsk = () => true }: SyncOptions = {},
 ): DaySync {
   let state: SyncState = { answer: null, pending: store.load(), waiting: false, loadError: null };
   let offline = false;
@@ -184,21 +203,34 @@ export function createDaySync(
     }
   }
 
-  /** Moves the page by the days that have begun on this device since it asked for the answer on screen. */
-  function moveOn(): void {
-    const { answer } = state;
+  /** Puts an answer on the page, moved by the days that have begun on this device since `asked`, its day when it asked. */
+  function place(answer: Today, asked: string): void {
     const today = dayOf(now());
-    if (answer === null || today <= askedOn) return;
-    const day = addDays(answer.today, daysBetween(askedOn, today));
-    askedOn = today;
-    update({ answer: moveToDay(answer, store.load(), day) });
+    askedOn = today > asked ? today : asked;
+    const day = addDays(answer.today, daysBetween(asked, askedOn));
+    update({ answer: moveToDay(answer, store.load(), day), loadError: null });
   }
 
-  function wentOffline(): void {
+  function moveOn(): void {
+    if (state.answer !== null && dayOf(now()) > askedOn) place(state.answer, askedOn);
+  }
+
+  /**
+   * Goes on without the server. A page that has no answer yet starts from the kept one, and a page that may not ask
+   * reads it again each time, since another tab may have been given a newer one.
+   */
+  function goOnAlone(): void {
     offline = true;
     refreshWanted = true;
-    moveOn();
+    const kept = state.answer === null || !mayAsk() ? answers.load() : null;
+    if (kept === null) moveOn();
+    else place(kept.answer, kept.askedOn);
     update({}); // `waiting` follows `offline`
+  }
+
+  function wentOffline(failure: ApiError): void {
+    goOnAlone();
+    if (state.answer === null) update({ loadError: failure });
     clearTimeout(retryTimer);
     retryTimer = setTimeout(refresh, retryMs);
   }
@@ -213,6 +245,7 @@ export function createDaySync(
     cameOnline();
     askedOn = dayAskedOn(askedAt, answer.today);
     update({ answer, pending, loadError: null });
+    answers.save({ askedOn, answer });
   }
 
   /**
@@ -231,7 +264,7 @@ export function createDaySync(
       if (stopped) return false;
       const failure = asApiError(error);
       if (isRetryable(failure)) {
-        wentOffline();
+        wentOffline(failure);
         return false;
       }
       if (failure.code === "signed_out") return false;
@@ -250,13 +283,14 @@ export function createDaySync(
     const askedAt = now();
     try {
       const answer = await transport.fetchToday();
+      if (stopped) return false;
       show(answer, askedAt, store.load());
       return true;
     } catch (error) {
+      if (stopped) return false;
       const failure = asApiError(error);
       if (failure.code === "signed_out") return false;
-      wentOffline();
-      if (state.answer === null) update({ loadError: failure });
+      wentOffline(failure);
       return false;
     }
   }
@@ -264,6 +298,11 @@ export function createDaySync(
   /** The loop. Whatever starts it, and each step that lets it go on, has just read what waits into `state.pending`. */
   async function run(): Promise<void> {
     if (running || stopped) return;
+    if (!mayAsk()) {
+      goOnAlone();
+      scheduleMidnight();
+      return;
+    }
     running = true;
     try {
       for (;;) {

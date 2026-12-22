@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 function Bottles() {
-  const { today } = useToday("owner");
+  const { today } = useToday({ username: "owner", checked: true });
   return <p>{today === null ? "Loading" : `${today.bottles} bottles`}</p>;
 }
 
@@ -45,7 +45,7 @@ it("sends a waiting count with its set time, and says when another device has a 
 });
 
 function Tab({ name }: { name: string }) {
-  const { today, setBottles } = useToday("owner");
+  const { today, setBottles } = useToday({ username: "owner", checked: true });
   return (
     <section aria-label={name}>
       <button onClick={() => setBottles(TODAY, 1)}>Drink one</button>
@@ -86,4 +86,17 @@ it("asks for Today again when the page is shown again", async () => {
   bottles = 3;
   document.dispatchEvent(new Event("visibilitychange"));
   expect(await screen.findByText("3 bottles")).toBeDefined();
+});
+
+it("doesn't ask again because another tab was given an answer", async () => {
+  let asked = 0;
+  vi.stubGlobal("fetch", async () => {
+    asked += 1;
+    return Response.json(todayAnswer(TODAY, "2027-03-01", () => 0));
+  });
+  render(<Bottles />);
+  await screen.findByText("0 bottles");
+  window.dispatchEvent(new StorageEvent("storage", { key: "orangery.today" }));
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(asked).toBe(1);
 });

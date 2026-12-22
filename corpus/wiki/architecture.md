@@ -1,6 +1,6 @@
 ---
-summary: How Orangery is put together, as built on 2026-12-16. Three npm workspaces (shared, server, web), the server's features (health, days, plants, coins, push, reminder) and the web's pages (Today, Plants, Account) behind a tab bar; the page at /orangery/ and the API at /orangery-api, the prefix stripped by Caddy in production and by the server itself, so one build runs both ways; the API on 8816 and Vite on 5183; one SQLite file in DATA_DIR; a hand-written service worker that keeps the built shell, never touches the API and shows the evening reminder; sign-in through the vendored ward-auth library; the web's parts from ui-sdk behind wrappers, with an agent bridge that refuses whatever its policy leaves out. Read before adding a route, a table, a page or a control.
-updated: 2026-12-16
+summary: How Orangery is put together, as built on 2026-12-16. Three npm workspaces (shared, server, web), the server's features (health, days, plants, coins, push, reminder) and the web's pages (Today, Plants, Account) behind a tab bar; the page at /orangery/ and the API at /orangery-api, the prefix stripped by Caddy in production and by the server itself, so one build runs both ways; the API on 8816 and Vite on 5183; one SQLite file in DATA_DIR; a hand-written service worker that keeps the built shell, never touches the API and shows the evening reminder; sign-in through the vendored ward-auth library, with a gate that opens the remembered owner's page while the server can't be asked; the web's parts from ui-sdk behind wrappers, with an agent bridge that refuses whatever its policy leaves out. Read before adding a route, a table, a page or a control.
+updated: 2026-12-22
 ---
 
 # Architecture
@@ -56,6 +56,10 @@ password, a session cookie (`orangery_session`, path `/orangery-api`), a login l
 them absent the page offers the password alone. The first account comes from
 `npm run seed -w @orangery/server`.
 
+The page's sign-in gate (`web/src/features/auth/AuthGate.tsx`) asks the server who is signed in and hands the pages that
+owner (`useOwner`). When the server can't be asked, it hands them the owner this browser remembers, marked as not checked,
+and asks again by itself. What such a page may show and send: [tracker.md](tracker.md), "Opening without a signal".
+
 ## Where the data lives
 
 One SQLite file, `orangery.db`, in `DATA_DIR` (`./data` by default, `/data` in the container,
@@ -103,10 +107,10 @@ listed.
 | The API                  | 8816 |
 | Vite in development      | 5183 |
 | `vite preview`           | 4183 |
-| e2e: Vite, then the API  | 5184, 8817 |
+| e2e: Vite, the built page, then the API | 5184, 5185, 8817 |
 
-The browser tests (`npm run test:e2e`) start their own Vite and their own API on a scratch
-database with a throwaway password, and run one spec at a time, since the specs share the API's
-clock. Their API is `server/src/testing/browserServer.ts`, the real app with throwaway VAPID keys,
-plus a route that sets its clock, one that lays down a history and one that reads the pushes it
-kept instead of sending; the production entry is `server/src/server.ts`.
+The browser tests (`npm run test:e2e`) start their own Vite, a build of the page behind `vite preview` (only a
+built page has the service worker) and their own API on a scratch database with a throwaway password, and run
+one spec at a time, since the specs share the API's clock. Their API is `server/src/testing/browserServer.ts`,
+the real app with throwaway VAPID keys, plus a route that sets its clock, one that lays down a history and one
+that reads the pushes it kept instead of sending; the production entry is `server/src/server.ts`.

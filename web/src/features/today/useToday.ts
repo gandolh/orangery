@@ -2,8 +2,16 @@ import { dayWriteResultSchema, todaySchema, type Cheer, type Today } from "@oran
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { notify } from "../../components/ui/Overlays";
 import { apiRequest, type ApiError } from "../../lib/api";
+import { rememberedToday, rememberToday, TODAY_KEY, type Owner } from "../auth";
 import { longDay, withPending } from "./model";
-import { createDaySync, storedPending, type DaySync, type SyncState, type SyncTransport } from "./sync";
+import {
+  createDaySync,
+  storedPending,
+  type DaySync,
+  type SyncEvents,
+  type SyncState,
+  type SyncTransport,
+} from "./sync";
 
 const transport: SyncTransport = {
   fetchToday: () => apiRequest("/api/today", { schema: todaySchema }),
@@ -46,32 +54,39 @@ export interface TodayHandle {
 }
 
 /**
- * Today for the signed-in owner, kept in step with the server: counts set offline wait on this device (one per day)
+ * Today for the owner, kept in step with the server: counts set offline wait on this device (one per day)
  * and go up when the page is back online, is shown again or next opens; past midnight the page moves to the new day.
- * Tabs share what waits: a tap in one shows in the others.
+ * Tabs share what waits: a tap in one shows in the others. Until the session is checked nothing is sent, and the boxes
+ * come from the last answer this browser was given.
  */
-export function useToday(username: string): TodayHandle {
+export function useToday({ username, checked }: Owner): TodayHandle {
   const [state, setState] = useState<SyncState>(NOTHING_YET);
   const [cheer, setCheer] = useState<CheerShown | null>(null);
   const sync = useRef<DaySync | null>(null);
+  const mayAsk = useRef(checked);
 
   useEffect(() => {
     const key = `orangery.pending.${username}`;
-    const current = createDaySync(transport, storedPending(key, localStorage), {
+    const events: SyncEvents = {
       onRefused: sayRefused,
       onWritten: (result) => {
         const made = result.cheer;
         if (made !== null) setCheer((last) => ({ cheer: made, id: (last?.id ?? 0) + 1 }));
       },
+    };
+    const current = createDaySync(transport, storedPending(key, localStorage), events, {
+      answers: { load: () => rememberedToday(username), save: (kept) => rememberToday(username, kept) },
+      mayAsk: () => mayAsk.current,
     });
     sync.current = current;
     const unsubscribe = current.subscribe(() => setState(current.state()));
     const wake = () => {
       if (document.visibilityState === "visible") current.refresh();
     };
-    // The browser sends this to every other tab when one changes localStorage.
+    // The browser sends this to every other tab when one changes localStorage. The kept answer is for a page that may
+    // not ask: two that may would make each other ask without end.
     const changedElsewhere = (event: StorageEvent) => {
-      if (event.key === key) current.refresh();
+      if (event.key === key || (event.key === TODAY_KEY && !mayAsk.current)) current.refresh();
     };
     window.addEventListener("online", current.refresh);
     window.addEventListener("storage", changedElsewhere);
@@ -86,6 +101,12 @@ export function useToday(username: string): TodayHandle {
       sync.current = null;
     };
   }, [username]);
+
+  useEffect(() => {
+    if (mayAsk.current === checked) return;
+    mayAsk.current = checked;
+    sync.current?.refresh();
+  }, [checked]);
 
   const setBottles = useCallback((day: string, bottles: number) => sync.current?.set(day, bottles), []);
   const retry = useCallback(() => sync.current?.refresh(), []);

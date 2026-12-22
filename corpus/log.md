@@ -90,7 +90,7 @@ brief. Nothing was built.
 
 - [Task 18](briefs/done/18-a-tap-counts-for-the-day-it-is-made-on.md), A tap counts for the day it is made on: a page
   from last night moves to the new day before it takes a tap, so a morning tap no longer empties yesterday.
-- [Task 19](briefs/todo/19-orangery-opens-without-a-signal.md), Orangery opens without a signal: the installed app
+- [Task 19](briefs/done/19-orangery-opens-without-a-signal.md), Orangery opens without a signal: the installed app
   opens on today's boxes without a network, takes taps, and catches up by itself.
 - [Task 20](briefs/todo/20-a-page-left-open-hears-of-the-other-device.md), A page left open hears of the other
   device's bottles: an open page asks for Today once a minute, so a tap on it no longer counts from an old number.
@@ -157,3 +157,10 @@ this browser's subscription first and waits at most two seconds for it. Logging 
 
 A push that fails with no answer, 429 or a 5xx is tried again after 1, 5, 15, 30 and 60 minutes, for that device
 alone, while the day lasts and is short. The waiting tries are in memory only.
+
+## [2026-12-22] done | Brief 19: Orangery opens without a signal
+
+The browser remembers who was signed in and the last Today answer. While the server can't be asked, Today opens from them,
+moved to today, and sends nothing until the session is checked, which the page does by itself. A sign-out, a 401 and a
+"signed out" delete both entries. The day sync model has a seventh rule, `OpensWithoutASignal`; `no-boxes` keeps the old
+code. `offline.spec.ts` is the first browser test on the built page. The README's Status no longer says "Early build".

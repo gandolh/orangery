@@ -66,3 +66,50 @@ All settled. None is open.
 - A browser test on the built page with the network off: it opens on today's boxes, a tap shows "Saved on this device,
   waiting to sync.", and the count is on the server a moment after the network is back, without a press.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-22 in the commit ending in "(brief 19)". The two entries are `orangery.owner` and `orangery.today`, in
+`web/src/features/auth/remembered.ts`. The browser test is `web/e2e/offline.spec.ts`, on a build of the page that the
+Playwright config now serves.
+
+**Until the session is checked, Today sends nothing.** The brief left this open. The page would otherwise send the counts
+with whatever cookie the browser has, before anyone knows whose it is. The check runs first, and the counts follow at once.
+
+**Why the page can't show more than this browser showed before.** An owner is remembered only for a session answer
+(`web/src/features/auth/session.ts:31`). An answer is kept only when a page was given it, and only while that page's owner
+is the remembered one (`remembered.ts:53`). The page opens only when both entries name the same person
+(`remembered.ts:70`). A sign-out deletes both before its first request and again after the answer, whatever that was
+(`web/src/features/account/actions.ts:23` and `:28`). Two things follow from the decision: the remembered page has no time
+limit, and a session that ended elsewhere is only heard of when the server answers.
+
+What happens in the cases that were thought through:
+
+- **Someone else signs in while the first person's bottles wait.** The bottles stay on the device under the first
+  person's name, aren't sent, and go up when that person signs in again, if their day is still open. A remembered page
+  that is open then becomes the other person's.
+- **The answer is "signed out" just after a tap.** The sign-in page opens, both entries are gone, and the tap waits.
+- **The day changes while the page is offline.** The boxes empty. The count for yesterday still waits and goes up until
+  the second midnight; after that the page says that it wasn't saved.
+- **Two tabs, and only one got its answer.** The other shows the new boxes at once, from what both share, and still sends
+  nothing. Its own check follows within 30 seconds.
+- **A server that answers 502 for an hour and then 401.** The boxes stay and take taps, with a question every 30 seconds
+  while the page is on the screen. Then the sign-in page opens, and the taps wait.
+
+**One step was built differently.** The sync starts from the remembered answer only when the server can't be asked. A page
+that can ask shows "Loading today…" as before. With the old answer on the screen first, a tap in that moment would count
+from an old number and could take back a bottle from another device.
+
+What else changed, or stays as it is:
+
+- "No answer in time" has no limit yet: that is task 21's. When its limit ends a request, the remembered page opens. Until
+  then a server that never answers shows "Loading…".
+- The plant and the windowsill are missing on a page opened offline. The service worker doesn't keep the drawings; task 22
+  has that.
+- A sign-out without a connection says that it couldn't sign out, as before. The browser has then forgotten the
+  owner, so Orangery doesn't open offline until the server has been asked once more.
+- A count that waits, with nothing remembered and no network, showed "Loading today…" until the network was back. It now
+  says that Orangery can't be reached.
+- `vite preview`, which serves the page for the browser test, no longer sends `Vary: Origin`. With that header the service
+  worker doesn't find the scripts it kept: about one offline start in twelve was blank in the test. A host that sends it
+  would have the same fault.

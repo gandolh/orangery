@@ -28,8 +28,10 @@ CONSTANTS
   AsksAgain,          \* a GET that failed is tried again later, whatever was wrong with its answer
   KeepsUnread,        \* a 5xx, a 429 or a 2xx that can't be read is handled as a lost network, on a
                       \* send and on a GET: the count stays and the retry timer starts
-  MovesFirst          \* a page whose day is over goes to the new day before it asks for it, and a tap
+  MovesFirst,         \* a page whose day is over goes to the new day before it asks for it, and a tap
                       \* on the old day's boxes counts nothing
+  Remembers           \* a page that has no answer yet and can't ask starts from the last one a page of
+                      \* this device was given
 
 VARIABLES
   today,    \* the server's Bucharest day
@@ -38,6 +40,7 @@ VARIABLES
   page,     \* [page -> its createDaySync: life, pend, answer, req, wanted, timer, event]
   taps,     \* how many taps so far: tap n is newer than tap n - 1
   adrift,   \* requests that no page waits for any more
+  kept,     \* [device -> answer]  localStorage, "orangery.today": the last answer a page was given
   \* The rest is only there for the rules.
   last,     \* [device -> [day -> [n, b]]]  the last count set there
   newest,   \* [day -> [n, b]]  the newest count the server has taken
@@ -46,7 +49,7 @@ VARIABLES
   lateWrite, \* TRUE once a stopped sync has written to localStorage
   strayTap  \* TRUE once a tap has counted for a day that was over
 
-vars == <<today, server, stored, page, taps, adrift, last, newest, taken, told, lateWrite, strayTap>>
+vars == <<today, server, stored, page, taps, adrift, kept, last, newest, taken, told, lateWrite, strayTap>>
 rules == <<last, newest, taken, told, lateWrite, strayTap>>
 
 Device(p) == IF p = "laptop" THEN "laptop" ELSE "phone"
@@ -85,8 +88,14 @@ Known(p) == IF ReadsStoreFirst THEN stored[Device(p)] ELSE page[p].pend
 (* and the day the page asked on is its answer's.                                                          *)
 MoveOn(pg) == [pg EXCEPT !.answer.day = IF pg.answer.day = 0 THEN 0 ELSE today]
 
-(* wentOffline(): the loop stops, a timer is set, and the page moves to the phone's day. *)
-WentOffline(pg) == MoveOn([pg EXCEPT !.req = NoRequest, !.timer = TRUE, !.wanted = TRUE])
+(* wentOffline(): the loop stops, a timer is set, and the page moves to the phone's day. A page without an *)
+(* answer first takes the kept one, which goes through the same move.                                      *)
+WentOffline(p, pg) ==
+  MoveOn([pg EXCEPT !.req = NoRequest, !.timer = TRUE, !.wanted = TRUE,
+                    !.answer = IF Remembers /\ pg.answer.day = 0 THEN kept[Device(p)] ELSE pg.answer])
+
+(* show(): the answer is on the page, and is kept for the next one. *)
+Keep(p, answer) == kept' = [kept EXCEPT ![Device(p)] = answer]
 
 (* ask(): what waits is read again, and the loop runs up to a new Today. *)
 Ask(p, pg) == Run([pg EXCEPT !.pend = Known(p), !.wanted = TRUE])
@@ -113,6 +122,7 @@ Init ==
   /\ page = [p \in Pages |-> Closed]
   /\ taps = 0
   /\ adrift = {}
+  /\ kept = [v \in Devices |-> NoAnswer]
   /\ last = [v \in Devices |-> NothingWaits]
   /\ newest = [d \in AllDays |-> NoCount]
   /\ taken = {}
@@ -129,7 +139,7 @@ OpenPage(p) ==
   /\ TabsTogether \/ \A q \in Pages : Device(q) = Device(p) => page[q].life # "open"
   /\ page' = [page EXCEPT ![p] =
        Loop([Closed EXCEPT !.life = "open", !.pend = stored[Device(p)], !.wanted = TRUE])]
-  /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
+  /\ UNCHANGED <<today, server, stored, taps, adrift, kept, rules>>
 
 (* set(): Boxes.tsx sets the shown day to one bottle more or one less. With MovesFirst a tap on a day that is *)
 (* over does what refresh() does and nothing else, so that tap is PageWakes.                                  *)
@@ -150,20 +160,20 @@ Tap(p) ==
      /\ told' = told \ {last[Device(p)][d].n}
      /\ taps' = taps + 1
      /\ strayTap' = (strayTap \/ d # today)
-     /\ UNCHANGED <<today, server, adrift, newest, lateWrite>>
+     /\ UNCHANGED <<today, server, adrift, kept, newest, lateWrite>>
 
 (* refresh(): the retry timer. *)
 RetryTimer(p) ==
   /\ page[p].life = "open"
   /\ page[p].timer
   /\ page' = [page EXCEPT ![p] = Refresh(p, [page[p] EXCEPT !.timer = FALSE])]
-  /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
+  /\ UNCHANGED <<today, server, stored, taps, adrift, kept, rules>>
 
 (* refresh(): back online or shown again. *)
 PageWakes(p) ==
   /\ page[p].life = "open"
   /\ page' = [page EXCEPT ![p] = Refresh(p, page[p])]
-  /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
+  /\ UNCHANGED <<today, server, stored, taps, adrift, kept, rules>>
 
 (* The midnight timer asks and doesn't move the page. *)
 MidnightTimer(p) ==
@@ -171,14 +181,14 @@ MidnightTimer(p) ==
   /\ page[p].answer.day # 0
   /\ page[p].answer.day < today
   /\ page' = [page EXCEPT ![p] = Ask(p, page[p])]
-  /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
+  /\ UNCHANGED <<today, server, stored, taps, adrift, kept, rules>>
 
 (* refresh() on a storage event: another tab has changed localStorage. *)
 StorageEvent(p) ==
   /\ page[p].life = "open"
   /\ page[p].event
   /\ page' = [page EXCEPT ![p] = Refresh(p, [page[p] EXCEPT !.event = FALSE])]
-  /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
+  /\ UNCHANGED <<today, server, stored, taps, adrift, kept, rules>>
 
 (* sendOne(), the server took the count. *)
 SendAccepted(p) ==
@@ -192,9 +202,10 @@ SendAccepted(p) ==
   IN /\ r.kind = "send"
      /\ r.reply = "ok"
      /\ IF stopped /\ StopIsFinal
-        THEN page' = [page EXCEPT ![p] = Closed] /\ UNCHANGED <<stored, taken, lateWrite>>
+        THEN page' = [page EXCEPT ![p] = Closed] /\ UNCHANGED <<stored, kept, taken, lateWrite>>
         ELSE /\ Save(p, map, IF stopped THEN Closed
                              ELSE Loop([pg EXCEPT !.pend = map, !.answer = r.answer, !.timer = FALSE]))
+             /\ Keep(p, r.answer)
              \* A newer tap back to the same number of bottles is dropped too: fine while the server has them.
              /\ taken' = IF drops /\ known[r.day].b = r.b /\ server[r.day].b = r.b
                          THEN taken \cup StillLast({known[r.day].n}) ELSE taken
@@ -220,7 +231,7 @@ SendRefused(p) ==
                   (IF drops \/ ~RefusalKeepsNewer THEN {r.n} ELSE {}) \cup
                   (IF drops /\ (r.reply = "closed" \/ known[r.day].b = r.b) THEN {known[r.day].n} ELSE {}))
              /\ lateWrite' = (lateWrite \/ stopped)
-     /\ UNCHANGED <<today, server, taps, adrift, last, newest, taken, strayTap>>
+     /\ UNCHANGED <<today, server, taps, adrift, kept, last, newest, taken, strayTap>>
 
 (* fetchOne(), with Today. *)
 FetchAnswered(p) ==
@@ -230,6 +241,7 @@ FetchAnswered(p) ==
      /\ page' = [page EXCEPT ![p] =
           IF pg.life = "stopped" THEN Closed
           ELSE Loop([pg EXCEPT !.pend = Known(p), !.answer = pg.req.answer, !.timer = FALSE])]
+     /\ IF pg.life = "stopped" THEN UNCHANGED kept ELSE Keep(p, pg.req.answer)
      /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
 
 (* fetchOne(), refused or with an answer the page can't use. Without AsksAgain nothing starts the loop again. *)
@@ -239,9 +251,9 @@ FetchFailed(p) ==
      /\ pg.req.reply = "bad"
      /\ page' = [page EXCEPT ![p] =
           IF pg.life = "stopped" THEN Closed
-          ELSE IF AsksAgain THEN WentOffline(pg)
+          ELSE IF AsksAgain THEN WentOffline(p, pg)
           ELSE [pg EXCEPT !.req = NoRequest]]
-     /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
+     /\ UNCHANGED <<today, server, stored, taps, adrift, kept, rules>>
 
 Leaves(p) ==
   IF Stragglers /\ page[p].req.kind = "send" /\ page[p].req.at = "going"
@@ -252,23 +264,23 @@ Leaves(p) ==
 NetworkFails(p) ==
   LET pg == page[p]
   IN /\ pg.req.kind # "none"
-     /\ page' = [page EXCEPT ![p] = IF pg.life = "stopped" THEN Closed ELSE WentOffline(pg)]
+     /\ page' = [page EXCEPT ![p] = IF pg.life = "stopped" THEN Closed ELSE WentOffline(p, pg)]
      /\ adrift' = Leaves(p)
-     /\ UNCHANGED <<today, server, stored, taps, rules>>
+     /\ UNCHANGED <<today, server, stored, taps, kept, rules>>
 
 (* stop(): the owner opens Plants or Account. The request under way is not aborted. *)
 LeaveToday(p) ==
   /\ LeavesToday
   /\ page[p].life = "open"
   /\ page' = [page EXCEPT ![p] = IF page[p].req.kind = "none" THEN Closed ELSE [@ EXCEPT !.life = "stopped"]]
-  /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
+  /\ UNCHANGED <<today, server, stored, taps, adrift, kept, rules>>
 
 (* The browser closes the tab, or Android ends it. *)
 ClosePage(p) ==
   /\ page[p].life # "closed"
   /\ page' = [page EXCEPT ![p] = Closed]
   /\ adrift' = Leaves(p)
-  /\ UNCHANGED <<today, server, stored, taps, rules>>
+  /\ UNCHANGED <<today, server, stored, taps, kept, rules>>
 
 -----------------------------------------------------------------------------
 (* The server *)
@@ -298,14 +310,14 @@ PutDay(p) ==
         ELSE /\ Takes(Device(p), r)
              /\ page' = [page EXCEPT ![p].req.at = "back", ![p].req.reply = "ok",
                                      ![p].req.answer = Today(server')]
-     /\ UNCHANGED <<today, stored, taps, adrift, last, told, lateWrite, strayTap>>
+     /\ UNCHANGED <<today, stored, taps, adrift, kept, last, told, lateWrite, strayTap>>
 
 (* GET /api/today *)
 GetToday(p) ==
   /\ page[p].req.kind = "fetch"
   /\ page[p].req.at = "going"
   /\ page' = [page EXCEPT ![p].req.at = "back", ![p].req.reply = "ok", ![p].req.answer = Today(server)]
-  /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
+  /\ UNCHANGED <<today, server, stored, taps, adrift, kept, rules>>
 
 (* An answer cut off on its way after the server did the work, or a 502 while the server restarts. *)
 (* With KeepsUnread the page does with it what it does with a lost network: that is NetworkFails.  *)
@@ -315,7 +327,7 @@ AnswerGoesBad(p) ==
   /\ page[p].req.kind # "none"
   /\ page[p].req.reply # "bad"
   /\ page' = [page EXCEPT ![p].req.at = "back", ![p].req.reply = "bad", ![p].req.answer = NoAnswer]
-  /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
+  /\ UNCHANGED <<today, server, stored, taps, adrift, kept, rules>>
 
 (* GET /api/today, refused before it reaches the server: a 403 or a 404 from something in front of it. *)
 (* KeepsUnread speaks of answers that say nothing, so this one stays apart from AnswerGoesBad.         *)
@@ -324,19 +336,19 @@ GetRefused(p) ==
   /\ page[p].req.kind = "fetch"
   /\ page[p].req.at = "going"
   /\ page' = [page EXCEPT ![p].req.at = "back", ![p].req.reply = "bad"]
-  /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
+  /\ UNCHANGED <<today, server, stored, taps, adrift, kept, rules>>
 
 (* PUT /api/days/:day from a page that no longer waits for the answer. *)
 StragglerArrives ==
   /\ \E r \in adrift :
        /\ adrift' = adrift \ {r}
        /\ IF Refusal(r) # "none" THEN UNCHANGED <<server, newest, taken>> ELSE Takes("a straggler", r)
-  /\ UNCHANGED <<today, stored, page, taps, last, told, lateWrite, strayTap>>
+  /\ UNCHANGED <<today, stored, page, taps, kept, last, told, lateWrite, strayTap>>
 
 Midnight ==
   /\ today < Days
   /\ today' = today + 1
-  /\ UNCHANGED <<server, stored, page, taps, adrift, rules>>
+  /\ UNCHANGED <<server, stored, page, taps, adrift, kept, rules>>
 
 Next ==
   \/ \E p \in Pages : OpenPage(p)
@@ -401,4 +413,9 @@ StoppedPageIsSilent == ~lateWrite
 
 (* 5. A tap counts for the day it is made on. *)
 TapCountsForItsDay == ~strayTap
+
+(* 6. A page that can't ask the server has boxes to tap, if a page of this device was ever given an answer. *)
+OpensWithoutASignal ==
+  \A p \in Pages :
+    page[p].life = "open" /\ page[p].timer /\ kept[Device(p)].day # 0 => page[p].answer.day # 0
 =============================================================================

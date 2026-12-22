@@ -1,8 +1,8 @@
 import { BOTTLES_PER_DAY, isFull, type Today } from "@orangery/shared";
 import { useEffect } from "react";
-import { useSession } from "../../../vendor/ward/ward-auth-react.js";
 import { Button } from "../../components/ui/Button";
 import { CloudOffIcon } from "../../components/ui/icons";
+import { useOwner } from "../auth";
 import { Boxes } from "./Boxes";
 import { longDay } from "./model";
 import { Sill } from "./Sill";
@@ -58,8 +58,12 @@ export function TodayView({ today, waiting, onSet, cheer, onCheerPlayed }: Today
   );
 }
 
-function SignedInToday({ username }: { username: string }) {
-  const { today, cheer, cheerPlayed, waiting, loadError, setBottles, retry } = useToday(username);
+export function TodayPage() {
+  const { today, cheer, cheerPlayed, waiting, loadError, setBottles, retry } = useToday(useOwner());
+
+  useEffect(() => {
+    document.title = "Today · Orangery";
+  }, []);
 
   if (today === null) {
     if (loadError === null) {
@@ -85,15 +89,4 @@ function SignedInToday({ username }: { username: string }) {
       onCheerPlayed={cheerPlayed}
     />
   );
-}
-
-export function TodayPage() {
-  const session = useSession();
-
-  useEffect(() => {
-    document.title = "Today · Orangery";
-  }, []);
-
-  if (session.status !== "signed_in") return null;
-  return <SignedInToday username={session.user.username} />;
 }

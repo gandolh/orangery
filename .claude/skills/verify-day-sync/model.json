@@ -23,6 +23,7 @@
     "DaySync.own-copies.cfg": "NoCountIsLost",
     "DaySync.refused-get.cfg": "WhatWaitsIsSent",
     "DaySync.yesterdays-boxes.cfg": "TapCountsForItsDay",
+    "DaySync.no-boxes.cfg": "OpensWithoutASignal",
     "DaySync.no-check.cfg": "NoCountIsLost",
     "DaySync.fix-refused.cfg": "holds",
     "DaySync.fix-left.cfg": "holds",
@@ -42,12 +43,12 @@
   },
   "confirmed": {
     "code": {
-      "web/src/features/today/sync.ts": "b413fc4ec76fa0c2c70800a5cf5fe243974bcb4b",
-      "web/src/features/today/useToday.ts": "f2a391ce6c8a7e3d07c013f10962d6fa500e4c73",
+      "web/src/features/today/sync.ts": "eeeb82fb1aae707606317cdfaec74d5abecf6e4d",
+      "web/src/features/today/useToday.ts": "710b19ae1f2ab8101a74321b05c876012b88081b",
       "server/src/features/days/routes.ts": "2c4da9e984e12074bec66f2fbb0e50e583314962",
       "server/src/features/days/today.ts": "18b9897f8c32bab4fffad121dcbd55600121a397",
       "server/src/features/days/store.ts": "2494da0ed75e6580dd730d74a154a9e501e39ce1"
     },
-    "model": "1ab7d350a99d0aa3e3ddd681a9ad9b46c5ff4a257b70bb06bcc879d6c2126cfd"
+    "model": "c8718cf0b450723b8d8db62beb814118b84863b1e49e8639e60a00db92c8f877"
   }
 }

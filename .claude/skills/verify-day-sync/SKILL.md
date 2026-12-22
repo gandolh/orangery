@@ -18,15 +18,16 @@ midnight.
 | `PageShowsTheServersCount` | Once nothing waits, the page shows what the server has | The boxes are wrong until the page is shown again |
 | `StoppedPageIsSilent` | A page that was closed or replaced never writes to the waiting counts again | A newer count is wiped from the device |
 | `TapCountsForItsDay` | A tap counts for the day it is made on | A tap in the morning takes a bottle back from yesterday, and the streak and coins go with it |
+| `OpensWithoutASignal` | A page that can't ask the server has boxes to tap, once this device was given an answer | A bottle drunk without a signal can't be counted |
 
 ## What it found
 
-One page that stays open keeps all six rules, over three days and with the network
+One page that stays open keeps all seven rules, over three days and with the network
 going at any moment (`today-one-page`). `no-check` takes out the check that `sendOne` makes before it drops an accepted
 count, and breaks the first rule, so the model can see it.
 
-The code broke each rule in some order. Each path is a test in `web/src/features/today/sync.replay.test.ts`, which was
-marked `it.fails` until its brief was built. None is left.
+The code broke each of the first six rules in some order. Each path is a test in
+`web/src/features/today/sync.replay.test.ts`, which was marked `it.fails` until its brief was built. None is left.
 
 ### Fixed
 
@@ -87,6 +88,15 @@ holds with it. This one was found in a browser, not by TLC; its rule came with t
 |---|---|
 | `yesterdays-boxes` | Midnight passed while the page still had Tuesday's boxes. The first tap on Wednesday counted for Tuesday |
 
+A page that has no answer yet and can't ask starts from the last one a page of this device was given, moved to today
+(`Remembers`, [brief 19](../../../corpus/briefs/done/19-orangery-opens-without-a-signal.md)). `today-one-page` holds with
+it, and `kept` in the model is that answer. No order of steps was at fault here: the old code never had boxes to show.
+It stays as a config that breaks `OpensWithoutASignal`:
+
+| Config | What happened |
+|---|---|
+| `no-boxes` | Orangery was opened again without a network, and there was nothing to tap |
+
 What the runs of the fixes said:
 
 - Fixes 13, 14 and 15 each hold alone (`fix-refused`, `fix-left`, `fix-asks`).
@@ -133,6 +143,10 @@ The first needs Java 11 or later and takes one to three minutes. It downloads TL
 - The set time is the true order of the taps: every device's clock is right. `sync.test.ts` has a clock that runs an
   hour behind and `routes.test.ts` one that runs ahead. A count set without a network on a device that runs ahead can
   still replace a newer one.
+- Whether the session is checked is left out. A page that doesn't know yet whose session it has sends nothing
+  (`mayAsk`), which the model sees as a network that fails each request at once, and the check that lets it go on is
+  `PageWakes`. Such a page also reads the kept answer again each time, so it follows another tab; in the model only a page
+  without an answer reads it. The tests are in `web/src/features/auth/AuthGate.test.tsx`.
 - Counts stored before the set times (a plain number, taken as set when its day began) are left out, and so is a page
   from before them, whose counts are set on arrival.
 - Every tab runs the same page. A tab that stayed open over the deploy of brief 17 still writes its own map back, and can
@@ -142,4 +156,4 @@ The first needs Java 11 or later and takes one to three minutes. It downloads TL
 - "Until another device changes it": a page that stays open doesn't hear of a tap on another device before it asks
   again, so a tap on it counts from an old number. No rule here speaks of that.
 - Left out: a session that ends (the count stays, the page asks no more, and the next page sends it), a full or blocked `localStorage`, two
-  accounts in one browser, a day before the first day, and what the server works out from the counts.
+  accounts in one browser (`AuthGate.test.tsx` has the page of one that becomes the other's), a day before the first day, and what the server works out from the counts.
