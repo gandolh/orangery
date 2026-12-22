@@ -9,13 +9,13 @@
   "runs": {
     "DaySync.today-one-page.cfg": "holds",
     "DaySync.today.cfg": "NewestCountStays",
-    "DaySync.today-refused.cfg": "NoCountIsLost",
+    "DaySync.today-refused.cfg": "holds",
     "DaySync.today-left.cfg": "StoppedPageIsSilent",
     "DaySync.today-left-lost.cfg": "NoCountIsLost",
     "DaySync.today-tabs.cfg": "NoCountIsLost",
     "DaySync.today-tabs-order.cfg": "NewestCountStays",
-    "DaySync.today-unsent.cfg": "WhatWaitsIsSent",
-    "DaySync.today-old-count.cfg": "PageShowsTheServersCount",
+    "DaySync.today-unsent.cfg": "holds",
+    "DaySync.today-old-count.cfg": "holds",
     "DaySync.no-check.cfg": "NoCountIsLost",
     "DaySync.fix-refused.cfg": "holds",
     "DaySync.fix-left.cfg": "holds",
@@ -28,16 +28,19 @@
     "DaySync.fixed-stragglers.cfg": "holds",
     "DaySync.fixed-devices.cfg": "holds",
     "DaySync.fixed-tabs.cfg": "holds",
-    "DaySync.left-over.cfg": "PageShowsTheServersCount"
+    "DaySync.left-over.cfg": "holds",
+    "DaySync.unread-refused.cfg": "NoCountIsLost",
+    "DaySync.unread-unsent.cfg": "WhatWaitsIsSent",
+    "DaySync.unread-old-count.cfg": "PageShowsTheServersCount"
   },
   "confirmed": {
     "code": {
-      "web/src/features/today/sync.ts": "8b817c111c31fde3f9ed1584c6e892d1498ed671",
+      "web/src/features/today/sync.ts": "6f343f67847cb62895ee4571b9454e5e69a44ce6",
       "web/src/features/today/useToday.ts": "8ce4a8621c5949872539db65be4d57427388ff41",
       "server/src/features/days/routes.ts": "8e06e83f34287960346b7f0b591ab1bcec5111db",
       "server/src/features/days/today.ts": "aa9e5b4a2793fd00c55f818a25aff91a7aee17a8",
       "server/src/features/days/store.ts": "ed2ca5780418266487cd1e0842e1d5f45c5e8e56"
     },
-    "model": "5120ddf2b613e69c33e3a4932314adca9093e65969bc7682773caa4448c7f332"
+    "model": "1dfbfa2f89241a0837b6a1660e08bef44f17dbcfe6654cef078e317b7e3a4ac3"
   }
 }

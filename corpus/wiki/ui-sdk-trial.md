@@ -186,6 +186,8 @@ Controls built so far, and what the policy says:
 Brief 07 (2026-12-20, the push helpers from the vendored `push` library) touched no ui-sdk part:
 the reminder's switch and card are unchanged.
 
+Brief 11 (2026-12-22, the sync keeps a count while the server is down) touched no ui-sdk part.
+
 ## Verdict
 
 Left for the owner, after the three apps and briefs 02 to 06.

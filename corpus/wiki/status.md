@@ -73,6 +73,11 @@ faults, each with a test that replays it and a brief: 13 to 17. The one that cos
 from one device replaces a newer one from another; it needs 13 first. No product code changed. The four main flows are
 charts in `docs/user-flows.md`. How: [tracker.md](tracker.md).
 
+## 2026-12-22: brief 11 built
+
+A count stays on the phone and is sent again when the server is down or busy, or when its answer can't be read; before,
+a restart of the app could cost a bottle. How: [tracker.md](tracker.md). Left for the owner: the web deploy.
+
 ## Roadmap
 
 Build in this order; each brief names what it depends on.
@@ -87,9 +92,9 @@ Build in this order; each brief names what it depends on.
 | 05 | the other five plants | done 2026-12-17 |
 | 07 | the push helpers from the vendored push library | done 2026-12-20 |
 | 10 | a checked model of the day sync, and charts of the main flows | done 2026-12-22 |
-| 11 | a bottle waits when the server is restarting | nothing |
+| 11 | a bottle waits when the server is restarting | done 2026-12-22 |
 | 13, 14 | a refused count leaves a newer one waiting; a page that was left stops writing | nothing |
-| 15 | a page that could not read Today asks again | 11 |
+| 15 | a page that could not read Today asks again | nothing |
 | 16 | an older count never replaces a newer one | 13 |
 | 17 | two tabs share what waits | 14, 16 |
 

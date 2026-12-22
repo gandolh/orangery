@@ -10,6 +10,9 @@ import { createDaySync, type DaySync, type PendingStore, type SyncOptions } from
 
 const TODAY = "2027-03-10";
 
+/** How long a test waits for a retry that the page starts by itself. */
+const soon = { timeout: 200, interval: 10 };
+
 interface HeldRequest {
   /** "GET" or "PUT 2". */
   what: string;
@@ -143,7 +146,7 @@ describe("a count set while an earlier one is on its way", () => {
   async function walk() {
     const server = heldServer();
     const store = browser();
-    const page = openPage(server, store);
+    const page = openPage(server, store, { retryMs: 5 });
     await server.next().isAnswered();
     page.set(TODAY, 1);
     page.set(TODAY, 2);
@@ -152,15 +155,16 @@ describe("a count set while an earlier one is on its way", () => {
     first.reachesTheServer();
     server.answersAtOnce();
     await first.isCutOff();
-    return { cutOff: first.what, waited, atTheEnd: server.count() };
+    return { server, cutOff: first.what, waited };
   }
 
   it("waits when the first one's answer can't be read", async () => {
     expect(await walk()).toMatchObject({ cutOff: "PUT 1", waited: { [TODAY]: 2 } });
   });
 
-  it.fails("is still sent", async () => {
-    expect((await walk()).atTheEnd).toBe(2);
+  it("is still sent", async () => {
+    const { server } = await walk();
+    await vi.waitFor(() => expect(server.count()).toBe(2), soon);
   });
 });
 
@@ -260,8 +264,6 @@ describe("two tabs of one browser", () => {
 });
 
 describe("Today with an answer the page can't read", () => {
-  const soon = { timeout: 200, interval: 10 };
-
   async function tapDuringTheGet() {
     const server = heldServer();
     const store = browser();
@@ -280,7 +282,7 @@ describe("Today with an answer the page can't read", () => {
     expect(await tapDuringTheGet()).toMatchObject({ failed: "GET", waits: { [TODAY]: 1 } });
   });
 
-  it.fails("sends that count without another tap", async () => {
+  it("sends that count without another tap", async () => {
     const { server } = await tapDuringTheGet();
     await vi.waitFor(() => expect(server.count()).toBe(1), soon);
   });
@@ -293,19 +295,19 @@ describe("Today with an answer the page can't read", () => {
     const put = server.next();
     put.reachesTheServer();
     await put.isCutOff();
-    const get = server.next();
-    await get.isCutOff();
+    const again = await vi.waitFor(() => server.next(), soon);
+    await again.isCutOff();
     server.answersAtOnce();
-    return { server, page, failed: [put.what, get.what] };
+    return { server, page, failed: [put.what, again.what] };
   }
 
   it("fails twice after the server took the count", async () => {
     const { server, failed } = await answersLostTwice();
-    expect(failed).toEqual(["PUT 1", "GET"]);
+    expect(failed).toEqual(["PUT 1", "PUT 1"]);
     expect(server.count()).toBe(1);
   });
 
-  it.fails("shows the server's count in the end", async () => {
+  it("shows the server's count in the end", async () => {
     const { page } = await answersLostTwice();
     await vi.waitFor(() => expect(page.state().answer?.bottles).toBe(1), soon);
   });

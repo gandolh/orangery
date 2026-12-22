@@ -18,14 +18,16 @@ CONSTANTS
   BadAnswers,    \* TRUE: an answer can be one the page can't use: cut off on its way, or a 5xx
   Stragglers,    \* TRUE: a request its page gave up on can still reach the server later
 
-  \* The code today has the first one TRUE and the rest FALSE. Each of the rest is a fix.
+  \* The code today has AcceptKeepsNewer and KeepsUnread TRUE and the rest FALSE. Each of the rest is a fix.
   AcceptKeepsNewer,   \* an accepted count leaves the map only if no newer tap replaced it
   RefusalKeepsNewer,  \* the same for a refused count
   SetTimes,           \* a count carries when it was set, and the server refuses an older one
   ReadsStoreFirst,    \* a page reads localStorage before it changes or sends what waits, and
                       \* runs its loop when another tab changed it (the storage event)
   StopIsFinal,        \* a stopped sync does nothing with the answer it was waiting for
-  AsksAgain           \* a GET with a bad answer is tried again later, as one without a network is
+  AsksAgain,          \* a GET with a bad answer is tried again later, as one without a network is
+  KeepsUnread         \* a 5xx, a 429 or a 2xx that can't be read is handled as a lost network, on a
+                      \* send and on a GET: the count stays and the retry timer starts
 
 VARIABLES
   today,    \* the server's Bucharest day
@@ -282,8 +284,10 @@ GetToday(p) ==
   /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
 
 (* An answer cut off on its way after the server did the work, or a 502 while the server restarts. *)
+(* With KeepsUnread the page does with it what it does with a lost network: that is NetworkFails.  *)
 AnswerGoesBad(p) ==
   /\ BadAnswers
+  /\ ~KeepsUnread
   /\ page[p].req.kind # "none"
   /\ page[p].req.reply # "bad"
   /\ page' = [page EXCEPT ![p].req.at = "back", ![p].req.reply = "bad", ![p].req.answer = NoAnswer]

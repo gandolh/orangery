@@ -53,3 +53,17 @@ All settled. None is open.
 - After the first four the count is still stored and is sent on the next try. After `day_closed` it is dropped with
   the message.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-22 in the commit ending in "(brief 11)". `sync.ts` has `isRetryable`, used by `sendOne` and `fetchOne`:
+`network`, status 429, 500 and up, and a 2xx `bad_response`. `day_closed` and other refusals still drop the count.
+
+**The model and its replays.** New constant `KeepsUnread`, TRUE in the `today` and `fixed` configs; three `unread`
+configs keep the old code and still break their rules. `today-refused`, `today-unsent`, `today-old-count` and
+`left-over` now hold. In `sync.replay.test.ts`, four `it.fails` became `it`, since their paths ran through a cut-off
+answer. The walk of "is still sent" waits for the retry, and the second lost answer in "fails twice after the server
+took the count" is now the retried write, because no `GET` follows a cut-off write any more.
+
+**What this leaves of briefs 13 and 15.** Both were written when a cut-off answer was still a refusal. Their code
+changes are still needed for real refusals (4xx), but their replays are already green.

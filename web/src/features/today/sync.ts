@@ -39,7 +39,7 @@ export interface SyncState {
   answer: Today | null;
   /** Counts set on this device and not yet confirmed. */
   pending: Pending;
-  /** True while counts wait for the network. */
+  /** True while counts wait for the network or for the server to answer. */
   waiting: boolean;
   /** Why the first answer couldn't be loaded. */
   loadError: ApiError | null;
@@ -55,7 +55,7 @@ export interface SyncEvents {
 export interface SyncOptions {
   /** The clock, for the midnight move. */
   now?: () => number;
-  /** How long to wait before trying again without a network. */
+  /** How long to wait before trying again without a network or a server. */
   retryMs?: number;
 }
 
@@ -74,6 +74,15 @@ const HOUR = 3_600_000;
 function asApiError(error: unknown): ApiError {
   if (isApiError(error)) return error;
   return new ApiError(0, "bad_response", "Something went wrong on this page. Reload it.", { cause: error });
+}
+
+/**
+ * Whether a failed request says nothing about the count: the server wasn't reached, is down or busy, or did the work
+ * and sent an answer this page can't read. Sending the same count again is harmless.
+ */
+function isRetryable({ code, status }: ApiError): boolean {
+  if (code === "network" || status === 429 || status >= 500) return true;
+  return code === "bad_response" && status >= 200 && status < 300;
 }
 
 /**
@@ -150,7 +159,7 @@ export function createDaySync(
       return true;
     } catch (error) {
       const failure = asApiError(error);
-      if (failure.code === "network") {
+      if (isRetryable(failure)) {
         wentOffline();
         return false;
       }
@@ -173,7 +182,7 @@ export function createDaySync(
       return true;
     } catch (error) {
       const failure = asApiError(error);
-      if (failure.code === "network") wentOffline();
+      if (isRetryable(failure)) wentOffline();
       if (state.answer === null && failure.code !== "signed_out") update({ loadError: failure });
       return false;
     }

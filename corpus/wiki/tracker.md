@@ -69,7 +69,8 @@ never overwrites a newer one:
 2. The loop sends the waiting counts, oldest day first. On success the count leaves the map
    (unless a newer tap changed it meanwhile; then that one goes next) and the answer replaces the
    page's Today.
-3. Without a network the loop stops, the page says "Saved on this device, waiting to sync", and
+3. Without a network, or when the server is down or busy (status 500 and up, or 429) or its
+   answer can't be read, the loop stops, the page says "Saved on this device, waiting to sync", and
    it tries again on the `online` event, when the page is shown again, every 30 seconds, and the
    next time the page opens.
 4. A refused write (say, a count queued two days ago, now `day_closed`) leaves the map, a toast
@@ -80,17 +81,17 @@ The page shows the server's answer with the pending counts laid over it (`withPe
 ## What the model says about the sync
 
 The skill `.claude/skills/verify-day-sync/` holds a model of the sync that TLC runs in every order (2026-12-22), and
-`npm run check` fails when the code changes under it. One page that stays open and gets readable answers keeps every
+`npm run check` fails when the code changes under it. One page that stays open keeps every
 rule: no count is lost, no older count wins, and the page ends on the server's count. These orders break one, each
 replayed in `sync.replay.test.ts`:
 
 - A count set without a network and sent hours later replaces what another device set in between
   ([brief 16](../briefs/todo/16-an-older-count-never-replaces-a-newer-one.md)). This one costs the most.
-- A refused or unreadable answer drops a newer tap for the same day
+- A refusal drops a newer tap for the same day
   ([brief 13](../briefs/todo/13-a-refused-count-leaves-a-newer-one-waiting.md)).
 - A page left for Plants writes over the next page's waiting counts when its answer comes
   ([brief 14](../briefs/todo/14-a-page-that-was-left-stops-writing.md)).
-- An unreadable `GET` ends the loop with nothing to start it again
+- A refused `GET` ends the loop with nothing to start it again
   ([brief 15](../briefs/todo/15-a-page-that-could-not-read-today-asks-again.md)).
 - Two tabs overwrite each other's waiting counts
   ([brief 17](../briefs/todo/17-two-tabs-share-what-waits.md)).

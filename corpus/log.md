@@ -74,7 +74,7 @@ My-personal-skills read this repo for code whose steps can happen in more than o
 Agents read this repo on 2026-12-22 for faults, dead code and structure, and each finding was read again in the code
 before it became a brief. Nothing was built.
 
-- [Task 11](briefs/todo/11-a-bottle-waits-when-the-server-is-restarting.md), A bottle waits when the server is
+- [Task 11](briefs/done/11-a-bottle-waits-when-the-server-is-restarting.md), A bottle waits when the server is
   restarting: a 502 during a deploy no longer throws a queued bottle away.
 - [Task 12](briefs/todo/12-push-1-1-0-and-a-sign-out-that-ends-the-reminder.md), push 1.1.0, and a sign-out that ends
   the reminder: the on/off flow moves to the shared library, and signing out removes the subscription.
@@ -105,3 +105,8 @@ brief. Nothing was built.
 
 Tasks 11 and 16 were extended the same day: an answer cut off halfway keeps the count, and a device whose clock runs
 behind isn't refused for it.
+
+## [2026-12-22] done | Brief 11: a bottle waits when the server is restarting
+
+A 5xx, a 429 and a 2xx answer that can't be read are handled like a lost network, for a write and for `GET /api/today`.
+The model of the day sync follows (`KeepsUnread`), and four replays of the old paths now pass as plain tests.

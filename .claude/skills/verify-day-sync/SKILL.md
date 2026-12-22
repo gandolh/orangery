@@ -7,7 +7,8 @@ description: Model-checks the day sync, which carries a bottle count from a tap 
 
 A tap sets the day's count on the page. The count waits in `localStorage`, one loop per page sends it, and the server
 keeps the last count it gets for a day. `DaySync.tla` describes those steps, and TLC tries them in every order: two
-tabs, two devices, a page that is left or closed, a lost network, an answer the page can't read, midnight.
+tabs, two devices, a page that is left or closed, a lost network, an answer the page can't read, a server that is down,
+midnight.
 
 | Rule | In words | The harm when it breaks |
 |---|---|---|
@@ -19,7 +20,7 @@ tabs, two devices, a page that is left or closed, a lost network, an answer the 
 
 ## What it found
 
-One page that stays open and always gets readable answers keeps all five rules, over three days and with the network
+One page that stays open keeps all five rules, over three days and with the network
 going at any moment (`today-one-page`). `no-check` takes out the check that `sendOne` makes before it drops an accepted
 count, and breaks the first rule, so the model can see it.
 
@@ -29,10 +30,25 @@ The code breaks each rule in some order. Each path is a test in `web/src/feature
 | Config | What happens | Brief |
 |---|---|---|
 | `today` | The phone sets 1 without a network. The laptop sets 2. The phone comes back and sends its 1, and the server has 1 | [16](../../../corpus/briefs/todo/16-an-older-count-never-replaces-a-newer-one.md) |
-| `today-refused` | A tap sets 2 while 1 is on its way. The answer for 1 can't be read, so the page drops what waits for that day, which is the 2 | [13](../../../corpus/briefs/todo/13-a-refused-count-leaves-a-newer-one-waiting.md) |
 | `today-left`, `today-left-lost` | The owner opens Plants while 1 is on its way, comes back and sets 2. The answer for 1 reaches the page they left, which writes its own empty map over the waiting 2 | [14](../../../corpus/briefs/todo/14-a-page-that-was-left-stops-writing.md) |
-| `today-unsent`, `today-old-count` | A `GET` answer can't be read. The loop ends and nothing starts it again, with a new tap still waiting, or with an old count on the page | [15](../../../corpus/briefs/todo/15-a-page-that-could-not-read-today-asks-again.md) |
 | `today-tabs`, `today-tabs-order` | Each tab writes back the whole map it has in memory: one tab wipes the count another has set, or sends one that was replaced long ago | [17](../../../corpus/briefs/todo/17-two-tabs-share-what-waits.md) |
+
+### Fixed
+
+A 5xx, a 429 or a 2xx that can't be read (cut off on its way, say) is now handled as a lost network, on a send and on a
+`GET`: the count stays and the page tries again (`KeepsUnread`, [brief 11](../../../corpus/briefs/done/11-a-bottle-waits-when-the-server-is-restarting.md)).
+The model lets `NetworkFails` stand for such an answer. Three paths of the old code are gone, each kept as a config that
+still breaks its rule:
+
+| Config | What happened |
+|---|---|
+| `unread-refused` | A tap set 2 while 1 was on its way. The answer for 1 couldn't be read, so the page dropped the 2 |
+| `unread-unsent`, `unread-old-count` | A `GET` answer couldn't be read. The loop ended and nothing started it again, with a new tap still waiting, or with an old count on the page |
+
+A refusal the server means still drops whatever waits for the day
+([brief 13](../../../corpus/briefs/todo/13-a-refused-count-leaves-a-newer-one-waiting.md)), and a `GET` it refuses is not
+tried again ([brief 15](../../../corpus/briefs/todo/15-a-page-that-could-not-read-today-asks-again.md)). Neither has a
+path in this model today: its one refusal is a closed day, and it has no refused `GET`.
 
 What the runs of the fixes said:
 
@@ -41,9 +57,8 @@ What the runs of the fixes said:
   (`half-devices`). Together they hold (`fix-devices`).
 - Fix 17 needs 14 and 16. Without reading `localStorage` first, a tab still wipes a count (`half-tabs`). With that and
   without the time a count was set, an old request still wins on the server (`half-tabs-order`).
-- All five together hold in the four `fixed` layouts. One case is left (`left-over`): two tabs send the same count, one
-  can't read its answer and gives up, the other gets through. The first tab shows the old number until it is shown
-  again. Nothing is lost, so no brief covers it.
+- All five together hold in the four `fixed` layouts, and in `left-over`: two tabs send the same count and one can't
+  read its answer. It gave up before brief 11 and showed the old number; now it tries again.
 
 ## Run it
 

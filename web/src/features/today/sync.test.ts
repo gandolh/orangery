@@ -1,7 +1,7 @@
-import { dayStart, type Today } from "@orangery/shared";
+import { dayStart, todaySchema, type Today } from "@orangery/shared";
 import { todayAnswer } from "../../testing/today";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "../../lib/api";
+import { ApiError, apiRequest } from "../../lib/api";
 import type { Pending } from "./model";
 import { createDaySync, storedPending, type DaySync, type PendingStore } from "./sync";
 
@@ -47,7 +47,38 @@ function memoryStore(initial: Pending = {}): PendingStore & { saved: Pending } {
 const syncs: DaySync[] = [];
 afterEach(() => {
   for (const sync of syncs.splice(0)) sync.stop();
+  vi.unstubAllGlobals();
 });
+
+/** The error the real apiRequest throws when fetch brings back this response. */
+function answeredWith(response: () => Response): () => Promise<never> {
+  return async () => {
+    vi.stubGlobal("fetch", () => Promise.resolve(response()));
+    await apiRequest("/api/today", { schema: todaySchema });
+    throw new Error("the response was read");
+  };
+}
+
+const errorBody = (status: number, code: string) => () =>
+  new Response(JSON.stringify({ error: { code, message: "not now" } }), { status });
+
+const cutOff = () =>
+  new Response(
+    new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"today":'));
+        controller.error(new Error("connection lost"));
+      },
+    }),
+    { status: 200 },
+  );
+
+const SERVER_TROUBLE: [string, () => Response][] = [
+  ["a 502 page while the server restarts", () => new Response("<html>Bad gateway</html>", { status: 502 })],
+  ["a 500", errorBody(500, "internal")],
+  ["a 429", errorBody(429, "rate_limited")],
+  ["a 200 whose body stops halfway", cutOff],
+];
 
 function start(...args: Parameters<typeof createDaySync>): DaySync {
   const sync = createDaySync(...args);
@@ -112,6 +143,45 @@ describe("createDaySync", () => {
     expect(refused).toEqual(["2027-03-07 day_closed"]);
     expect(sync.state().pending).toEqual({});
     expect(server.writes).toEqual([]);
+  });
+
+  it.each(SERVER_TROUBLE)("keeps a count the server answered with %s and sends it again", async (_, response) => {
+    const server = fakeServer();
+    const store = memoryStore();
+    const refused: string[] = [];
+    const sync = start(server.transport, store, { onRefused: (day) => refused.push(day) }, { retryMs: 200 });
+    await vi.waitFor(() => expect(sync.state().answer).not.toBeNull());
+    const { sendDay } = server.transport;
+    const failing = answeredWith(response);
+    server.transport.sendDay = () => {
+      server.transport.sendDay = sendDay;
+      return failing();
+    };
+
+    sync.set(TODAY, 1);
+    await vi.waitFor(() => expect(sync.state().waiting).toBe(true));
+    expect(store.saved).toEqual({ [TODAY]: 1 });
+    await vi.waitFor(() => expect(server.writes).toEqual([[TODAY, 1]]));
+    expect(sync.state().pending).toEqual({});
+    expect(refused).toEqual([]);
+  });
+
+  it.each(SERVER_TROUBLE)("sends a tap made while Today was answered with %s", async (_, response) => {
+    const server = fakeServer();
+    const sync = start(server.transport, memoryStore(), {}, { retryMs: 200 });
+    await vi.waitFor(() => expect(sync.state().answer).not.toBeNull());
+    const { fetchToday } = server.transport;
+    const failing = answeredWith(response);
+    server.transport.fetchToday = () => {
+      server.transport.fetchToday = fetchToday;
+      return failing();
+    };
+
+    sync.refresh();
+    sync.set(TODAY, 1);
+    await vi.waitFor(() => expect(sync.state().waiting).toBe(true));
+    expect(server.writes).toEqual([]);
+    await vi.waitFor(() => expect(server.writes).toEqual([[TODAY, 1]]));
   });
 
   it("moves to the new day by itself when midnight passes offline", async () => {

@@ -29,7 +29,7 @@ stateDiagram-v2
   s4 --> s1: the server refuses the count
   s4 --> s2: the server takes the count
   s4 --> s5: your session has ended
-  s4 --> s6: no network
+  s4 --> s6: no network, or no server
   s5 --> s0: you sign in
   s6 --> s4: the network is back
   s6 --> s7: you close Orangery
