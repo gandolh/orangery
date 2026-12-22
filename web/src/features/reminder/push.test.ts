@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { base64UrlToBytes, isIos, pushSupport, sameKey, subscriptionBody, type PushEnvironment } from "./push";
+import {
+  base64UrlToBytes,
+  isIos,
+  pushSupport,
+  sameKey,
+  subscriptionBody,
+  type PushEnvironment,
+} from "../../../vendor/push/push.js";
 
 const CHROME: PushEnvironment = {
   userAgent: "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Mobile Safari/537.36",

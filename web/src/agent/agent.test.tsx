@@ -93,7 +93,7 @@ describe("the agent bridge", () => {
     const onTest = vi.fn(async () => undefined);
     render(
       <ReminderPanel
-        view={{ kind: "ready", on: true, permission: "granted", publicKey: "AQID", ios: false }}
+        view={{ kind: "ready", on: true, blocked: false, ios: false }}
         onToggle={onToggle}
         onTest={onTest}
       />,

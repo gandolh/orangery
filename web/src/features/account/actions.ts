@@ -1,6 +1,8 @@
+import { forgetPush } from "../../../vendor/push/push.js";
 import { useWardResult, type AuthError } from "../../../vendor/ward/ward-auth-react.js";
 import { accountMessage, authClient } from "../auth";
 import { pathFor } from "../../router";
+import { push } from "../reminder";
 
 export class AccountActionError extends Error {
   readonly code: AuthError["code"];
@@ -17,6 +19,8 @@ export async function linkWard(currentPassword: string): Promise<void> {
 }
 
 export async function signOut(): Promise<void> {
+  // Before logout(), because forgetting the device on the server needs the session.
+  await forgetPush(push);
   const result = await authClient().logout();
   if (!result.ok) throw new Error(accountMessage(result.error));
   window.location.replace(pathFor("login"));

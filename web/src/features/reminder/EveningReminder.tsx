@@ -2,18 +2,9 @@ import { useEffect, useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { Switch } from "../../components/ui/Switch";
 import { isApiError } from "../../lib/api";
-import { deletePushSubscription, getPushKey, savePushSubscription, sendTestPush } from "./api";
-import {
-  base64UrlToBytes,
-  currentRegistration,
-  isIos,
-  pushRegistration,
-  pushSupport,
-  readEnvironment,
-  sameKey,
-  subscribeWith,
-  subscriptionBody,
-} from "./push";
+import { disablePush, enablePush, isIos, readEnvironment, readPushState } from "../../../vendor/push/push.js";
+import { sendTestPush } from "./api";
+import { push } from "./push";
 
 export type ReminderView =
   | { kind: "loading" }
@@ -22,7 +13,7 @@ export type ReminderView =
   | { kind: "unsupported" }
   | { kind: "server-off" }
   | { kind: "check-failed" }
-  | { kind: "ready"; on: boolean; permission: NotificationPermission; publicKey: string; ios: boolean };
+  | { kind: "ready"; on: boolean; blocked: boolean; ios: boolean };
 
 export const MESSAGES = {
   loading: "Checking this browser…",
@@ -59,7 +50,7 @@ export interface ReminderPanelProps {
 
 function stateLine(view: Extract<ReminderView, { kind: "ready" }>, busy: ReminderPanelProps["busy"]): string {
   if (busy === "asking") return MESSAGES.asking;
-  if (view.permission === "denied") return MESSAGES.blocked;
+  if (view.blocked) return MESSAGES.blocked;
   return view.on ? MESSAGES.on : MESSAGES.off;
 }
 
@@ -84,13 +75,13 @@ export function ReminderPanel({
             label="Remind me at 20:00"
             description={stateLine(view, busy)}
             checked={view.on}
-            disabled={view.permission === "denied"}
+            disabled={view.blocked}
             busy={busy !== null}
             onCheckedChange={(on) => {
               if (busy === null) onToggle?.(on);
             }}
           />
-          {view.permission === "denied" && <p className={NOTE}>{blockedHelp(view.ios)}</p>}
+          {view.blocked && <p className={NOTE}>{blockedHelp(view.ios)}</p>}
           {view.on && (
             <div>
               <Button variant="quiet" onClick={onTest}>
@@ -122,36 +113,23 @@ export function ReminderPanel({
 }
 
 async function loadView(): Promise<ReminderView> {
-  const env = readEnvironment();
-  const support = pushSupport(env);
-  if (support !== "ok") return { kind: support };
-
-  let publicKey: string;
+  let state;
   try {
-    publicKey = await getPushKey();
+    state = await readPushState(push);
   } catch (error) {
     if (isApiError(error, "not_found")) return { kind: "server-off" };
     throw error;
   }
-
-  const registration = await currentRegistration();
-  const permission = Notification.permission;
-  const subscription = registration ? await registration.pushManager.getSubscription() : null;
-  const on =
-    permission === "granted" &&
-    subscription !== null &&
-    sameKey(subscription.options.applicationServerKey, base64UrlToBytes(publicKey));
-  if (on) {
-    // The server may have forgotten this device (a gone subscription, a new database): saving again is harmless.
-    const body = subscriptionBody(subscription.toJSON());
-    if (body) savePushSubscription(body).catch(() => undefined);
-  }
-  return { kind: "ready", on, permission, publicKey, ios: isIos(env) };
+  if (state === "ios-home-screen" || state === "ios-update" || state === "unsupported") return { kind: state };
+  // A save that failed still leaves the browser subscribed, and the next check saves it again.
+  const on = state === "on" || state === "on-unsaved";
+  return { kind: "ready", on, blocked: state === "blocked", ios: isIos(readEnvironment()) };
 }
 
 function failureMessage(error: unknown, action: "on" | "off" | "test"): string {
   if (isApiError(error, "network")) return error.message;
-  if (error instanceof DOMException) return "This browser couldn't set up the reminder. Try again later.";
+  if (error instanceof DOMException && action !== "off")
+    return "This browser couldn't set up the reminder. Try again later.";
   if (action === "test") return "Couldn't send the test. Try again.";
   return action === "on" ? "Couldn't turn the reminder on. Try again." : "Couldn't turn the reminder off. Try again.";
 }
@@ -210,29 +188,21 @@ export function EveningReminder() {
   const turnOn = async () => {
     begin(Notification.permission === "granted" ? "working" : "asking");
     try {
+      // Asked here rather than by the library, so the card can say when it stops asking and starts working.
       const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
       if (permission !== "granted") {
-        setView({ ...view, on: false, permission });
+        setView({ ...view, on: false, blocked: permission === "denied" });
         if (permission === "default")
           setNote("Orangery needs your permission to remind you. Turn it on again to be asked.");
         return;
       }
       setBusy("working");
-      const registration = await pushRegistration();
-      if (registration === null) {
+      const result = await enablePush(push);
+      if (result === "no-worker") {
         setView({ kind: "unsupported" });
         return;
       }
-      const subscription = await subscribeWith(registration, view.publicKey);
-      const body = subscriptionBody(subscription.toJSON());
-      if (body === null) throw new Error("The browser's subscription has no keys.");
-      try {
-        await savePushSubscription(body);
-      } catch (failure) {
-        await subscription.unsubscribe().catch(() => undefined);
-        throw failure;
-      }
-      setView({ ...view, on: true, permission });
+      setView({ ...view, on: result === "on", blocked: result === "blocked" });
     } catch (failure) {
       if (!isApiError(failure, "signed_out")) setError(failureMessage(failure, "on"));
     } finally {
@@ -243,15 +213,10 @@ export function EveningReminder() {
   const turnOff = async () => {
     begin("working");
     try {
-      const registration = await currentRegistration();
-      const subscription = registration ? await registration.pushManager.getSubscription() : null;
-      if (subscription !== null) {
-        await deletePushSubscription(subscription.endpoint);
-        await subscription.unsubscribe().catch(() => undefined);
-      }
+      await disablePush(push);
       setView({ ...view, on: false });
     } catch (failure) {
-      if (!isApiError(failure, "signed_out")) setError(failureMessage(failure, "off"));
+      setError(failureMessage(failure, "off"));
     } finally {
       setBusy(null);
     }

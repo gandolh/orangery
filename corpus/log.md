@@ -76,7 +76,7 @@ before it became a brief. Nothing was built.
 
 - [Task 11](briefs/done/11-a-bottle-waits-when-the-server-is-restarting.md), A bottle waits when the server is
   restarting: a 502 during a deploy no longer throws a queued bottle away.
-- [Task 12](briefs/todo/12-push-1-1-0-and-a-sign-out-that-ends-the-reminder.md), push 1.1.0, and a sign-out that ends
+- [Task 12](briefs/done/12-push-1-1-0-and-a-sign-out-that-ends-the-reminder.md), push 1.1.0, and a sign-out that ends
   the reminder: the on/off flow moves to the shared library, and signing out removes the subscription.
 
 ## [2026-12-22] done | Brief 10: a checked model of the day sync, and charts of the main flows
@@ -147,3 +147,8 @@ refusal as a step of its own, and `refused-get` keeps the old code. All five fau
 A page whose day is over moves to the new day before it asks the server, counted on the device's own clock, and the tap
 that finds it there counts nothing. The question to a server that is behind goes from every 5 seconds to once an hour.
 The day sync model has a sixth rule, `TapCountsForItsDay`; `yesterdays-boxes` keeps the old code.
+
+## [2026-12-22] done | Brief 12: signing out ends the reminder
+
+The Account page's card reads, turns on and turns off push through the vendored `push` 1.1.0 library. Sign out ends
+this browser's subscription first and waits at most two seconds for it. Logging out itself still has no time limit.

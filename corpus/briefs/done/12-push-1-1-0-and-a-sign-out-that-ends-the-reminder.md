@@ -47,3 +47,21 @@ All settled. None is open.
 - `EveningReminder.tsx` calls no `pushManager` itself.
 - Signing out unsubscribes, and still finishes in about two seconds when the server doesn't answer.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-22 in the commit ending in "(brief 12)". `push` 1.1.0 is vendored in both folders; in the server only
+the version lines and the unused browser bundle changed. The sign-out tests are in `web/src/features/account/`.
+
+**One line of the acceptance is only partly met.** Signing out waits at most two seconds for the server's delete, and
+the browser is unsubscribed at once. The logout request that follows has no time limit, as before, so a server that
+never answers anything still holds the page there. The limit on the session's requests is brief 21's.
+
+What a person can notice, besides signing out:
+
+- Turning the reminder off works when the server can't be reached. Before, it showed an error and stayed on.
+- A browser that can't unsubscribe shows "Couldn't turn the reminder off. Try again." and stays on.
+- Without a connection, Sign out ends the reminder and then says it couldn't sign out.
+- The first check of the card now waits for the save of a subscription it finds, four seconds at most.
+
+`push.test.ts` imports the helpers from the vendored bundle, since `push.ts` no longer re-exports them.

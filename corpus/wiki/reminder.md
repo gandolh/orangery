@@ -1,6 +1,6 @@
 ---
-summary: How Orangery's evening reminder works, as built on 2026-12-16. VAPID keys in .env from a key script (all three or none), a device's subscription saved per owner, a tick once a minute that from 20:00 Bucharest time claims a short day and then sends one high-urgency push per device, living until midnight, the message for 1 to 4 bottles left, the Account page's card and its states, the service worker's push and tap handlers, and what was tried on which browser (desktop Chromium with a stand-in push service; the Android phone is the owner's step). Read before changing the reminder, its time or its words.
-updated: 2026-12-20
+summary: How Orangery's evening reminder works, as built on 2026-12-16. VAPID keys in .env from a key script (all three or none), a device's subscription saved per owner, a tick once a minute that from 20:00 Bucharest time claims a short day and then sends one high-urgency push per device, living until midnight, the message for 1 to 4 bottles left, the Account page's card and its states, what signing out does, the service worker's push and tap handlers, and what was tried on which browser (desktop Chromium with a stand-in push service; the Android phone is the owner's step). Read before changing the reminder, its time or its words.
+updated: 2026-12-22
 ---
 
 # The evening reminder
@@ -57,7 +57,10 @@ can't point the server at a host of the owner's network. Subscriptions live in
   with a 10-second timeout.
 - **A gone device**: a 404 or 410 from the push service deletes that subscription. Any other
   failure is logged and not retried.
-- **The helpers are the vendored `push` 1.0.0 library's** since 2026-12-20 (`server/vendor/push/`, `web/vendor/push/`): the sender, the delivery's outcome and the browser's helpers; `sender.ts`, `service.ts` and `push.ts` keep Orangery's TTL, urgency, log lines, worker URL and `currentRegistration`.
+- **The helpers are the vendored `push` library's** (`server/vendor/push/`, `web/vendor/push/`):
+  the sender, the delivery's outcome and, in the browser, the flow that reads the state and turns
+  push on and off. `sender.ts`, `service.ts` and `push.ts` keep Orangery's TTL, urgency, log lines,
+  worker URL and three calls to the server.
 - Claims older than 30 days are pruned.
 
 ## The message
@@ -91,9 +94,19 @@ opens Today (`/orangery/`). The test push has the tag `orangery-test`.
 | Check failed | "Couldn't check the reminder." and Try again |
 
 Turning on asks for permission, subscribes with the server's key, then saves; a save that fails
-unsubscribes again. Turning off deletes on the server, then unsubscribes. The switch turns only
-once both sides agree. A device the server forgot is saved again when the card loads. An agent
-can see the switch but neither turn it nor send a test ([ui-sdk-trial.md](ui-sdk-trial.md)).
+unsubscribes again. Turning off unsubscribes the browser and deletes on the server, and a server that
+can't be reached doesn't stop it: the push service then answers 404 or 410 to the next message and
+the server forgets the device. A device the server forgot is saved again when the card loads; if
+that save fails the switch still says on, and the next check saves again. An agent can see the switch
+but neither turn it nor send a test ([ui-sdk-trial.md](ui-sdk-trial.md)).
+
+## Signing out
+
+Sign out ends this browser's reminder first (`forgetPush`), while the session can still delete the
+device, and waits at most two seconds for it. It also runs when the server can't be reached: the
+browser is unsubscribed even if the sign-out itself then fails. Logging out has no time limit of its
+own, so a server that takes the request and never answers still holds the page there. A session that
+ends any other way (it ran out, or was ended elsewhere) leaves the subscription in place.
 
 ## The service worker
 

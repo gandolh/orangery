@@ -141,7 +141,7 @@ stateDiagram-v2
   s1 --> s2: you block it
   s1 --> s3: you allow it
   s2 --> s0: you allow notifications in the browser's settings
-  s3 --> s0: you turn it off
+  s3 --> s0: you turn it off, or sign out
   s3 --> s4: 20:00, four bottles drunk
   s3 --> s5: 20:00, two bottles drunk
   s3 --> s6: 20:00, two bottles drunk, the phone is off

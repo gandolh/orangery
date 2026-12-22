@@ -13,8 +13,7 @@ afterEach(() => {
 const ready = (on: boolean, permission: NotificationPermission = "granted"): ReminderView => ({
   kind: "ready",
   on,
-  permission,
-  publicKey: "AQID",
+  blocked: permission === "denied",
   ios: false,
 });
 
@@ -136,5 +135,41 @@ describe("the card in a browser", () => {
     expect(requestPermission).toHaveBeenCalledTimes(1);
     expect(await screen.findByText("Blocked by this browser.")).toBeDefined();
     expect(toggle().getAttribute("aria-checked")).toBe("false");
+  });
+});
+
+describe("the card in a subscribed browser", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "serviceWorker");
+  });
+
+  it("is on though the save failed, and turns off though the server is gone", async () => {
+    const unsubscribe = vi.fn(async () => true);
+    const subscription = {
+      endpoint: "https://push.example/this-phone",
+      // The bytes of the server's key, "AQID".
+      options: { applicationServerKey: new Uint8Array([1, 2, 3]).buffer },
+      toJSON: () => ({ endpoint: "https://push.example/this-phone", keys: { p256dh: "p", auth: "a" } }),
+      unsubscribe,
+    };
+    pushCapableBrowser(200, "granted", "granted");
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: {
+        getRegistration: async () => ({
+          scope: new URL("/", location.href).href,
+          pushManager: { getSubscription: async () => subscription },
+        }),
+      },
+    });
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      if (init.method === "GET") return Response.json({ publicKey: "AQID" });
+      throw new TypeError("offline");
+    });
+    render(<EveningReminder />);
+    await userEvent.click(await screen.findByRole("switch", { name: "Remind me at 20:00", checked: true }));
+    expect(await screen.findByText("Off for this device.")).toBeDefined();
+    expect(unsubscribe).toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
