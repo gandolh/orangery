@@ -1,5 +1,5 @@
 ---
-summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only and refuses other days with day_closed; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move; and what the checked model of the sync found (five orders of steps that lose or replace a count, a brief each). The Today answer also carries the garden (plants.md). Read before touching the boxes, the week strip, the streak or the sync.
+summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only, refuses other days with day_closed and refuses a count set before the stored one with older_count; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move; and what the checked model of the sync found (five orders of steps that lose or replace a count, a brief each; an older count from another device no longer wins). The Today answer also carries the garden (plants.md). Read before touching the boxes, the week strip, the streak or the sync.
 updated: 2026-12-22
 ---
 
@@ -28,8 +28,9 @@ Migration 1 (`server/src/db/migrations.ts`):
 
 - **`owners`**: one row per account, holding its **first day**, the day of its first Today
   request. Days before it are never missed.
-- **`days`**: the account, the day, the bottles (0 to 4, checked by the database too) and when
-  it last changed. A day without a row has 0 bottles. Migration 2 adds the plant a full day was
+- **`days`**: the account, the day, the bottles (0 to 4, checked by the database too) and
+  `changed_at`, when that count was set. A row from a server without the set times holds when the
+  count arrived, in the same format. A day without a row has 0 bottles. Migration 2 adds the plant a full day was
   credited to ([plants.md](plants.md)).
 
 The streak and the week are worked out from the rows on every read; nothing derived is stored.
@@ -43,13 +44,20 @@ Both sit behind the sign-in guard (`server/src/features/days/`).
   full days in a row ending the day before yesterday. With `streakBefore`, a page can work out the
   streak itself while a write to today or yesterday is still waiting (`buildCounts` in
   `shared/src/today.ts` does it for both sides). The answer also carries `garden`, the plants'
-  half ([plants.md](plants.md)).
-- **`PUT /api/days/:day`** with `{ "bottles": n }` sets that day's count and answers
+  half ([plants.md](plants.md)), and `setAt`: when the stored counts of today and yesterday were
+  set, by day, for the days that have one.
+- **`PUT /api/days/:day`** with `{ "bottles": n, "setAt": ms }` sets that day's count and answers
   `{ "today": ..., "cheer": ... }`, the cheer being null unless the write made the day full
   ([plants.md](plants.md)). It sets rather than adds, so a retried write is harmless. Only **today and
   yesterday** are open, so a tap queued before midnight still lands. Any other day, or a day before
   the first day, answers 409 `day_closed` in the contract's error shape. A count outside 0 to 4,
   or a day that doesn't exist, answers 400 `validation`.
+
+**The count that was set last wins, not the one that arrives last.** `setAt` is the device's clock at
+the tap, in milliseconds. A count set before the stored one answers 409 `older_count` and changes
+nothing. The same time again is taken: it is a retry. The server caps `setAt` at its own clock, so a
+device that runs ahead can't lock a day. A count without `setAt`, from a page that is older than this
+rule, is taken as set on arrival.
 
 ## The boxes
 
@@ -64,8 +72,11 @@ behind. The agent policy allows the boxes (see [ui-sdk-trial.md](ui-sdk-trial.md
 `web/src/features/today/sync.ts`. One loop does every request, one at a time, so a late answer
 never overwrites a newer one:
 
-1. Each tap sets the day's count in the **pending** map (one count per day), kept in
-   `localStorage` under `orangery.pending.<username>` so it outlives a closed page.
+1. Each tap sets the day's count in the **pending** map (one count per day, as `{ bottles, setAt }`),
+   kept in `localStorage` under `orangery.pending.<username>` so it outlives a closed page. The set
+   time is the device's clock, but always at least a millisecond after the counts the page knows for
+   that day, so a device that runs behind isn't refused. A retry sends the same set time. A plain
+   number, stored by a page from before the set times, counts as set when its day began.
 2. The loop sends the waiting counts, oldest day first. On success the count leaves the map
    (unless a newer tap changed it meanwhile; then that one goes next) and the answer replaces the
    page's Today.
@@ -73,8 +84,8 @@ never overwrites a newer one:
    answer can't be read, the loop stops, the page says "Saved on this device, waiting to sync", and
    it tries again on the `online` event, when the page is shown again, every 30 seconds, and the
    next time the page opens.
-4. A refused write (say, a count queued two days ago, now `day_closed`) leaves the map, a toast
-   says so, and the loop asks for Today again, which puts the boxes back. If a newer tap changed
+4. A refused write (a count queued two days ago, now `day_closed`, or one another device has
+   replaced, `older_count`) leaves the map, a toast says so, and the loop asks for Today again, which puts the boxes back. If a newer tap changed
    the day's count meanwhile, nothing leaves and nothing is said; that count goes next.
 
 The page shows the server's answer with the pending counts laid over it (`withPending`).
@@ -86,8 +97,6 @@ The skill `.claude/skills/verify-day-sync/` holds a model of the sync that TLC r
 rule: no count is lost, no older count wins, and the page ends on the server's count. These orders break one, each
 replayed in `sync.replay.test.ts`:
 
-- A count set without a network and sent hours later replaces what another device set in between
-  ([brief 16](../briefs/todo/16-an-older-count-never-replaces-a-newer-one.md)). This one costs the most.
 - A page left for Plants writes over the next page's waiting counts when its answer comes
   ([brief 14](../briefs/todo/14-a-page-that-was-left-stops-writing.md)).
 - A refused `GET` ends the loop with nothing to start it again

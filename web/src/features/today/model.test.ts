@@ -1,9 +1,12 @@
 import { fullDaysEndingOn } from "@orangery/shared";
 import { todayAnswer } from "../../testing/today";
 import { describe, expect, it } from "vitest";
-import { boxLabel, longDay, moveToDay, streakText, tapResult, weekDayLabel, withPending } from "./model";
+import { boxLabel, longDay, moveToDay, streakText, tapResult, weekDayLabel, withPending, type Count } from "./model";
 
 const TODAY = "2027-03-10";
+
+/** A count waiting on this device; when it was set doesn't change what the page shows. */
+const waiting = (bottles: number): Count => ({ bottles, setAt: 1 });
 
 function answer(byDay: Record<string, number>, firstDay = "2027-02-01") {
   const bottlesOn = (day: string) => byDay[day] ?? 0;
@@ -45,7 +48,7 @@ describe("withPending", () => {
   it("lays waiting counts over the server's answer, the streak with them", () => {
     const server = answer({ "2027-03-07": 4, "2027-03-08": 4, "2027-03-09": 3, [TODAY]: 1 });
     expect(server.streak).toBe(0);
-    const shown = withPending(server, { "2027-03-09": 4, [TODAY]: 4 });
+    const shown = withPending(server, { "2027-03-09": waiting(4), [TODAY]: waiting(4) });
     expect(shown.bottles).toBe(4);
     expect(shown.week.at(-2)?.bottles).toBe(4);
     expect(shown.streak).toBe(4);
@@ -55,11 +58,11 @@ describe("withPending", () => {
 describe("moveToDay", () => {
   it("empties the new day and carries the streak across midnight", () => {
     const server = answer({ "2027-03-08": 4, "2027-03-09": 4, [TODAY]: 3 });
-    const moved = moveToDay(server, { [TODAY]: 4 }, "2027-03-11");
+    const moved = moveToDay(server, { [TODAY]: waiting(4) }, "2027-03-11");
     expect(moved.today).toBe("2027-03-11");
     expect(moved.bottles).toBe(0);
     expect(moved.week.at(-2)).toEqual({ day: TODAY, bottles: 3, counted: true });
-    expect(withPending(moved, { [TODAY]: 4 }).streak).toBe(3);
+    expect(withPending(moved, { [TODAY]: waiting(4) }).streak).toBe(3);
   });
 
   it("starts the streak again after a short day, and leaves an earlier day alone", () => {
@@ -76,7 +79,7 @@ describe("the garden while writes wait", () => {
     const base = todayAnswer(TODAY, "2027-02-01", (day) => (day === "2027-03-09" ? 2 : 0), 0, { coins: 40 });
     expect(base.garden.sill.mood).toBe("thirsty");
 
-    const full = withPending(base, { [TODAY]: 4 });
+    const full = withPending(base, { [TODAY]: waiting(4) });
     expect(full.garden.sill.mood).toBe("happy");
     expect(full.garden.coins).toBe(40);
     expect(full.garden.nextPay).toBe(2);

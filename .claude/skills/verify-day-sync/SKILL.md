@@ -6,7 +6,7 @@ description: Model-checks the day sync, which carries a bottle count from a tap 
 # Verify the day sync
 
 A tap sets the day's count on the page. The count waits in `localStorage`, one loop per page sends it, and the server
-keeps the last count it gets for a day. `DaySync.tla` describes those steps, and TLC tries them in every order: two
+keeps the count that was set last for a day. `DaySync.tla` describes those steps, and TLC tries them in every order: two
 tabs, two devices, a page that is left or closed, a lost network, an answer the page can't read, a server that is down,
 midnight.
 
@@ -29,9 +29,8 @@ The code breaks each rule in some order. Each path is a test in `web/src/feature
 
 | Config | What happens | Brief |
 |---|---|---|
-| `today` | The phone sets 1 without a network. The laptop sets 2. The phone comes back and sends its 1, and the server has 1 | [16](../../../corpus/briefs/todo/16-an-older-count-never-replaces-a-newer-one.md) |
 | `today-left`, `today-left-lost` | The owner opens Plants while 1 is on its way, comes back and sets 2. The answer for 1 reaches the page they left, which writes its own empty map over the waiting 2 | [14](../../../corpus/briefs/todo/14-a-page-that-was-left-stops-writing.md) |
-| `today-tabs`, `today-tabs-order` | Each tab writes back the whole map it has in memory: one tab wipes the count another has set, or sends one that was replaced long ago | [17](../../../corpus/briefs/todo/17-two-tabs-share-what-waits.md) |
+| `today-tabs` | Each tab writes back the whole map it has in memory, so one tab wipes the count another has set | [17](../../../corpus/briefs/todo/17-two-tabs-share-what-waits.md) |
 
 ### Fixed
 
@@ -50,6 +49,15 @@ A refusal the server means drops only the count that was sent, and says nothing 
 the server refuses is still not tried again
 ([brief 15](../../../corpus/briefs/todo/15-a-page-that-could-not-read-today-asks-again.md)); the model has no refused
 `GET`.
+
+A count carries when it was set, and the server refuses one that is older than what it has
+(`SetTimes`, [brief 16](../../../corpus/briefs/done/16-an-older-count-never-replaces-a-newer-one.md)). `today` and
+`today-tabs-order` hold. The old code stays as two configs that break `NewestCountStays`:
+
+| Config | What happened |
+|---|---|
+| `arrival-order` | The phone set 1 without a network. The laptop set 2. The phone came back and sent its 1, and the server had 1 |
+| `arrival-tabs` | A tab that was asleep sent a count again that another tab had replaced long ago |
 
 What the runs of the fixes said:
 
@@ -87,7 +95,11 @@ The first needs Java 11 or later and takes one to three minutes. It downloads TL
 
 - One page, two tabs of one browser, or two devices; not two tabs and a second device at once. Three taps in all, two in
   `fixed-devices`. Days have one or two boxes instead of four, and there is one day or three.
-- The set time in fixes 16 and 17 is the true order of the taps: every device's clock is right.
+- The set time is the true order of the taps: every device's clock is right. `sync.test.ts` has a clock that runs an
+  hour behind and `routes.test.ts` one that runs ahead. A count set without a network on a device that runs ahead can
+  still replace a newer one.
+- Counts stored before the set times (a plain number, taken as set when its day began) are left out, and so is a page
+  from before them, whose counts are set on arrival.
 - A page reads and writes `localStorage` in one step. Browsers don't promise that between two tabs, but one person would
   have to tap in both within the same millisecond.
 - "Until another device changes it": a page that stays open doesn't hear of a tap made elsewhere before it asks again,

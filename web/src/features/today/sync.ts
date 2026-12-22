@@ -1,11 +1,21 @@
-import { addDays, dayOf, dayStart, type DayWriteResult, type Today } from "@orangery/shared";
+import { addDays, dayOf, dayStart, dayWriteSchema, isDay, type DayWriteResult, type Today } from "@orangery/shared";
 import { ApiError, isApiError } from "../../lib/api";
-import { moveToDay, type Pending } from "./model";
+import { moveToDay, type Count, type Pending } from "./model";
 
 /** Where the counts waiting to be sent are kept, so they outlive a closed page. */
 export interface PendingStore {
   load(): Pending;
   save(pending: Pending): void;
+}
+
+/**
+ * One stored entry as a count, or null when it isn't one. Pages from before the set times stored a plain number, which
+ * counts as set when its day began.
+ */
+function storedCount(day: string, value: unknown): Count | null {
+  const entry = dayWriteSchema.safeParse(typeof value === "number" ? { bottles: value } : value);
+  if (!isDay(day) || !entry.success) return null;
+  return { bottles: entry.data.bottles, setAt: entry.data.setAt ?? dayStart(day) };
 }
 
 /** A pending store in localStorage under one key; a broken or missing entry reads as nothing waiting. */
@@ -15,9 +25,12 @@ export function storedPending(key: string, storage: Storage): PendingStore {
       try {
         const value: unknown = JSON.parse(storage.getItem(key) ?? "{}");
         if (typeof value !== "object" || value === null) return {};
-        return Object.fromEntries(
-          Object.entries(value).filter((entry): entry is [string, number] => Number.isInteger(entry[1])),
-        );
+        const pending: Record<string, Count> = {};
+        for (const [day, entry] of Object.entries(value)) {
+          const count = storedCount(day, entry);
+          if (count !== null) pending[day] = count;
+        }
+        return pending;
       } catch {
         return {};
       }
@@ -31,7 +44,7 @@ export function storedPending(key: string, storage: Storage): PendingStore {
 
 export interface SyncTransport {
   fetchToday(): Promise<Today>;
-  sendDay(day: string, bottles: number): Promise<DayWriteResult>;
+  sendDay(day: string, count: Count): Promise<DayWriteResult>;
 }
 
 export interface SyncState {
@@ -88,7 +101,7 @@ function isRetryable({ code, status }: ApiError): boolean {
 /**
  * Keeps Today in step with the server. One loop sends the waiting counts, oldest day first, and then asks for Today,
  * one request at a time, so a late answer never overwrites a newer one. A count is set rather than added, so sending
- * one twice is harmless.
+ * one twice is harmless, and it carries when it was set, so the server can refuse one that is older than what it has.
  */
 export function createDaySync(
   transport: SyncTransport,
@@ -147,12 +160,12 @@ export function createDaySync(
   }
 
   /** Sends the oldest waiting count; false when the loop should stop. */
-  async function sendOne(day: string, bottles: number): Promise<boolean> {
+  async function sendOne(day: string, count: Count): Promise<boolean> {
     try {
-      const result = await transport.sendDay(day, bottles);
+      const result = await transport.sendDay(day, count);
       cameOnline();
       const pending = { ...state.pending };
-      if (pending[day] === bottles) delete pending[day];
+      if (pending[day]?.setAt === count.setAt) delete pending[day];
       store.save(pending);
       update({ answer: result.today, pending, loadError: null });
       events.onWritten?.(result);
@@ -167,7 +180,7 @@ export function createDaySync(
       refreshWanted = true;
       const pending = { ...state.pending };
       // A newer count was set while this one was on its way: it goes next and gets its own answer.
-      if (pending[day] !== bottles) return true;
+      if (pending[day]?.setAt !== count.setAt) return true;
       delete pending[day];
       setPending(pending);
       events.onRefused?.(day, failure);
@@ -197,9 +210,9 @@ export function createDaySync(
       for (;;) {
         if (stopped) return;
         const day = Object.keys(state.pending).sort()[0];
-        const bottles = day === undefined ? undefined : state.pending[day];
-        if (day !== undefined && bottles !== undefined) {
-          if (!(await sendOne(day, bottles))) return;
+        const count = day === undefined ? undefined : state.pending[day];
+        if (day !== undefined && count !== undefined) {
+          if (!(await sendOne(day, count))) return;
         } else if (refreshWanted) {
           if (!(await fetchOne())) return;
         } else {
@@ -210,6 +223,12 @@ export function createDaySync(
       running = false;
       scheduleMidnight();
     }
+  }
+
+  /** When a tap on a day is set: now, but always after the counts this page knows, whatever its clock says. */
+  function setTimeFor(day: string): number {
+    const known = Math.max(state.answer?.setAt[day] ?? 0, state.pending[day]?.setAt ?? 0);
+    return Math.max(now(), known + 1);
   }
 
   function refresh(): void {
@@ -226,7 +245,7 @@ export function createDaySync(
       };
     },
     set(day, bottles) {
-      setPending({ ...state.pending, [day]: bottles });
+      setPending({ ...state.pending, [day]: { bottles, setAt: setTimeFor(day) } });
       void run();
     },
     refresh,

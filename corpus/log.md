@@ -81,7 +81,7 @@ before it became a brief. Nothing was built.
 
 ## [2026-12-22] done | Brief 10: a checked model of the day sync, and charts of the main flows
 
-[Brief 10](briefs/done/10-a-checked-model-of-the-day-sync.md) is built in the commit ending in "(brief 10)", after d8714be for house-style 1.11.0. The skill `verify-day-sync` runs the day sync in every order and found five faults: the three suspicions, the third as two faults, and a page that stops asking after an unreadable answer. Each has a replay in `sync.replay.test.ts` and a brief: [13](briefs/done/13-a-refused-count-leaves-a-newer-one-waiting.md), [14](briefs/todo/14-a-page-that-was-left-stops-writing.md), [15](briefs/todo/15-a-page-that-could-not-read-today-asks-again.md), [16](briefs/todo/16-an-older-count-never-replaces-a-newer-one.md) and [17](briefs/todo/17-two-tabs-share-what-waits.md). The one to fix first is 16, with 13 before it. `docs/user-flows.md` has the four main flows. No product code changed. See [tracker.md](wiki/tracker.md).
+[Brief 10](briefs/done/10-a-checked-model-of-the-day-sync.md) is built in the commit ending in "(brief 10)", after d8714be for house-style 1.11.0. The skill `verify-day-sync` runs the day sync in every order and found five faults: the three suspicions, the third as two faults, and a page that stops asking after an unreadable answer. Each has a replay in `sync.replay.test.ts` and a brief: [13](briefs/done/13-a-refused-count-leaves-a-newer-one-waiting.md), [14](briefs/todo/14-a-page-that-was-left-stops-writing.md), [15](briefs/todo/15-a-page-that-could-not-read-today-asks-again.md), [16](briefs/done/16-an-older-count-never-replaces-a-newer-one.md) and [17](briefs/todo/17-two-tabs-share-what-waits.md). The one to fix first is 16, with 13 before it. `docs/user-flows.md` has the four main flows. No product code changed. See [tracker.md](wiki/tracker.md).
 
 ## [2026-12-22] todo | Tasks 18 to 24 filed: a deeper improvements sweep
 
@@ -115,3 +115,10 @@ The model of the day sync follows (`KeepsUnread`), and four replays of the old p
 
 A refused write drops only the count that was sent; while a newer one waits, nothing is said. The `today` configs of the
 day sync model have `RefusalKeepsNewer`.
+
+## [2026-12-22] done | Brief 16: an older count never replaces a newer one
+
+A count is sent with the time it was set, `days.changed_at` holds that time, and the server answers an older one with
+409 `older_count`. No migration: the column keeps its format. Of the model's findings, `today` and `today-tabs-order`
+now hold, and their two replays pass as plain tests. Filed with it:
+[a write the page can never finish holds up the sync](todos/a-write-that-never-goes-through-holds-up-the-sync.md).

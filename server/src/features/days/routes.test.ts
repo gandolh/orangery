@@ -1,5 +1,6 @@
 import { dayWriteResultSchema, errorBodySchema, todaySchema, type Today } from "@orangery/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { databasePath, openDb } from "../../db/open.js";
 import { startSignedInApp, type SignedInTestApp } from "../../testing/testApp.js";
 
 let clock: Date;
@@ -25,12 +26,12 @@ async function getToday(): Promise<Today> {
   return todaySchema.parse(res.json());
 }
 
-function put(day: string, bottles: unknown) {
-  return t.inject({ method: "PUT", url: `/api/days/${day}`, payload: { bottles } });
+function put(day: string, bottles: unknown, setAt?: unknown) {
+  return t.inject({ method: "PUT", url: `/api/days/${day}`, payload: { bottles, setAt } });
 }
 
-async function putOk(day: string, bottles: number): Promise<Today> {
-  const res = await put(day, bottles);
+async function putOk(day: string, bottles: number, setAt?: number): Promise<Today> {
+  const res = await put(day, bottles, setAt);
   expect(res.statusCode, res.body).toBe(200);
   return dayWriteResultSchema.parse(res.json()).today;
 }
@@ -132,6 +133,88 @@ describe("PUT /api/days/:day", () => {
     const broken = await putOk("2027-03-13", 4);
     expect(broken.streak).toBe(1);
     expect(broken.streakBefore).toBe(2);
+  });
+
+  describe("with the time a count was set", () => {
+    const DAY = "2027-03-10";
+    const EIGHT = Date.parse("2027-03-10T08:00:00Z");
+    const NINE = Date.parse("2027-03-10T09:00:00Z");
+    const TEN = Date.parse("2027-03-10T10:00:00Z");
+
+    it("refuses a count set before the stored one and changes nothing, the coins included", async () => {
+      const full = await putOk(DAY, 4, NINE);
+      expect(full).toMatchObject({ bottles: 4, streak: 1, garden: { coins: 1 }, setAt: { [DAY]: NINE } });
+
+      const res = await put(DAY, 1, EIGHT);
+      expect(res.statusCode).toBe(409);
+      expect(errorBodySchema.parse(res.json()).error.code).toBe("older_count");
+      expect(await getToday()).toEqual(full);
+    });
+
+    it("takes the same count again, and a newer one", async () => {
+      await putOk(DAY, 2, NINE);
+      expect(await putOk(DAY, 2, NINE)).toMatchObject({ bottles: 2, setAt: { [DAY]: NINE } });
+      expect(await putOk(DAY, 1, NINE + 1)).toMatchObject({ bottles: 1, setAt: { [DAY]: NINE + 1 } });
+    });
+
+    it("stores a time in the future as now, so a clock that runs ahead can't lock the day", async () => {
+      expect((await putOk(DAY, 1, TEN + 86_400_000)).setAt).toEqual({ [DAY]: TEN });
+      clock = new Date(TEN + 60_000);
+      expect((await putOk(DAY, 2, TEN + 60_000)).bottles).toBe(2);
+    });
+
+    it("takes a count without a time as set on arrival", async () => {
+      await putOk(DAY, 1, NINE);
+      expect(await putOk(DAY, 2)).toMatchObject({ bottles: 2, setAt: { [DAY]: TEN } });
+    });
+
+    it("still takes the next tap after the server's own clock was set back", async () => {
+      await putOk(DAY, 1, TEN);
+      clock = new Date(TEN - 60_000);
+      expect((await putOk(DAY, 2, TEN + 1)).bottles).toBe(2);
+      expect((await putOk(DAY, 3)).bottles).toBe(3);
+    });
+
+    it("answers with the set times of today and yesterday only", async () => {
+      await putOk(DAY, 1, NINE);
+      setBucharestTime("2027-03-11T09:00:00");
+      const dawn = Date.parse("2027-03-11T06:00:00Z");
+      expect((await putOk("2027-03-11", 1, dawn)).setAt).toEqual({ [DAY]: NINE, "2027-03-11": dawn });
+      setBucharestTime("2027-03-12T09:00:00");
+      expect((await getToday()).setAt).toEqual({ "2027-03-11": dawn });
+    });
+
+    it("refuses a time that isn't one", async () => {
+      for (const setAt of [-1, 1.5, "2027-03-10T09:00:00Z", null]) {
+        const res = await put(DAY, 1, setAt);
+        expect(res.statusCode, String(setAt)).toBe(400);
+        expect(errorBodySchema.parse(res.json()).error.code).toBe("validation");
+      }
+      expect((await getToday()).bottles).toBe(0);
+    });
+
+    it("keeps every day a server from before the set times wrote, each set when it arrived", async () => {
+      await getToday();
+      const db = openDb(databasePath(t.dataDir));
+      try {
+        // That server stored the time a count arrived, as toISOString writes it.
+        db.exec(`
+          UPDATE owners SET first_day = '2027-03-08';
+          INSERT INTO days (user_id, day, bottles, credited_to, changed_at)
+            SELECT user_id, '2027-03-08', 4, 'mint', '2027-03-08T18:00:00.000Z' FROM owners
+            UNION ALL SELECT user_id, '2027-03-09', 4, 'mint', '2027-03-09T18:00:00.000Z' FROM owners
+            UNION ALL SELECT user_id, '2027-03-10', 3, NULL, '2027-03-10T09:00:00.000Z' FROM owners;
+        `);
+      } finally {
+        db.close();
+      }
+
+      const today = await getToday();
+      expect(today.week.slice(-3).map(({ bottles }) => bottles)).toEqual([4, 4, 3]);
+      expect(today.setAt).toEqual({ "2027-03-09": Date.parse("2027-03-09T18:00:00Z"), [DAY]: NINE });
+      expect((await put(DAY, 1, EIGHT)).statusCode).toBe(409);
+      expect(await putOk(DAY, 4, NINE + 1)).toMatchObject({ bottles: 4, streak: 3 });
+    });
   });
 
   it("refuses a write from another site", async () => {

@@ -1,8 +1,8 @@
-import type { DayWriteResult, Today } from "@orangery/shared";
+import { dayStart, type DayWriteResult, type Today } from "@orangery/shared";
 import { todayAnswer } from "../../testing/today";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../lib/api";
-import type { Pending } from "./model";
+import type { Count, Pending } from "./model";
 import { createDaySync, type DaySync, type PendingStore, type SyncOptions } from "./sync";
 
 // The paths TLC found in the model of the day sync (.claude/skills/verify-day-sync), walked on the real code. Each
@@ -30,21 +30,30 @@ interface HeldRequest {
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve));
 
 /**
- * A stand-in for the API that holds each request until the test says what becomes of it. Like the real one, it keeps
- * the last count it gets.
+ * A stand-in for the API that holds each request until the test says what becomes of it. Like the real one, it refuses
+ * a count that was set before the one it has.
  */
 function heldServer() {
-  const counts = new Map<string, number>();
+  const counts = new Map<string, Count>();
   const held: HeldRequest[] = [];
   let holding = true;
-  const answer = (): Today => todayAnswer(TODAY, "2027-03-01", (day) => counts.get(day) ?? 0);
+  const answer = (): Today => ({
+    ...todayAnswer(TODAY, "2027-03-01", (day) => counts.get(day)?.bottles ?? 0),
+    setAt: Object.fromEntries([...counts].map(([day, { setAt }]) => [day, setAt])),
+  });
 
   function hold<T>(what: string, work: () => T): Promise<T> {
-    if (!holding) return Promise.resolve(work());
+    if (!holding) return new Promise((resolve) => resolve(work()));
     return new Promise<T>((resolve, reject) => {
-      let result: T | undefined;
+      let sendAnswer: (() => void) | undefined;
       const reachesTheServer = () => {
-        result ??= work();
+        if (sendAnswer !== undefined) return;
+        try {
+          const result = work();
+          sendAnswer = () => resolve(result);
+        } catch (refusal) {
+          sendAnswer = () => reject(refusal);
+        }
       };
       const fail = (error: ApiError) => {
         reject(error);
@@ -55,7 +64,7 @@ function heldServer() {
         reachesTheServer,
         isAnswered() {
           reachesTheServer();
-          resolve(result as T);
+          sendAnswer?.();
           return settle();
         },
         isCutOff: () => fail(new ApiError(200, "bad_response", "cut off")),
@@ -65,7 +74,7 @@ function heldServer() {
   }
 
   return {
-    count: () => counts.get(TODAY) ?? 0,
+    count: () => counts.get(TODAY)?.bottles ?? 0,
     /** The oldest request the test hasn't taken yet. */
     next(): HeldRequest {
       const request = held.shift();
@@ -78,9 +87,10 @@ function heldServer() {
     },
     transport: {
       fetchToday: () => hold("GET", answer),
-      sendDay: (day: string, bottles: number): Promise<DayWriteResult> =>
-        hold(`PUT ${bottles}`, () => {
-          counts.set(day, bottles);
+      sendDay: (day: string, count: Count): Promise<DayWriteResult> =>
+        hold(`PUT ${count.bottles}`, () => {
+          if (count.setAt < (counts.get(day)?.setAt ?? 0)) throw new ApiError(409, "older_count", "older");
+          counts.set(day, count);
           return { today: answer(), cheer: null };
         }),
     },
@@ -104,8 +114,12 @@ afterEach(() => {
   for (const page of pages.splice(0)) page.stop();
 });
 
+/** Every device's clock, right to the millisecond: each look at it is later than the one before. */
+let clock = dayStart(TODAY) + 9 * 3_600_000;
+const now = () => (clock += 1);
+
 function openPage(server: ReturnType<typeof heldServer>, store: PendingStore, options?: SyncOptions): DaySync {
-  const page = createDaySync(server.transport, store, {}, options);
+  const page = createDaySync(server.transport, store, {}, { now, ...options });
   pages.push(page);
   page.refresh();
   return page;
@@ -137,7 +151,7 @@ describe("two devices: a count from the morning, sent in the evening", () => {
     expect(await walk()).toMatchObject({ atNoon: 2, sentInTheEvening: "PUT 1" });
   });
 
-  it.fails("keeps the newer count", async () => {
+  it("keeps the newer count", async () => {
     expect((await walk()).atNight).toBe(2);
   });
 });
@@ -159,7 +173,7 @@ describe("a count set while an earlier one is on its way", () => {
   }
 
   it("waits when the first one's answer can't be read", async () => {
-    expect(await walk()).toMatchObject({ cutOff: "PUT 1", waited: { [TODAY]: 2 } });
+    expect(await walk()).toMatchObject({ cutOff: "PUT 1", waited: { [TODAY]: { bottles: 2 } } });
   });
 
   it("is still sent", async () => {
@@ -192,11 +206,11 @@ describe("a page left for Plants while its count is on the way", () => {
   }
 
   it("gets its answer after the next page has set a newer count", async () => {
-    expect(await walk()).toMatchObject({ late: "PUT 1", waited: { [TODAY]: 2 } });
+    expect(await walk()).toMatchObject({ late: "PUT 1", waited: { [TODAY]: { bottles: 2 } } });
   });
 
   it.fails("leaves the waiting counts alone", async () => {
-    expect((await walk()).waitsAfter).toEqual({ [TODAY]: 2 });
+    expect((await walk()).waitsAfter).toEqual({ [TODAY]: { bottles: 2, setAt: expect.any(Number) } });
   });
 
   it.fails("loses no count when the next page closes too", async () => {
@@ -226,7 +240,7 @@ describe("two tabs of one browser", () => {
   }
 
   it("has one tab answered for the old count while the other's newer one waits", async () => {
-    expect(await closedTab()).toMatchObject({ other: "PUT 1", waited: { [TODAY]: 2 } });
+    expect(await closedTab()).toMatchObject({ other: "PUT 1", waited: { [TODAY]: { bottles: 2 } } });
   });
 
   it.fails("keeps a closed tab's count", async () => {
@@ -258,7 +272,7 @@ describe("two tabs of one browser", () => {
     expect(await sleepingTab()).toMatchObject({ before: 2, old: "PUT 1" });
   });
 
-  it.fails("brings no old count back", async () => {
+  it("brings no old count back", async () => {
     expect((await sleepingTab()).atTheEnd).toBe(2);
   });
 });
@@ -279,7 +293,7 @@ describe("Today with an answer the page can't read", () => {
   }
 
   it("leaves a count waiting that was set meanwhile", async () => {
-    expect(await tapDuringTheGet()).toMatchObject({ failed: "GET", waits: { [TODAY]: 1 } });
+    expect(await tapDuringTheGet()).toMatchObject({ failed: "GET", waits: { [TODAY]: { bottles: 1 } } });
   });
 
   it("sends that count without another tap", async () => {

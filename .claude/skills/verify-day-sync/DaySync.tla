@@ -1,8 +1,8 @@
 ------------------------------ MODULE DaySync ------------------------------
 (***************************************************************************)
 (* The day sync: a tap sets a day's count on the page, the count waits in  *)
-(* localStorage, one loop per page sends it, and the server keeps the last *)
-(* count it gets for a day. One action is what runs between two awaits in  *)
+(* localStorage, one loop per page sends it, and the server keeps the      *)
+(* count that was set last. One action is what runs between two awaits in  *)
 (* web/src/features/today/sync.ts, or one transaction on the server.       *)
 (***************************************************************************)
 EXTENDS Naturals
@@ -18,8 +18,8 @@ CONSTANTS
   BadAnswers,    \* TRUE: an answer can be one the page can't use: cut off on its way, or a 5xx
   Stragglers,    \* TRUE: a request its page gave up on can still reach the server later
 
-  \* The code today has AcceptKeepsNewer, RefusalKeepsNewer and KeepsUnread TRUE and
-  \* the rest FALSE. Each of the rest is a fix.
+  \* The code today has AcceptKeepsNewer, RefusalKeepsNewer, KeepsUnread and SetTimes TRUE
+  \* and the rest FALSE. Each of the rest is a fix.
   AcceptKeepsNewer,   \* an accepted count leaves the map only if no newer tap replaced it
   RefusalKeepsNewer,  \* the same for a refused count
   SetTimes,           \* a count carries when it was set, and the server refuses an older one
@@ -251,7 +251,8 @@ ClosePage(p) ==
 -----------------------------------------------------------------------------
 (* The server *)
 
-(* writeDay(): today and yesterday are open; the last count to arrive is kept. *)
+(* writeDay(): today and yesterday are open. With SetTimes a count set before the stored one is refused; *)
+(* without it the last count to arrive is kept.                                                          *)
 Refusal(r) ==
   IF r.day # today /\ r.day + 1 # today THEN "closed"
   ELSE IF SetTimes /\ r.n < server[r.day].n THEN "older"

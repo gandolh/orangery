@@ -9,6 +9,7 @@ export const ERROR_STATUS = {
   not_found: 404,
   conflict: 409,
   day_closed: 409,
+  older_count: 409,
   already_owned: 409,
   not_enough_coins: 409,
   not_owned: 409,

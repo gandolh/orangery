@@ -8,14 +8,16 @@
   ],
   "runs": {
     "DaySync.today-one-page.cfg": "holds",
-    "DaySync.today.cfg": "NewestCountStays",
+    "DaySync.today.cfg": "holds",
     "DaySync.today-refused.cfg": "holds",
     "DaySync.today-left.cfg": "StoppedPageIsSilent",
     "DaySync.today-left-lost.cfg": "NoCountIsLost",
     "DaySync.today-tabs.cfg": "NoCountIsLost",
-    "DaySync.today-tabs-order.cfg": "NewestCountStays",
+    "DaySync.today-tabs-order.cfg": "holds",
     "DaySync.today-unsent.cfg": "holds",
     "DaySync.today-old-count.cfg": "holds",
+    "DaySync.arrival-order.cfg": "NewestCountStays",
+    "DaySync.arrival-tabs.cfg": "NewestCountStays",
     "DaySync.no-check.cfg": "NoCountIsLost",
     "DaySync.fix-refused.cfg": "holds",
     "DaySync.fix-left.cfg": "holds",
@@ -35,12 +37,12 @@
   },
   "confirmed": {
     "code": {
-      "web/src/features/today/sync.ts": "2537669e7798a35c165fd3c60293482cb12b0293",
-      "web/src/features/today/useToday.ts": "8ce4a8621c5949872539db65be4d57427388ff41",
-      "server/src/features/days/routes.ts": "8e06e83f34287960346b7f0b591ab1bcec5111db",
-      "server/src/features/days/today.ts": "aa9e5b4a2793fd00c55f818a25aff91a7aee17a8",
-      "server/src/features/days/store.ts": "ed2ca5780418266487cd1e0842e1d5f45c5e8e56"
+      "web/src/features/today/sync.ts": "346528db07456b2b1884371a7e347fa18436d0a7",
+      "web/src/features/today/useToday.ts": "07ed6d082c6ea8cb814d186bdb8bf12e2a17789a",
+      "server/src/features/days/routes.ts": "2c4da9e984e12074bec66f2fbb0e50e583314962",
+      "server/src/features/days/today.ts": "18b9897f8c32bab4fffad121dcbd55600121a397",
+      "server/src/features/days/store.ts": "2494da0ed75e6580dd730d74a154a9e501e39ce1"
     },
-    "model": "29f5054e5ddff48ac7eecd606784dee93e9d4d7e7dc6acd8952becc01389408e"
+    "model": "2077fe3f129dddf5aad75113bfe1e344226906bd329536ff6228d71ddaaaaf8f"
   }
 }

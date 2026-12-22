@@ -9,12 +9,19 @@ import {
   type TodayCounts,
 } from "@orangery/shared";
 
+/** A day's count as it was set on this device. */
+export interface Count {
+  bottles: number;
+  /** When it was set, in milliseconds since 1970. It tells two counts for one day apart, and which is newer. */
+  setAt: number;
+}
+
 /** Counts set on this device that the server hasn't confirmed yet, one per day. */
-export type Pending = Readonly<Record<string, number>>;
+export type Pending = Readonly<Record<string, Count>>;
 
 function lookupIn(answer: Today, pending: Pending): (day: string) => number {
   const known = new Map(answer.week.map((entry) => [entry.day, entry.bottles]));
-  return (day) => pending[day] ?? known.get(day) ?? 0;
+  return (day) => pending[day]?.bottles ?? known.get(day) ?? 0;
 }
 
 /**
@@ -24,6 +31,7 @@ function lookupIn(answer: Today, pending: Pending): (day: string) => number {
 function withCounts(answer: Today, counts: TodayCounts): Today {
   const { garden } = answer;
   return {
+    ...answer,
     ...counts,
     garden: { ...garden, sill: { ...garden.sill, mood: moodOf(counts) }, nextPay: payFor(counts.streak + 1) },
   };

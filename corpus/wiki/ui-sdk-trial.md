@@ -188,6 +188,8 @@ the reminder's switch and card are unchanged.
 
 Brief 11 (2026-12-22, the sync keeps a count while the server is down) touched no ui-sdk part.
 Brief 13 (2026-12-22, a refused count leaves a newer one waiting) touched none either.
+Brief 16 (2026-12-22, an older count never replaces a newer one) added one line to a toast. Easier:
+the toast's words can be tested in jsdom with the app's own `Overlays` and no mock.
 
 ## Verdict
 

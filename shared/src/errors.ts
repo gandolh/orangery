@@ -8,6 +8,7 @@ export const ERROR_CODES = [
   "not_found",
   "conflict",
   "day_closed",
+  "older_count",
   "already_owned",
   "not_enough_coins",
   "not_owned",

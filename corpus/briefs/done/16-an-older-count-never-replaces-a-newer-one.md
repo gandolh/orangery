@@ -72,3 +72,28 @@ All settled. None is open.
 - Page tests: a stored plain number is read and sent; `older_count` drops the count, says so and asks for Today.
 - `check-models.mjs run` gives the recorded result for every config.
 - `npm run check` exits 0. Deploy step: server and web, the owner's.
+
+## Outcome
+
+Built on 2026-12-22 in the commit ending in "(brief 16)". `days.changed_at` keeps its format, so there is no migration;
+a test lays down rows as the server before this wrote them, and every day is kept.
+
+Three choices the brief left open:
+
+- **Today's new field is `setAt`, a map from day to milliseconds** for the open days that have a count. It may be
+  missing, so a page from this brief also works against a server from before it.
+- **The server's cap is its own clock or the stored time, whichever is later.** Without that, a server clock set back by
+  a second would refuse the next tap as older. A count without `setAt` is always taken.
+- **A tap is also set after the count that already waits on the page.** Two taps within one millisecond would
+  otherwise look like one, and the answer to the first would drop the second.
+
+What pages and servers of different ages do together: a page from before this sends no `setAt` and drops the new field,
+so its counts win on arrival, as before. A new page against an old server sends a `setAt` that is ignored. An old page
+that reads `localStorage` written by a new one finds nothing waiting, and its next tap writes over what waits; that
+takes both open in one browser, or going back to an older page.
+
+What stays: a device whose clock runs ahead can still replace a newer count with one it set without a network. And a
+count stored as a plain number by an old page counts as set at midnight, so if that device had already sent a count
+the same day, the waiting one is refused once, with the message.
+
+The model keeps the old code as `arrival-order` and `arrival-tabs`, which break `NewestCountStays`.

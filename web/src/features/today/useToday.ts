@@ -7,20 +7,24 @@ import { createDaySync, storedPending, type DaySync, type SyncState, type SyncTr
 
 const transport: SyncTransport = {
   fetchToday: () => apiRequest("/api/today", { schema: todaySchema }),
-  sendDay: (day, bottles) =>
-    apiRequest(`/api/days/${day}`, { method: "PUT", body: { bottles }, schema: dayWriteResultSchema }),
+  sendDay: (day, count) => apiRequest(`/api/days/${day}`, { method: "PUT", body: count, schema: dayWriteResultSchema }),
 };
 
 const NOTHING_YET: SyncState = { answer: null, pending: {}, waiting: false, loadError: null };
 
+function whyRefused(day: string, error: ApiError): string {
+  switch (error.code) {
+    case "day_closed":
+      return `The count for ${longDay(day)} came too late: only today and yesterday can change.`;
+    case "older_count":
+      return `Another device has a newer count for ${longDay(day)}.`;
+    default:
+      return error.message;
+  }
+}
+
 function sayRefused(day: string, error: ApiError): void {
-  notify("A bottle wasn't saved", {
-    description:
-      error.code === "day_closed"
-        ? `The count for ${longDay(day)} came too late: only today and yesterday can change.`
-        : error.message,
-    urgent: true,
-  });
+  notify("A bottle wasn't saved", { description: whyRefused(day, error), urgent: true });
 }
 
 /** A cheer to play, numbered so the same kind twice plays twice. */

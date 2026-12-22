@@ -26,6 +26,6 @@ export const dayRoutes: FastifyPluginAsyncZod<DayRoutesOptions> = async (app, { 
       },
     },
     (request) =>
-      db.transaction(() => writeDay(stores, currentUserId(request), request.params.day, request.body.bottles, now()))(),
+      db.transaction(() => writeDay(stores, currentUserId(request), request.params.day, request.body, now()))(),
   );
 };
