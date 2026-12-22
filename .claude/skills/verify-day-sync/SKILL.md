@@ -17,10 +17,11 @@ midnight.
 | `NewestCountStays` | An older count never replaces a newer one for the same day | A full day becomes a short one, and its coins and the streak go with it |
 | `PageShowsTheServersCount` | Once nothing waits, the page shows what the server has | The boxes are wrong until the page is shown again |
 | `StoppedPageIsSilent` | A page that was closed or replaced never writes to the waiting counts again | A newer count is wiped from the device |
+| `TapCountsForItsDay` | A tap counts for the day it is made on | A tap in the morning takes a bottle back from yesterday, and the streak and coins go with it |
 
 ## What it found
 
-One page that stays open keeps all five rules, over three days and with the network
+One page that stays open keeps all six rules, over three days and with the network
 going at any moment (`today-one-page`). `no-check` takes out the check that `sendOne` makes before it drops an accepted
 count, and breaks the first rule, so the model can see it.
 
@@ -76,6 +77,16 @@ that step, and `today-unsent` holds with it. The old code stays as a config that
 |---|---|
 | `refused-get` | A tap set 1 while a `GET` was on its way. Something in front of the server refused the `GET`, the loop ended, and nothing sent the 1 |
 
+A page moves to the phone's day when it is shown again, comes online or is tapped, before it asks. A tap on boxes whose
+day is over counts nothing
+(`MovesFirst`, [brief 18](../../../corpus/briefs/done/18-a-tap-counts-for-the-day-it-is-made-on.md)). `today-one-page`
+holds with it. This one was found in a browser, not by TLC; its rule came with the fix, and its tests are in
+`sync.test.ts`. The old code stays as a config that breaks `TapCountsForItsDay`:
+
+| Config | What happened |
+|---|---|
+| `yesterdays-boxes` | Midnight passed while the page still had Tuesday's boxes. The first tap on Wednesday counted for Tuesday |
+
 What the runs of the fixes said:
 
 - Fixes 13, 14 and 15 each hold alone (`fix-refused`, `fix-left`, `fix-asks`).
@@ -114,6 +125,11 @@ The first needs Java 11 or later and takes one to three minutes. It downloads TL
   in `fixed-devices`, `today-tabs`, `today-tabs-order` and `own-copies`. Days have one or two boxes instead of four, and
   there is one day or three. Two tabs with two boxes and three taps hold too, but take over a minute, so a busy machine
   passes the 120 seconds a config may run.
+- Two tabs over midnight aren't among the configs, since two days take them past the 120 seconds. They held too, with two
+  taps, in a run without the limit. `sync.test.ts` has a tab with yesterday's boxes next to a count for today.
+- The device's day is the server's day, and midnight comes to both at once. The model tells the day on the page from that
+  day, but not a device whose clock is days off, or seconds off at midnight. `sync.test.ts` has those: a day ahead, a day
+  behind, and a request that crosses midnight. How long the page waits between two questions is left out too.
 - The set time is the true order of the taps: every device's clock is right. `sync.test.ts` has a clock that runs an
   hour behind and `routes.test.ts` one that runs ahead. A count set without a network on a device that runs ahead can
   still replace a newer one.

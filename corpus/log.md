@@ -88,7 +88,7 @@ before it became a brief. Nothing was built.
 An agent read this repo and ran it on made-up data, and each finding was checked again in the code before it became a
 brief. Nothing was built.
 
-- [Task 18](briefs/todo/18-a-tap-counts-for-the-day-it-is-made-on.md), A tap counts for the day it is made on: a page
+- [Task 18](briefs/done/18-a-tap-counts-for-the-day-it-is-made-on.md), A tap counts for the day it is made on: a page
   from last night moves to the new day before it takes a tap, so a morning tap no longer empties yesterday.
 - [Task 19](briefs/todo/19-orangery-opens-without-a-signal.md), Orangery opens without a signal: the installed app
   opens on today's boxes without a network, takes taps, and catches up by itself.
@@ -141,3 +141,9 @@ count until then.
 
 Every `GET` of Today that fails is tried again after 30 seconds, except when the session has ended. The model has the
 refusal as a step of its own, and `refused-get` keeps the old code. All five faults the model found are fixed.
+
+## [2026-12-22] done | Brief 18: a tap counts for the day it is made on
+
+A page whose day is over moves to the new day before it asks the server, counted on the device's own clock, and the tap
+that finds it there counts nothing. The question to a server that is behind goes from every 5 seconds to once an hour.
+The day sync model has a sixth rule, `TapCountsForItsDay`; `yesterdays-boxes` keeps the old code.

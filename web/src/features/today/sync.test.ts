@@ -1,4 +1,4 @@
-import { dayStart, todaySchema, type Today } from "@orangery/shared";
+import { addDays, dayStart, todaySchema, type Today } from "@orangery/shared";
 import { todayAnswer } from "../../testing/today";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, apiRequest } from "../../lib/api";
@@ -11,16 +11,20 @@ const TODAY = "2027-03-10";
 const NINE = dayStart(TODAY) + 9 * 3_600_000;
 const atNine = (bottles: number): Count => ({ bottles, setAt: NINE });
 
-/** A stand-in for the API: it keeps counts by day, refuses closed days and older counts, and can drop off the network. */
-function fakeServer(today = TODAY) {
+/**
+ * A stand-in for the API: it keeps counts by day, takes them for its today and yesterday, refuses older ones, and can
+ * drop off the network.
+ */
+function fakeServer() {
   const counts = new Map<string, Count>();
   const server = {
+    today: TODAY,
     online: true,
     writes: [] as [string, number][],
     counts,
     answer(): Today {
       return {
-        ...todayAnswer(today, "2027-03-01", (day) => counts.get(day)?.bottles ?? 0),
+        ...todayAnswer(server.today, "2027-03-01", (day) => counts.get(day)?.bottles ?? 0),
         setAt: Object.fromEntries([...counts].map(([day, { setAt }]) => [day, setAt])),
       };
     },
@@ -31,7 +35,8 @@ function fakeServer(today = TODAY) {
       },
       sendDay: (day: string, count: Count) => {
         if (!server.online) return Promise.reject(new ApiError(0, "network", "offline"));
-        if (day < "2027-03-09") return Promise.reject(new ApiError(409, "day_closed", "closed"));
+        if (day !== server.today && day !== addDays(server.today, -1))
+          return Promise.reject(new ApiError(409, "day_closed", "closed"));
         if (count.setAt < (counts.get(day)?.setAt ?? 0)) {
           return Promise.reject(new ApiError(409, "older_count", "older"));
         }
@@ -59,6 +64,7 @@ const syncs: DaySync[] = [];
 afterEach(() => {
   for (const sync of syncs.splice(0)) sync.stop();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 /** The error the real apiRequest throws when fetch brings back this response. */
@@ -376,6 +382,174 @@ describe("createDaySync", () => {
     const sync = start(server.transport, memoryStore());
     await vi.waitFor(() => expect(sync.state().loadError?.code).toBe("network"));
     expect(sync.state().answer).toBeNull();
+  });
+});
+
+describe("a page still open when its day is over", () => {
+  const TOMORROW = "2027-03-11";
+  const HOUR = 3_600_000;
+  const DAY = 24 * HOUR;
+
+  /** A page that has shown TODAY, with four bottles, since nine in the evening; its clock is `clockIsOff` from the server's. */
+  async function fromLastNight(clockIsOff = 0) {
+    const server = fakeServer();
+    server.counts.set(TODAY, { bottles: 4, setAt: dayStart(TODAY) });
+    const store = memoryStore();
+    let clock = dayStart(TODAY) + 21 * HOUR + clockIsOff;
+    const sync = start(server.transport, store, {}, { now: () => clock });
+    await vi.waitFor(() => expect(sync.state().answer).toMatchObject({ today: TODAY, bottles: 4, streak: 1 }));
+    /** Half past seven in the morning, `days` days later. */
+    const morning = (days = 1) => {
+      server.today = addDays(TODAY, days);
+      clock = dayStart(server.today) + 7.5 * HOUR + clockIsOff;
+    };
+    return { server, store, sync, morning };
+  }
+
+  it("shows the new day as soon as it is woken, and a tap on yesterday's boxes takes nothing back", async () => {
+    const { server, store, sync, morning } = await fromLastNight();
+    morning();
+    sync.refresh();
+    expect(sync.state().answer).toMatchObject({ today: TOMORROW, bottles: 0, streak: 1 });
+    sync.set(TODAY, 3);
+    expect(store.saved).toEqual({});
+    await vi.waitFor(() => expect(sync.state().answer?.setAt).toHaveProperty(TODAY));
+    expect(server.writes).toEqual([]);
+    expect(server.counts.get(TODAY)?.bottles).toBe(4);
+
+    sync.set(TOMORROW, 1);
+    await vi.waitFor(() => expect(sync.state().pending).toEqual({}));
+    expect(server.writes).toEqual([[TOMORROW, 1]]);
+    expect(sync.state().answer).toMatchObject({ today: TOMORROW, bottles: 1, streak: 1 });
+  });
+
+  it("moves at a tap when it was never hidden, counts nothing and asks for the new day", async () => {
+    const { server, store, sync, morning } = await fromLastNight();
+    morning();
+    server.counts.set(TOMORROW, { bottles: 2, setAt: dayStart(TOMORROW) + 7 * HOUR });
+    sync.set(TODAY, 3);
+    expect(sync.state().answer).toMatchObject({ today: TOMORROW, bottles: 0 });
+    expect(store.saved).toEqual({});
+    await vi.waitFor(() => expect(sync.state().answer?.bottles).toBe(2));
+    expect(server.writes).toEqual([]);
+  });
+
+  it.each([
+    ["a day ahead", DAY],
+    ["a day behind", -DAY],
+    ["right", 0],
+  ])("takes a tap for the server's day, tonight and in the morning, when its clock is %s", async (_, clockIsOff) => {
+    const { server, sync, morning } = await fromLastNight(clockIsOff);
+    sync.set(TODAY, 3);
+    await vi.waitFor(() => expect(server.writes).toEqual([[TODAY, 3]]));
+
+    morning();
+    sync.set(TODAY, 2);
+    expect(sync.state().answer).toMatchObject({ today: TOMORROW, bottles: 0 });
+    sync.set(TOMORROW, 1);
+    await vi.waitFor(() => expect(sync.state().pending).toEqual({}));
+    expect(server.writes).toEqual([
+      [TODAY, 3],
+      [TOMORROW, 1],
+    ]);
+  });
+
+  it("moves a page that is two days old by two days", async () => {
+    const { server, sync, morning } = await fromLastNight();
+    morning(2);
+    server.online = false;
+    sync.refresh();
+    const { answer } = sync.state();
+    expect(answer).toMatchObject({ today: "2027-03-12", bottles: 0, streak: 0 });
+    expect(answer?.week.slice(-3)).toMatchObject([{ bottles: 4 }, { bottles: 0 }, { bottles: 0 }]);
+    sync.set(TODAY, 3);
+    expect(sync.state().pending).toEqual({});
+  });
+
+  it("still sends the count that waited for yesterday", async () => {
+    const { server, sync, morning } = await fromLastNight();
+    server.online = false;
+    sync.set(TODAY, 3);
+    await vi.waitFor(() => expect(sync.state().waiting).toBe(true));
+
+    morning();
+    server.online = true;
+    sync.refresh();
+    expect(sync.state().answer?.today).toBe(TOMORROW);
+    await vi.waitFor(() => expect(sync.state().pending).toEqual({}));
+    expect(server.writes).toEqual([[TODAY, 3]]);
+  });
+
+  it("leaves today's count of another tab alone and shows it", async () => {
+    const { server, store, sync, morning } = await fromLastNight();
+    morning();
+    server.online = false;
+    const today = { [TOMORROW]: { bottles: 1, setAt: dayStart(TOMORROW) + 7 * HOUR } };
+    store.save(today);
+    sync.set(TODAY, 3);
+    expect(store.saved).toEqual(today);
+    expect(sync.state()).toMatchObject({ answer: { today: TOMORROW }, pending: today });
+  });
+
+  it.each([
+    ["just before its own midnight answered just after the server's", -5, TOMORROW],
+    ["just after its own midnight answered just before the server's", 5, TODAY],
+  ])("isn't a day out in the morning when it last asked %s", async (_, afterMidnight, serverDay) => {
+    const server = fakeServer();
+    server.today = serverDay;
+    let clock = dayStart(TOMORROW) + afterMidnight;
+    const sync = start(server.transport, memoryStore(), {}, { now: () => clock });
+    await vi.waitFor(() => expect(sync.state().answer?.today).toBe(serverDay));
+
+    server.today = TOMORROW;
+    server.online = false;
+    clock = dayStart(TOMORROW) + 7.5 * HOUR;
+    sync.refresh();
+    expect(sync.state().answer?.today).toBe(TOMORROW);
+  });
+
+  it("asks less and less often while its clock is ahead, and soon again once the day has turned", async () => {
+    vi.useFakeTimers({ now: dayStart(TOMORROW) + 9 * HOUR });
+    const server = fakeServer();
+    const { fetchToday } = server.transport;
+    let asked = 0;
+    server.transport.fetchToday = () => {
+      asked += 1;
+      return fetchToday();
+    };
+    const sync = start(server.transport, memoryStore());
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(asked).toBeGreaterThan(1);
+    expect(asked).toBeLessThan(10);
+    sync.set(TODAY, 1);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(server.writes).toEqual([[TODAY, 1]]);
+
+    await vi.advanceTimersByTimeAsync(13 * HOUR);
+    asked = 0;
+    await vi.advanceTimersByTimeAsync(2 * HOUR);
+    expect(asked).toBe(2);
+
+    server.today = TOMORROW;
+    await vi.advanceTimersToNextTimerAsync();
+    expect(sync.state().answer?.today).toBe(TOMORROW);
+    asked = 0;
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(asked).toBe(1);
+  });
+
+  it("waits at midnight for the server's day to turn when its own clock is three seconds ahead", async () => {
+    vi.useFakeTimers({ now: dayStart(TOMORROW) - 10_000 });
+    const server = fakeServer();
+    const sync = start(server.transport, memoryStore());
+    const shown = new Set();
+    sync.subscribe(() => shown.add(sync.state().answer?.today));
+    await vi.advanceTimersByTimeAsync(12_000);
+    expect([...shown]).toEqual([TODAY]);
+
+    server.today = TOMORROW;
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(sync.state().answer?.today).toBe(TOMORROW);
   });
 });
 

@@ -1,6 +1,6 @@
 import { addDays, dayOf, dayStart, dayWriteSchema, isDay, type DayWriteResult, type Today } from "@orangery/shared";
 import { ApiError, isApiError } from "../../lib/api";
-import { moveToDay, type Count, type Pending } from "./model";
+import { daysBetween, moveToDay, type Count, type Pending } from "./model";
 
 /**
  * Where the counts waiting to be sent are kept, so they outlive a closed page. It is the one copy, shared by every tab
@@ -51,7 +51,7 @@ export interface SyncTransport {
 }
 
 export interface SyncState {
-  /** The server's last answer, moved to a later day if midnight passed offline. */
+  /** The server's last answer, moved to a later day if midnight has passed on this device since it was asked for. */
   answer: Today | null;
   /** Counts set on this device and not yet confirmed, as this page last read them. */
   pending: Pending;
@@ -78,14 +78,33 @@ export interface SyncOptions {
 export interface DaySync {
   state(): SyncState;
   subscribe(listener: () => void): () => void;
-  /** Sets a day's count on this device and sends it. */
+  /**
+   * Sets the count of the day on screen and sends it. When that day is over it sets nothing: the page moves to the new
+   * day and asks for it.
+   */
   set(day: string, bottles: number): void;
-  /** Reads what waits, which another tab may have changed, sends it and asks the server for Today. */
+  /**
+   * Moves the page to the new day if midnight has passed, reads what waits, which another tab may have changed, sends it
+   * and asks the server for Today.
+   */
   refresh(): void;
   stop(): void;
 }
 
-const HOUR = 3_600_000;
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+const SERVER_BEHIND_MS = 5_000;
+
+/**
+ * The day to count from on this device for an answer it asked for at `askedAt`: the day it was here then. Within a minute
+ * of midnight it is the server's day, since two good clocks can differ by seconds. Otherwise a page that asked just before
+ * midnight and got the new day would move one day too far in the morning.
+ */
+function dayAskedOn(askedAt: number, serverDay: string): string {
+  const nearServerDay = dayOf(askedAt - MINUTE) === serverDay || dayOf(askedAt + MINUTE) === serverDay;
+  return nearServerDay ? serverDay : dayOf(askedAt);
+}
 
 function asApiError(error: unknown): ApiError {
   if (isApiError(error)) return error;
@@ -119,11 +138,16 @@ export function createDaySync(
   let stopped = false;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let midnightTimer: ReturnType<typeof setTimeout> | undefined;
+  /** This device's day for the answer on screen. Its clock may be days off the server's, so it is compared with itself. */
+  let askedOn = "";
+  /** How long to wait before the next question while midnight has passed here and not on the server. */
+  let serverBehindMs = SERVER_BEHIND_MS;
   const listeners = new Set<() => void>();
 
   function update(patch: Partial<SyncState>): void {
     const next = { ...state, ...patch };
     next.waiting = offline && Object.keys(next.pending).length > 0;
+    if (next.answer?.today !== state.answer?.today) serverBehindMs = SERVER_BEHIND_MS;
     state = next;
     for (const listener of listeners) listener();
   }
@@ -149,18 +173,32 @@ export function createDaySync(
     if (untilTomorrow > HOUR) {
       // A long timer drifts while a phone sleeps, and one past 24.8 days overflows: look again in an hour.
       midnightTimer = setTimeout(scheduleMidnight, HOUR);
+    } else if (untilTomorrow > 0) {
+      midnightTimer = setTimeout(ask, untilTomorrow);
     } else {
-      // Past midnight already (the server's clock runs behind this one): ask again shortly.
-      midnightTimer = setTimeout(refresh, untilTomorrow > 0 ? untilTomorrow : 5_000);
+      // Past midnight already (the server's clock runs behind this one): ask again shortly, then less and less often.
+      midnightTimer = setTimeout(() => {
+        serverBehindMs = Math.min(serverBehindMs * 2, HOUR);
+        ask();
+      }, serverBehindMs);
     }
+  }
+
+  /** Moves the page by the days that have begun on this device since it asked for the answer on screen. */
+  function moveOn(): void {
+    const { answer } = state;
+    const today = dayOf(now());
+    if (answer === null || today <= askedOn) return;
+    const day = addDays(answer.today, daysBetween(askedOn, today));
+    askedOn = today;
+    update({ answer: moveToDay(answer, store.load(), day) });
   }
 
   function wentOffline(): void {
     offline = true;
     refreshWanted = true;
-    const answer = state.answer;
-    const today = dayOf(now());
-    update({ answer: answer === null ? null : moveToDay(answer, state.pending, today) });
+    moveOn();
+    update({}); // `waiting` follows `offline`
     clearTimeout(retryTimer);
     retryTimer = setTimeout(refresh, retryMs);
   }
@@ -171,16 +209,22 @@ export function createDaySync(
     clearTimeout(retryTimer);
   }
 
+  function show(answer: Today, askedAt: number, pending: Pending): void {
+    cameOnline();
+    askedOn = dayAskedOn(askedAt, answer.today);
+    update({ answer, pending, loadError: null });
+  }
+
   /**
    * Sends the oldest waiting count; false when the loop should stop. A page that was left while the count was on its way
    * does nothing with the answer: the next page has loaded what waits, may have changed it, and sends the count again.
    */
   async function sendOne(day: string, count: Count): Promise<boolean> {
+    const askedAt = now();
     try {
       const result = await transport.sendDay(day, count);
       if (stopped) return false;
-      cameOnline();
-      update({ answer: result.today, pending: takeOff(day, count).pending, loadError: null });
+      show(result.today, askedAt, takeOff(day, count).pending);
       events.onWritten?.(result);
       return true;
     } catch (error) {
@@ -203,10 +247,10 @@ export function createDaySync(
   /** Asks for Today; false when the loop should stop. It asks again later whatever went wrong, but not when signed out. */
   async function fetchOne(): Promise<boolean> {
     refreshWanted = false;
+    const askedAt = now();
     try {
       const answer = await transport.fetchToday();
-      cameOnline();
-      update({ answer, pending: store.load(), loadError: null });
+      show(answer, askedAt, store.load());
       return true;
     } catch (error) {
       const failure = asApiError(error);
@@ -246,10 +290,16 @@ export function createDaySync(
     return Math.max(now(), known + 1);
   }
 
-  function refresh(): void {
+  /** Sends what waits and asks for Today. At midnight this comes without the move: this clock may be seconds ahead. */
+  function ask(): void {
     refreshWanted = true;
     update({ pending: store.load() });
     void run();
+  }
+
+  function refresh(): void {
+    moveOn();
+    ask();
   }
 
   return {
@@ -261,6 +311,11 @@ export function createDaySync(
       };
     },
     set(day, bottles) {
+      moveOn();
+      if (state.answer !== null && state.answer.today !== day) {
+        ask();
+        return;
+      }
       const known = store.load();
       const pending = { ...known, [day]: { bottles, setAt: setTimeFor(day, known) } };
       store.save(pending);

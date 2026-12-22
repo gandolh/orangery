@@ -42,9 +42,14 @@ export function withPending(answer: Today, pending: Pending): Today {
   return withCounts(answer, buildCounts(answer.today, answer.firstDay, lookupIn(answer, pending), answer.streakBefore));
 }
 
+/** How many days after `from` the day `to` is, both written YYYY-MM-DD. */
+export function daysBetween(from: string, to: string): number {
+  return (Date.parse(to) - Date.parse(from)) / 86_400_000;
+}
+
 /**
- * Moves an answer to a later day without the server, for a page that crosses midnight offline: the new days are
- * empty, and the streak before them is worked out from the days the answer knows.
+ * Moves an answer to a later day without the server, for a page whose day has ended before a new answer is here: the new
+ * days are empty, and the streak before them is worked out from the days the answer knows.
  */
 export function moveToDay(answer: Today, pending: Pending, day: string): Today {
   if (day <= answer.today) return answer;

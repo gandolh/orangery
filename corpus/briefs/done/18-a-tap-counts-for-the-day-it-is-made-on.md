@@ -70,3 +70,29 @@ All settled. None is open.
 - With a clock one day ahead a tap still lands on the server's day, and ten minutes give fewer than ten requests.
 - `check-models.mjs run` gives the recorded result for every config.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-22 in the commit ending in "(brief 18)". The new tests are in `sync.test.ts`, and ten of
+them failed on the old code; 121 requests in ten minutes became 7. A tap on the old day's boxes also asks for Today, as a page that is shown again
+does. `today.spec.ts`, with a page left open over midnight in Chromium, passes.
+
+**One addition to the decision on the clocks.** Two good clocks turn at midnight some milliseconds apart, and the
+midnight timer asks at just that moment. If the page asks a moment before its own midnight and the server answers with
+the new day, then the days counted from the ask put the page one day too far in the morning. So an answer from within a
+minute of midnight counts as asked on the server's day (`dayAskedOn`). What it leaves: a phone whose clock is a day
+behind, and that last asked in that minute, can still count its first tap in the morning for yesterday.
+
+Three choices the brief left open:
+
+- **The midnight timer still only asks.** Moving first there would empty, fill and empty the boxes on a phone that runs a
+  second ahead of the server.
+- **A page without a network moves by the same count.** Before, it went to the device's own day, so a phone a day ahead
+  showed tomorrow.
+- **A tap on any day but the one on screen counts nothing**, so a tap made just before the page is drawn again doesn't
+  count for the old day either.
+
+**The model:** it can tell the page's day from the server's, but every clock in it is right; the wrong clocks are in
+`sync.test.ts`, and the skill's last section says so. The rule is `TapCountsForItsDay`, `today-one-page` holds with it,
+and `yesterdays-boxes` keeps the old code and breaks it. Two tabs over midnight held too, in a run without the
+120-second limit; that size is no config.

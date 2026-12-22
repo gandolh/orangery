@@ -1,5 +1,5 @@
 ---
-summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only, refuses other days with day_closed and refuses a count set before the stored one with older_count; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move; and what the checked model of the sync found (five orders of steps that lost or replaced a count or left it unsent, all fixed). The Today answer also carries the garden (plants.md). Read before touching the boxes, the week strip, the streak or the sync.
+summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only, refuses other days with day_closed and refuses a count set before the stored one with older_count; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move, by the server's answer or by the page itself when it wakes or is tapped on a day that is over; and what the checked model of the sync found (five orders of steps that lost or replaced a count or left it unsent, all fixed). The Today answer also carries the garden (plants.md). Read before touching the boxes, the week strip, the streak or the sync.
 updated: 2026-12-22
 ---
 
@@ -20,7 +20,7 @@ Europe/Bucharest zone, so the server and the page agree whatever zone the phone 
 - `addDays(day, n)`: calendar arithmetic on the string, never on hours.
 
 **The server decides today.** Its clock is the `now` in `FeatureContext`; the page uses the helper
-only while it can't reach the server, and to time the midnight move.
+to time the midnight move, and to move by itself when it is behind (see below).
 
 ## Storage
 
@@ -101,17 +101,33 @@ The page shows the server's answer with the pending counts laid over it (`withPe
 ## What the model says about the sync
 
 The skill `.claude/skills/verify-day-sync/` holds a model of the sync that TLC runs in every order (2026-12-22), and
-`npm run check` fails when the code changes under it. One page that stays open keeps every
-rule: no count is lost, no older count wins, and the page ends on the server's count. The orders that broke one
-are replayed in `sync.replay.test.ts` (a refused `GET` in `sync.test.ts`), and all are fixed.
+`npm run check` fails when the code changes under it. One page that stays open keeps every rule: no count is lost, no
+older count wins, a tap counts for the day it is made on, and the page ends on the server's count. The orders that broke
+one are replayed in `sync.replay.test.ts` (a refused `GET` and a tap on yesterday's boxes in `sync.test.ts`), and all are
+fixed.
 
 ## The midnight move
 
 The sync sets a timer for the next Bucharest midnight (`dayStart` of tomorrow, re-armed hourly
 when further off, so a sleeping phone's drift doesn't matter). At midnight it asks the server for
 Today, which empties the boxes and shifts the week strip without a reload. If the server's day
-hasn't turned yet, it asks again five seconds later. If there is no network, the page moves to
-the new day itself (`moveToDay`) and catches up when the network is back.
+hasn't turned yet, it asks again five seconds later, then after ten, twenty and so on, up to an
+hour; when the day on screen changes, it starts at five seconds again. A phone whose clock is a day
+ahead would otherwise ask every five seconds for as long as the page is open.
+
+A phone that sleeps through midnight still has last night's boxes when it wakes. So the page moves
+to the new day by itself (`moveOn`, with `moveToDay`) before it asks the server: when it is shown
+again, when it comes online, at every tap, and when a request fails without a network. The tap that
+finds the day changed counts nothing, since its box belonged to the old day; the owner sees four
+empty boxes and taps again. A count that already waits for yesterday still goes up.
+
+**How far it moves is counted on the device's own clock**: the days since it asked for the answer on
+screen. The server's day isn't compared with it, so a phone whose clock is a day off can still tap,
+and the server's next answer always wins. Within a minute of midnight two good clocks can be on two
+days, so an answer from that minute counts as asked on the server's day (`dayAskedOn`). At midnight
+itself the page waits for the server, or the boxes of a phone that runs a second ahead would empty,
+fill and empty again. What stays: a phone whose clock is a day behind and that last asked within that
+minute can still count its first tap in the morning for yesterday.
 
 ## The browser tests
 

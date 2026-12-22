@@ -76,3 +76,14 @@ it("draws a tap made in another tab while the count waits", async () => {
   window.dispatchEvent(new StorageEvent("storage", { key: "orangery.pending.owner" }));
   expect(await second.findByText("1 bottles")).toBeDefined();
 });
+
+it("asks for Today again when the page is shown again", async () => {
+  let bottles = 0;
+  vi.stubGlobal("fetch", async () => Response.json(todayAnswer(TODAY, "2027-03-01", () => bottles)));
+  render(<Bottles />);
+  await screen.findByText("0 bottles");
+
+  bottles = 3;
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(await screen.findByText("3 bottles")).toBeDefined();
+});

@@ -69,15 +69,16 @@ stateDiagram-v2
   s3 --> s5: midnight, while the phone sleeps
   s4 --> s1: the network is back, Tuesday's count goes up
   s2 --> s1: you look
-  s2 --> s5: you tap before the page moves, and it counts for Tuesday
+  s2 --> s1: you tap before it moves, and that tap counts for nothing
   s4 --> s6: the network is back, after a second midnight
   s5 --> s1: you look, Tuesday's count goes up first
   s5 --> s4: you look, without a network
   s5 --> s6: you look, after a second midnight
 ```
 
-Yesterday stays open for a day, so a count from Tuesday still goes up on Wednesday. After a second midnight it can't,
-and the page says so.
+A page that you look at again shows the new day at once, before the server answers. One that you never left, on a computer
+that slept, moves at your first tap or when the server answers. Yesterday stays open for a day, so a count from Tuesday
+still goes up on Wednesday. After a second midnight it can't, and the page says so.
 
 Leaves out: counts that wait for two days at once, a tap in the new day, and a phone whose clock is wrong.
 
