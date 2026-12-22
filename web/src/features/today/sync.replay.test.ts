@@ -243,7 +243,7 @@ describe("two tabs of one browser", () => {
     expect(await closedTab()).toMatchObject({ other: "PUT 1", waited: { [TODAY]: { bottles: 2 } } });
   });
 
-  it.fails("keeps a closed tab's count", async () => {
+  it("keeps a closed tab's count", async () => {
     expect((await closedTab()).atTheEnd).toBe(2);
   });
 
@@ -268,8 +268,8 @@ describe("two tabs of one browser", () => {
     return { before, old: old.what, atTheEnd: server.count() };
   }
 
-  it("has a tab wake up with a count the other tab has sent", async () => {
-    expect(await sleepingTab()).toMatchObject({ before: 2, old: "PUT 1" });
+  it("has a tab wake up and ask for Today, since the other tab has sent its count", async () => {
+    expect(await sleepingTab()).toMatchObject({ before: 2, old: "GET" });
   });
 
   it("brings no old count back", async () => {

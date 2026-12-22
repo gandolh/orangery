@@ -24,12 +24,8 @@ One page that stays open keeps all five rules, over three days and with the netw
 going at any moment (`today-one-page`). `no-check` takes out the check that `sendOne` makes before it drops an accepted
 count, and breaks the first rule, so the model can see it.
 
-The code broke each rule in some order. Each path is a test in `web/src/features/today/sync.replay.test.ts`, marked
-`it.fails` until its brief is built. One is left:
-
-| Config | What happens | Brief |
-|---|---|---|
-| `today-tabs` | Each tab writes back the whole map it has in memory, so one tab wipes the count another has set | [17](../../../corpus/briefs/todo/17-two-tabs-share-what-waits.md) |
+The code broke each rule in some order. Each path is a test in `web/src/features/today/sync.replay.test.ts`, which was
+marked `it.fails` until its brief was built. None is left.
 
 ### Fixed
 
@@ -67,6 +63,14 @@ A page that was left does nothing with the answer it was waiting for
 | `late-answer` | The owner opened Plants while 1 was on its way, came back and set 2. The answer for 1 reached the page they left, which wrote its own empty map over the waiting 2 (`StoppedPageIsSilent`) |
 | `late-answer-lost` | The next page was closed too before it had sent the 2, which was then gone (`NoCountIsLost`) |
 
+`localStorage` is the one copy of what waits: a page reads it before it sends and before each change, and a `storage`
+event tells the other tabs (`ReadsStoreFirst`, [brief 17](../../../corpus/briefs/done/17-two-tabs-share-what-waits.md)).
+`today-tabs` holds. The old code stays as a config that breaks `NoCountIsLost`:
+
+| Config | What happened |
+|---|---|
+| `own-copies` | Each tab wrote back the whole map it had in memory, so one tab wiped the count another had set |
+
 What the runs of the fixes said:
 
 - Fixes 13, 14 and 15 each hold alone (`fix-refused`, `fix-left`, `fix-asks`).
@@ -101,16 +105,20 @@ The first needs Java 11 or later and takes one to three minutes. It downloads TL
 
 ## What it covers, and what it doesn't
 
-- One page, two tabs of one browser, or two devices; not two tabs and a second device at once. Three taps in all, two in
-  `fixed-devices`. Days have one or two boxes instead of four, and there is one day or three.
+- One page, two tabs of one browser, or two devices; not two tabs and a second device at once. Three taps in all, two
+  in `fixed-devices`, `today-tabs`, `today-tabs-order` and `own-copies`. Days have one or two boxes instead of four, and
+  there is one day or three. Two tabs with two boxes and three taps hold too, but take over a minute, so a busy machine
+  passes the 120 seconds a config may run.
 - The set time is the true order of the taps: every device's clock is right. `sync.test.ts` has a clock that runs an
   hour behind and `routes.test.ts` one that runs ahead. A count set without a network on a device that runs ahead can
   still replace a newer one.
 - Counts stored before the set times (a plain number, taken as set when its day began) are left out, and so is a page
   from before them, whose counts are set on arrival.
+- Every tab runs the same page. A tab that stayed open over the deploy of brief 17 still writes its own map back, and can
+  wipe a count that a newer tab set without a network. Reloading it ends that.
 - A page reads and writes `localStorage` in one step. Browsers don't promise that between two tabs, but one person would
   have to tap in both within the same millisecond.
-- "Until another device changes it": a page that stays open doesn't hear of a tap made elsewhere before it asks again,
-  so a tap on it counts from an old number. No rule here speaks of that.
+- "Until another device changes it": a page that stays open doesn't hear of a tap on another device before it asks
+  again, so a tap on it counts from an old number. No rule here speaks of that.
 - Left out: a session that ends (the count stays, and the next page sends it), a full or blocked `localStorage`, two
   accounts in one browser, a day before the first day, and what the server works out from the counts.

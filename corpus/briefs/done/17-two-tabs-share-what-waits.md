@@ -60,3 +60,26 @@ All settled. None is open.
 - The replay passes without `.fails`. A new test shows a second page over the same store drawing the first one's tap.
 - `check-models.mjs run` gives the recorded result for every config.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-22 in the commit ending in "(brief 17)". `refresh()`, a tap and each answer read `localStorage` first,
+and a count leaves it only while it is still the one that was sent. If two tabs send the same count and it is refused,
+one of them says so. `useToday` calls `refresh()` on the `storage` event. The new test of a tap that shows in a second
+page is in `useToday.test.tsx`, since the listener is in the hook.
+
+**A second replay changed**, which step 2 didn't foresee. "has a tab wake up with a count the other tab has sent"
+expected the tab to send its old 1. A page now reads `localStorage` before it sends, so that tab finds nothing waiting
+and asks for Today: the test expects `GET` and its title says so.
+
+**The model:** `today-tabs` holds, and `own-copies` keeps the old code and breaks `NoCountIsLost`. With
+`ReadsStoreFirst` two tabs, two boxes and three taps ran past the 120 seconds a config may take on a busy machine, so
+`today-tabs`, `today-tabs-order` and `own-copies` have two taps. At that size `own-copies` still breaks its rule, and so
+does `today-tabs-order` without the set times. The three taps held too, in a run without the limit.
+
+**Counts from an older page:** the stored format is the same, so what an older page left is sent as before, and a plain
+number counts as set when its day began. A tab that stays open over the deploy still writes its own map back. One order
+then loses a count without a message: that tab and a new one both set a count without a network, and the old one's
+answer comes first and wipes the newer count. There is no guard, because `localStorage` is the one copy; the remedy is to
+reload every open Orangery tab after the deploy. Next to a tab from before the set times, the new page can also say "A
+bottle wasn't saved" for a count the server has.

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "../../testing/dom";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { Overlays } from "../../components/ui/Overlays";
 import { todayAnswer } from "../../testing/today";
@@ -41,4 +42,37 @@ it("sends a waiting count with its set time, and says when another device has a 
   expect(await screen.findByText("2 bottles")).toBeDefined();
   expect(written).toEqual([{ bottles: 1, setAt: NINE }]);
   expect(localStorage.getItem("orangery.pending.owner")).toBeNull();
+});
+
+function Tab({ name }: { name: string }) {
+  const { today, setBottles } = useToday("owner");
+  return (
+    <section aria-label={name}>
+      <button onClick={() => setBottles(TODAY, 1)}>Drink one</button>
+      {today === null ? "Loading" : `${today.bottles} bottles`}
+    </section>
+  );
+}
+
+it("draws a tap made in another tab while the count waits", async () => {
+  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+    if (init.method === "PUT") throw new TypeError("offline");
+    return Response.json(todayAnswer(TODAY, "2027-03-01", () => 0));
+  });
+  render(
+    <>
+      <Tab name="first" />
+      <Tab name="second" />
+    </>,
+  );
+  const first = within(screen.getByRole("region", { name: "first" }));
+  const second = within(screen.getByRole("region", { name: "second" }));
+  await first.findByText("0 bottles");
+  await second.findByText("0 bottles");
+
+  await userEvent.click(first.getByRole("button", { name: "Drink one" }));
+  expect(second.getByText("0 bottles")).toBeDefined();
+  // A browser sends this to the other tabs; here both pages share one window.
+  window.dispatchEvent(new StorageEvent("storage", { key: "orangery.pending.owner" }));
+  expect(await second.findByText("1 bottles")).toBeDefined();
 });

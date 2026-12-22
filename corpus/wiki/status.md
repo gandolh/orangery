@@ -1,5 +1,5 @@
 ---
-summary: Where Orangery stands, as of 2026-12-22. Briefs 01 to 10 are built - three workspaces on Node 26.15.0, the API with ward-auth sign-in, the page on ui-sdk with its agent bridge, installable and opening offline; then the four boxes on the Bucharest day, an offline queue, the midnight move, the week strip and the streak; then coins, the seed shop and plants that grow, with a tab bar; then the 20:00 evening reminder by web push; then the mint in pixel art on a windowsill, the icon and a palette taken from the drawing, approved by the owner on 2026-12-17; then the other five plants drawn the same way, the placeholder gone and the shop showing seeds; then the push helpers from the vendored push library - with Ward's seed entry, the image build and a first real push on the Android phone left for the owner. A checked model of the day sync found five faults on 2026-12-22, briefs 13 to 17; 11, 13, 14 and 16 are built (the count waits while the server is down, a refusal leaves a newer tap, a page that was left stops writing, and an older count never replaces a newer one), 12, 15 and 17 to 24 are open. vps-deploy holds the stack brief. The order to build them in. The web is a ui-sdk trial the owner asked for in three apps.
+summary: Where Orangery stands, as of 2026-12-22. Briefs 01 to 10 are built - three workspaces on Node 26.15.0, the API with ward-auth sign-in, the page on ui-sdk with its agent bridge, installable and opening offline; then the four boxes on the Bucharest day, an offline queue, the midnight move, the week strip and the streak; then coins, the seed shop and plants that grow, with a tab bar; then the 20:00 evening reminder by web push; then the mint in pixel art on a windowsill, the icon and a palette taken from the drawing, approved by the owner on 2026-12-17; then the other five plants drawn the same way, the placeholder gone and the shop showing seeds; then the push helpers from the vendored push library - with Ward's seed entry, the image build and a first real push on the Android phone left for the owner. A checked model of the day sync found five faults on 2026-12-22, briefs 13 to 17; 11, 13, 14, 16 and 17 are built (the count waits while the server is down, a refusal leaves a newer tap, a page that was left stops writing, an older count never replaces a newer one, and two tabs share what waits), 12, 15 and 18 to 24 are open. vps-deploy holds the stack brief. The order to build them in. The web is a ui-sdk trial the owner asked for in three apps.
 updated: 2026-12-22
 ---
 
@@ -93,6 +93,12 @@ one. How: [tracker.md](tracker.md). Left for the owner: the deploy, server and w
 A page that was left for Plants or Account does nothing with an answer that comes late, so it can't write over a count
 set after it. Left for the owner: the web deploy, which brief 16's covers.
 
+## 2026-12-22: brief 17 built
+
+Two tabs of one browser share the counts that wait, so one can't wipe or send again what the other has changed, and a
+tap in one shows in the other. How: [tracker.md](tracker.md). Left for the owner: the web deploy, which brief 16's
+covers, and then a reload of every open Orangery tab.
+
 ## Roadmap
 
 Build in this order; each brief names what it depends on.
@@ -112,7 +118,7 @@ Build in this order; each brief names what it depends on.
 | 14 | a page that was left stops writing | done 2026-12-22 |
 | 15 | a page that could not read Today asks again | nothing |
 | 16 | an older count never replaces a newer one | done 2026-12-22 |
-| 17 | two tabs share what waits | nothing |
+| 17 | two tabs share what waits | done 2026-12-22 |
 
 The web is built on ui-sdk rather than Base UI, a trial the owner started on 2026-12-12 in Orangery, Lectern and
 Oriel ([decisions.md](decisions.md)); every brief that touches the web adds to the trial page brief 01 writes.

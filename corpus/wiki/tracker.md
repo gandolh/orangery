@@ -77,6 +77,10 @@ never overwrites a newer one:
    time is the device's clock, but always at least a millisecond after the counts the page knows for
    that day, so a device that runs behind isn't refused. A retry sends the same set time. A plain
    number, stored by a page from before the set times, counts as set when its day began.
+   `localStorage` is the one copy: a page reads it again before it sends and before each change, and
+   a change touches only its own day. Two tabs of one browser therefore share what waits. A tap in
+   one raises a `storage` event in the others, which draw it, send it too (harmless) and ask for
+   Today.
 2. The loop sends the waiting counts, oldest day first. On success the count leaves the map
    (unless a newer tap changed it meanwhile; then that one goes next) and the answer replaces the
    page's Today.
@@ -97,13 +101,11 @@ The page shows the server's answer with the pending counts laid over it (`withPe
 
 The skill `.claude/skills/verify-day-sync/` holds a model of the sync that TLC runs in every order (2026-12-22), and
 `npm run check` fails when the code changes under it. One page that stays open keeps every
-rule: no count is lost, no older count wins, and the page ends on the server's count. These are left. The two
-tabs are replayed in `sync.replay.test.ts`:
+rule: no count is lost, no older count wins, and the page ends on the server's count. The orders that broke one
+are replayed in `sync.replay.test.ts`, and all are fixed. One case is left, which no replay shows:
 
 - A refused `GET` ends the loop with nothing to start it again
   ([brief 15](../briefs/todo/15-a-page-that-could-not-read-today-asks-again.md)).
-- Two tabs overwrite each other's waiting counts
-  ([brief 17](../briefs/todo/17-two-tabs-share-what-waits.md)).
 
 ## The midnight move
 

@@ -48,6 +48,7 @@ export interface TodayHandle {
 /**
  * Today for the signed-in owner, kept in step with the server: counts set offline wait on this device (one per day)
  * and go up when the page is back online, is shown again or next opens; past midnight the page moves to the new day.
+ * Tabs share what waits: a tap in one shows in the others.
  */
 export function useToday(username: string): TodayHandle {
   const [state, setState] = useState<SyncState>(NOTHING_YET);
@@ -55,7 +56,8 @@ export function useToday(username: string): TodayHandle {
   const sync = useRef<DaySync | null>(null);
 
   useEffect(() => {
-    const current = createDaySync(transport, storedPending(`orangery.pending.${username}`, localStorage), {
+    const key = `orangery.pending.${username}`;
+    const current = createDaySync(transport, storedPending(key, localStorage), {
       onRefused: sayRefused,
       onWritten: (result) => {
         const made = result.cheer;
@@ -67,11 +69,17 @@ export function useToday(username: string): TodayHandle {
     const wake = () => {
       if (document.visibilityState === "visible") current.refresh();
     };
+    // The browser sends this to every other tab when one changes localStorage.
+    const changedElsewhere = (event: StorageEvent) => {
+      if (event.key === key) current.refresh();
+    };
     window.addEventListener("online", current.refresh);
+    window.addEventListener("storage", changedElsewhere);
     document.addEventListener("visibilitychange", wake);
     current.refresh();
     return () => {
       window.removeEventListener("online", current.refresh);
+      window.removeEventListener("storage", changedElsewhere);
       document.removeEventListener("visibilitychange", wake);
       unsubscribe();
       current.stop();

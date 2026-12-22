@@ -2,7 +2,10 @@ import { addDays, dayOf, dayStart, dayWriteSchema, isDay, type DayWriteResult, t
 import { ApiError, isApiError } from "../../lib/api";
 import { moveToDay, type Count, type Pending } from "./model";
 
-/** Where the counts waiting to be sent are kept, so they outlive a closed page. */
+/**
+ * Where the counts waiting to be sent are kept, so they outlive a closed page. It is the one copy, shared by every tab
+ * of the browser: a page reads it again before it sends or changes anything.
+ */
 export interface PendingStore {
   load(): Pending;
   save(pending: Pending): void;
@@ -50,7 +53,7 @@ export interface SyncTransport {
 export interface SyncState {
   /** The server's last answer, moved to a later day if midnight passed offline. */
   answer: Today | null;
-  /** Counts set on this device and not yet confirmed. */
+  /** Counts set on this device and not yet confirmed, as this page last read them. */
   pending: Pending;
   /** True while counts wait for the network or for the server to answer. */
   waiting: boolean;
@@ -77,7 +80,7 @@ export interface DaySync {
   subscribe(listener: () => void): () => void;
   /** Sets a day's count on this device and sends it. */
   set(day: string, bottles: number): void;
-  /** Sends what waits, then asks the server for Today. */
+  /** Reads what waits, which another tab may have changed, sends it and asks the server for Today. */
   refresh(): void;
   stop(): void;
 }
@@ -125,9 +128,18 @@ export function createDaySync(
     for (const listener of listeners) listener();
   }
 
-  function setPending(pending: Pending): void {
-    store.save(pending);
-    update({ pending });
+  /**
+   * Takes a count the server has answered off what waits. A newer count for the day stays, and another tab may have
+   * taken this one off already: `dropped` is then false.
+   */
+  function takeOff(day: string, count: Count): { pending: Pending; dropped: boolean } {
+    const pending = { ...store.load() };
+    const dropped = pending[day]?.setAt === count.setAt;
+    if (dropped) {
+      delete pending[day];
+      store.save(pending);
+    }
+    return { pending, dropped };
   }
 
   function scheduleMidnight(): void {
@@ -168,10 +180,7 @@ export function createDaySync(
       const result = await transport.sendDay(day, count);
       if (stopped) return false;
       cameOnline();
-      const pending = { ...state.pending };
-      if (pending[day]?.setAt === count.setAt) delete pending[day];
-      store.save(pending);
-      update({ answer: result.today, pending, loadError: null });
+      update({ answer: result.today, pending: takeOff(day, count).pending, loadError: null });
       events.onWritten?.(result);
       return true;
     } catch (error) {
@@ -183,12 +192,10 @@ export function createDaySync(
       }
       if (failure.code === "signed_out") return false;
       refreshWanted = true;
-      const pending = { ...state.pending };
-      // A newer count was set while this one was on its way: it goes next and gets its own answer.
-      if (pending[day]?.setAt !== count.setAt) return true;
-      delete pending[day];
-      setPending(pending);
-      events.onRefused?.(day, failure);
+      const { pending, dropped } = takeOff(day, count);
+      update({ pending });
+      // Otherwise a newer count goes next and gets its own answer, or another tab has said this one was refused.
+      if (dropped) events.onRefused?.(day, failure);
       return true;
     }
   }
@@ -198,7 +205,7 @@ export function createDaySync(
     try {
       const answer = await transport.fetchToday();
       cameOnline();
-      update({ answer, loadError: null });
+      update({ answer, pending: store.load(), loadError: null });
       return true;
     } catch (error) {
       const failure = asApiError(error);
@@ -208,6 +215,7 @@ export function createDaySync(
     }
   }
 
+  /** The loop. Whatever starts it, and each step that lets it go on, has just read what waits into `state.pending`. */
   async function run(): Promise<void> {
     if (running || stopped) return;
     running = true;
@@ -230,14 +238,15 @@ export function createDaySync(
     }
   }
 
-  /** When a tap on a day is set: now, but always after the counts this page knows, whatever its clock says. */
-  function setTimeFor(day: string): number {
-    const known = Math.max(state.answer?.setAt[day] ?? 0, state.pending[day]?.setAt ?? 0);
+  /** When a tap on a day is set: now, but always after the counts this browser knows, whatever its clock says. */
+  function setTimeFor(day: string, pending: Pending): number {
+    const known = Math.max(state.answer?.setAt[day] ?? 0, pending[day]?.setAt ?? 0);
     return Math.max(now(), known + 1);
   }
 
   function refresh(): void {
     refreshWanted = true;
+    update({ pending: store.load() });
     void run();
   }
 
@@ -250,7 +259,10 @@ export function createDaySync(
       };
     },
     set(day, bottles) {
-      setPending({ ...state.pending, [day]: { bottles, setAt: setTimeFor(day) } });
+      const known = store.load();
+      const pending = { ...known, [day]: { bottles, setAt: setTimeFor(day, known) } };
+      store.save(pending);
+      update({ pending });
       void run();
     },
     refresh,

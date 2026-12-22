@@ -18,7 +18,7 @@ CONSTANTS
   BadAnswers,    \* TRUE: an answer can be one the page can't use: cut off on its way, or a 5xx
   Stragglers,    \* TRUE: a request its page gave up on can still reach the server later
 
-  \* The code today has ReadsStoreFirst and AsksAgain FALSE and the other fixes TRUE.
+  \* The code today has AsksAgain FALSE and the other fixes TRUE.
   AcceptKeepsNewer,   \* an accepted count leaves the map only if no newer tap replaced it
   RefusalKeepsNewer,  \* the same for a refused count
   SetTimes,           \* a count carries when it was set, and the server refuses an older one
@@ -150,7 +150,7 @@ PageWakes(p) ==
   /\ page' = [page EXCEPT ![p] = Run([page[p] EXCEPT !.pend = Known(p), !.wanted = TRUE])]
   /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
 
-(* refresh() on a storage event. The code today has no such listener. *)
+(* refresh() on a storage event: another tab has changed localStorage. *)
 StorageEvent(p) ==
   /\ page[p].life = "open"
   /\ page[p].event

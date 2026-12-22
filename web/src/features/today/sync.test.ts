@@ -259,6 +259,30 @@ describe("createDaySync", () => {
     ]);
   });
 
+  it("taps after a count another tab has set since this page looked, and keeps that tab's other days", async () => {
+    const server = fakeServer();
+    const store = memoryStore();
+    const sync = start(server.transport, store, {}, { now: () => NINE - 3_600_000 });
+    await vi.waitFor(() => expect(sync.state().answer).not.toBeNull());
+    server.online = false;
+    store.save({ "2027-03-09": atNine(4), [TODAY]: atNine(1) });
+
+    sync.set(TODAY, 2);
+    expect(store.saved).toEqual({ "2027-03-09": atNine(4), [TODAY]: { bottles: 2, setAt: NINE + 1 } });
+  });
+
+  it("says once that a count two tabs have sent was refused", async () => {
+    const server = fakeServer();
+    const store = memoryStore({ "2027-03-07": atNine(3) });
+    const said: string[] = [];
+    const tabs = ["one tab", "the other"].map((tab) =>
+      start(server.transport, store, { onRefused: () => said.push(tab) }),
+    );
+    for (const tab of tabs) await vi.waitFor(() => expect(tab.state().answer).not.toBeNull());
+    expect(said).toEqual(["one tab"]);
+    expect(tabs.map((tab) => tab.state().pending)).toEqual([{}, {}]);
+  });
+
   it("sends a retried count with the time it was set at", async () => {
     const server = fakeServer();
     let clock = NINE;
@@ -377,6 +401,19 @@ describe("storedPending", () => {
     await vi.waitFor(() => expect(sync.state().pending).toEqual({}));
     // Midnight in Bucharest, two hours ahead of UTC in winter.
     expect(server.counts.get(TODAY)).toEqual({ bottles: 3, setAt: Date.parse("2027-03-09T22:00:00Z") });
+    expect(storage.getItem("k")).toBeNull();
+  });
+
+  it("sends a plain number that a tab from before the set times writes while this page is open", async () => {
+    const storage = fakeStorage();
+    const server = fakeServer();
+    const sync = start(server.transport, storedPending("k", storage));
+    await vi.waitFor(() => expect(sync.state().answer).not.toBeNull());
+
+    storage.setItem("k", JSON.stringify({ [TODAY]: 3 }));
+    sync.refresh();
+    expect(sync.state().pending[TODAY]?.bottles).toBe(3);
+    await vi.waitFor(() => expect(sync.state().answer?.bottles).toBe(3));
     expect(storage.getItem("k")).toBeNull();
   });
 });
