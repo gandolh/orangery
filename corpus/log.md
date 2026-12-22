@@ -60,3 +60,7 @@ The owner asked to try Vercel's ui-sdk in Lectern, Oriel and Orangery, and to in
 ## [2026-12-21] done | Brief 09: house-style 1.10.0, the vendored check and fast check
 
 [Brief 09](briefs/done/09-house-style-1-10-0-the-vendored-check-and-fast-check.md) is built in 619b3f7. house-style 1.10.0 is synced, and `npm run check` and `check:fast` call the vendored scripts; the repo's own two copies are gone. Nothing deploys.
+
+## [2026-12-22] security | Vite 8.3.8
+
+From . GHSA-p4f5-76q4-ffq7 (critical): a dev server reachable from the network could be made to run code. Only the dev server and the build use Vite, so nothing needs a deploy. `npm run check` and the build pass.
