@@ -81,7 +81,7 @@ before it became a brief. Nothing was built.
 
 ## [2026-12-22] done | Brief 10: a checked model of the day sync, and charts of the main flows
 
-[Brief 10](briefs/done/10-a-checked-model-of-the-day-sync.md) is built in the commit ending in "(brief 10)", after d8714be for house-style 1.11.0. The skill `verify-day-sync` runs the day sync in every order and found five faults: the three suspicions, the third as two faults, and a page that stops asking after an unreadable answer. Each has a replay in `sync.replay.test.ts` and a brief: [13](briefs/done/13-a-refused-count-leaves-a-newer-one-waiting.md), [14](briefs/done/14-a-page-that-was-left-stops-writing.md), [15](briefs/todo/15-a-page-that-could-not-read-today-asks-again.md), [16](briefs/done/16-an-older-count-never-replaces-a-newer-one.md) and [17](briefs/done/17-two-tabs-share-what-waits.md). The one to fix first is 16, with 13 before it. `docs/user-flows.md` has the four main flows. No product code changed. See [tracker.md](wiki/tracker.md).
+[Brief 10](briefs/done/10-a-checked-model-of-the-day-sync.md) is built in the commit ending in "(brief 10)", after d8714be for house-style 1.11.0. The skill `verify-day-sync` runs the day sync in every order and found five faults: the three suspicions, the third as two faults, and a page that stops asking after an unreadable answer. Each has a replay in `sync.replay.test.ts` and a brief: [13](briefs/done/13-a-refused-count-leaves-a-newer-one-waiting.md), [14](briefs/done/14-a-page-that-was-left-stops-writing.md), [15](briefs/done/15-a-page-that-could-not-read-today-asks-again.md), [16](briefs/done/16-an-older-count-never-replaces-a-newer-one.md) and [17](briefs/done/17-two-tabs-share-what-waits.md). The one to fix first is 16, with 13 before it. `docs/user-flows.md` has the four main flows. No product code changed. See [tracker.md](wiki/tracker.md).
 
 ## [2026-12-22] todo | Tasks 18 to 24 filed: a deeper improvements sweep
 
@@ -127,7 +127,7 @@ now hold, and their two replays pass as plain tests. Filed with it:
 
 A stopped sync returns as soon as its request is answered: it writes nothing and says nothing, and the next page sends
 the count again. `today-left` and `today-left-lost` hold, and their two replays pass as plain tests. Only two tabs still
-break a rule (brief 17). [Brief 15](briefs/todo/15-a-page-that-could-not-read-today-asks-again.md) was corrected: brief
+break a rule (brief 17). [Brief 15](briefs/done/15-a-page-that-could-not-read-today-asks-again.md) was corrected: brief
 11 had closed both of its paths, and what is left is a Today the server refuses.
 
 ## [2026-12-22] done | Brief 17: two tabs share what waits
@@ -136,3 +136,8 @@ break a rule (brief 17). [Brief 15](briefs/todo/15-a-page-that-could-not-read-to
 so no `today` config breaks a rule any more. A second replay changed with it: a tab that wakes after the other has sent
 its count asks for Today. After the deploy every open tab needs a reload; the outcome note has the one case that loses a
 count until then.
+
+## [2026-12-22] done | Brief 15: a page that could not read Today asks again
+
+Every `GET` of Today that fails is tried again after 30 seconds, except when the session has ended. The model has the
+refusal as a step of its own, and `refused-get` keeps the old code. All five faults the model found are fixed.

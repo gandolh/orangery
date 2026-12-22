@@ -40,10 +40,7 @@ still breaks its rule (`unread-refused` has the old refusal path too):
 | `unread-unsent`, `unread-old-count` | A `GET` answer couldn't be read. The loop ended and nothing started it again, with a new tap still waiting, or with an old count on the page |
 
 A refusal the server means drops only the count that was sent, and says nothing while a newer one waits
-(`RefusalKeepsNewer`, [brief 13](../../../corpus/briefs/done/13-a-refused-count-leaves-a-newer-one-waiting.md)). A `GET`
-the server refuses is still not tried again
-([brief 15](../../../corpus/briefs/todo/15-a-page-that-could-not-read-today-asks-again.md)); the model has no refused
-`GET`.
+(`RefusalKeepsNewer`, [brief 13](../../../corpus/briefs/done/13-a-refused-count-leaves-a-newer-one-waiting.md)).
 
 A count carries when it was set, and the server refuses one that is older than what it has
 (`SetTimes`, [brief 16](../../../corpus/briefs/done/16-an-older-count-never-replaces-a-newer-one.md)). `today` and
@@ -71,6 +68,14 @@ event tells the other tabs (`ReadsStoreFirst`, [brief 17](../../../corpus/briefs
 |---|---|
 | `own-copies` | Each tab wrote back the whole map it had in memory, so one tab wiped the count another had set |
 
+A `GET` that is refused is tried again after 30 seconds, like any other `GET` that failed
+(`AsksAgain`, [brief 15](../../../corpus/briefs/done/15-a-page-that-could-not-read-today-asks-again.md)). `GetRefused` is
+that step, and `today-unsent` holds with it. The old code stays as a config that breaks `WhatWaitsIsSent`:
+
+| Config | What happened |
+|---|---|
+| `refused-get` | A tap set 1 while a `GET` was on its way. Something in front of the server refused the `GET`, the loop ended, and nothing sent the 1 |
+
 What the runs of the fixes said:
 
 - Fixes 13, 14 and 15 each hold alone (`fix-refused`, `fix-left`, `fix-asks`).
@@ -96,8 +101,8 @@ The first needs Java 11 or later and takes one to three minutes. It downloads TL
    `await`s on the page, or one transaction on the server.
 2. Run both commands. Read a broken rule's path with `/statechart`, then find each of its steps in the code. If a step
    can't happen there, the model is wrong. If every step can, it is a bug: add its replay.
-3. When one of the briefs is built, its constant (`RefusalKeepsNewer`, `StopIsFinal`, `AsksAgain`, `SetTimes`,
-   `ReadsStoreFirst`) becomes `TRUE` in every `today` config. A finding that is gone now `holds` in `model.json`. Keep one
+3. When a finding is fixed, give the fix a constant and set it to `TRUE` in every `today` config. All the constants of
+   the fixes so far are `TRUE` there. A finding that is gone now `holds` in `model.json`. Keep one
    config of the old code that still breaks the rule, under a name without `today`, and take the `.fails` off its replay.
    Move the finding in this file to what was fixed, and point its link at `done/`.
 4. `node vendor/house-style/bin/check-models.mjs sync verify-day-sync` records the files' contents, once every run gives
@@ -120,5 +125,5 @@ The first needs Java 11 or later and takes one to three minutes. It downloads TL
   have to tap in both within the same millisecond.
 - "Until another device changes it": a page that stays open doesn't hear of a tap on another device before it asks
   again, so a tap on it counts from an old number. No rule here speaks of that.
-- Left out: a session that ends (the count stays, and the next page sends it), a full or blocked `localStorage`, two
+- Left out: a session that ends (the count stays, the page asks no more, and the next page sends it), a full or blocked `localStorage`, two
   accounts in one browser, a day before the first day, and what the server works out from the counts.

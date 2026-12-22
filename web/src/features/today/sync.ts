@@ -93,7 +93,7 @@ function asApiError(error: unknown): ApiError {
 }
 
 /**
- * Whether a failed request says nothing about the count: the server wasn't reached, is down or busy, or did the work
+ * Whether a failed write says nothing about the count: the server wasn't reached, is down or busy, or did the work
  * and sent an answer this page can't read. Sending the same count again is harmless.
  */
 function isRetryable({ code, status }: ApiError): boolean {
@@ -200,6 +200,7 @@ export function createDaySync(
     }
   }
 
+  /** Asks for Today; false when the loop should stop. It asks again later whatever went wrong, but not when signed out. */
   async function fetchOne(): Promise<boolean> {
     refreshWanted = false;
     try {
@@ -209,8 +210,9 @@ export function createDaySync(
       return true;
     } catch (error) {
       const failure = asApiError(error);
-      if (isRetryable(failure)) wentOffline();
-      if (state.answer === null && failure.code !== "signed_out") update({ loadError: failure });
+      if (failure.code === "signed_out") return false;
+      wentOffline();
+      if (state.answer === null) update({ loadError: failure });
       return false;
     }
   }

@@ -91,6 +91,12 @@ const SERVER_TROUBLE: [string, () => Response][] = [
   ["a 200 whose body stops halfway", cutOff],
 ];
 
+const TODAY_TROUBLE: typeof SERVER_TROUBLE = [
+  ...SERVER_TROUBLE,
+  ["a 403 from something in front of the server", () => new Response("<html>Forbidden</html>", { status: 403 })],
+  ["a 404", errorBody(404, "not_found")],
+];
+
 function start(...args: Parameters<typeof createDaySync>): DaySync {
   const sync = createDaySync(...args);
   syncs.push(sync);
@@ -319,7 +325,7 @@ describe("createDaySync", () => {
     expect(refused).toEqual([]);
   });
 
-  it.each(SERVER_TROUBLE)("sends a tap made while Today was answered with %s", async (_, response) => {
+  it.each(TODAY_TROUBLE)("sends a tap made while Today was answered with %s", async (_, response) => {
     const server = fakeServer();
     const sync = start(server.transport, memoryStore(), {}, { retryMs: 200 });
     await vi.waitFor(() => expect(sync.state().answer).not.toBeNull());
@@ -335,6 +341,17 @@ describe("createDaySync", () => {
     await vi.waitFor(() => expect(sync.state().waiting).toBe(true));
     expect(server.writes).toEqual([]);
     await vi.waitFor(() => expect(server.writes).toEqual([[TODAY, 1]]));
+  });
+
+  it("doesn't ask for Today again once the session has ended", async () => {
+    let asked = 0;
+    const fetchToday = () => {
+      asked += 1;
+      return Promise.reject(new ApiError(401, "signed_out", "Sign in again."));
+    };
+    start({ ...fakeServer().transport, fetchToday }, memoryStore(), {}, { retryMs: 5 });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(asked).toBe(1);
   });
 
   it("moves to the new day by itself when midnight passes offline", async () => {

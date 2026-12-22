@@ -141,7 +141,7 @@ passing and 8 expected to fail (262 before).
 | 1. An offline count replaces another device's newer one | Yes, replayed | [16](16-an-older-count-never-replaces-a-newer-one.md) |
 | 2. A refusal also removes a newer count | Yes, replayed. A closed day is harmless, because the newer count would be refused too. An unreadable answer is not | [13](13-a-refused-count-leaves-a-newer-one-waiting.md) |
 | 3. A stopped sync, or a second tab, brings an old count back or removes a new one | Yes, both replayed | [14](14-a-page-that-was-left-stops-writing.md), [17](17-two-tabs-share-what-waits.md) |
-| Not suspected: a `GET` with an unreadable answer ends the loop, and a count waits unsent or an old one stays on the page | Replayed | [15](../todo/15-a-page-that-could-not-read-today-asks-again.md) |
+| Not suspected: a `GET` with an unreadable answer ends the loop, and a count waits unsent or an old one stays on the page | Replayed | [15](15-a-page-that-could-not-read-today-asks-again.md) |
 
 One page that stays open and gets readable answers keeps every rule, midnight included.
 

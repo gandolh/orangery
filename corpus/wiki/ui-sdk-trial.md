@@ -192,6 +192,7 @@ Brief 16 (2026-12-22, an older count never replaces a newer one) added one line 
 the toast's words can be tested in jsdom with the app's own `Overlays` and no mock.
 Brief 14 (2026-12-22, a page that was left stops writing) touched no ui-sdk part.
 Brief 17 (2026-12-22, two tabs share what waits) touched none either.
+Brief 15 (2026-12-22, a page that could not read Today asks again) touched none either.
 
 ## Verdict
 

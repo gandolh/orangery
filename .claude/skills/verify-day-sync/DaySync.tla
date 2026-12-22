@@ -15,17 +15,17 @@ CONSTANTS
   Days,          \* how many days pass; only today and yesterday take a count
   Boxes,         \* BOTTLES_PER_DAY, 4 in the code
   MaxTaps,       \* how many taps there are on all pages together
-  BadAnswers,    \* TRUE: an answer can be one the page can't use: cut off on its way, or a 5xx
+  BadAnswers,    \* TRUE: an answer can be one the page can't use: cut off on its way, a 5xx, or a GET refused
   Stragglers,    \* TRUE: a request its page gave up on can still reach the server later
 
-  \* The code today has AsksAgain FALSE and the other fixes TRUE.
+  \* The code today has all of these fixes TRUE.
   AcceptKeepsNewer,   \* an accepted count leaves the map only if no newer tap replaced it
   RefusalKeepsNewer,  \* the same for a refused count
   SetTimes,           \* a count carries when it was set, and the server refuses an older one
   ReadsStoreFirst,    \* a page reads localStorage before it changes or sends what waits, and
                       \* runs its loop when another tab changed it (the storage event)
   StopIsFinal,        \* a stopped sync does nothing with the answer it was waiting for
-  AsksAgain,          \* a GET with a bad answer is tried again later, as one without a network is
+  AsksAgain,          \* a GET that failed is tried again later, whatever was wrong with its answer
   KeepsUnread         \* a 5xx, a 429 or a 2xx that can't be read is handled as a lost network, on a
                       \* send and on a GET: the count stays and the retry timer starts
 
@@ -209,7 +209,7 @@ FetchAnswered(p) ==
           ELSE Loop([pg EXCEPT !.pend = Known(p), !.answer = pg.req.answer, !.timer = FALSE])]
      /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
 
-(* fetchOne(), with an answer the page can't use: the loop ends, and today nothing starts it again. *)
+(* fetchOne(), refused or with an answer the page can't use. Without AsksAgain nothing starts the loop again. *)
 FetchFailed(p) ==
   LET pg == page[p]
   IN /\ pg.req.kind = "fetch"
@@ -294,6 +294,15 @@ AnswerGoesBad(p) ==
   /\ page' = [page EXCEPT ![p].req.at = "back", ![p].req.reply = "bad", ![p].req.answer = NoAnswer]
   /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
 
+(* GET /api/today, refused before it reaches the server: a 403 or a 404 from something in front of it. *)
+(* KeepsUnread speaks of answers that say nothing, so this one stays apart from AnswerGoesBad.         *)
+GetRefused(p) ==
+  /\ BadAnswers
+  /\ page[p].req.kind = "fetch"
+  /\ page[p].req.at = "going"
+  /\ page' = [page EXCEPT ![p].req.at = "back", ![p].req.reply = "bad"]
+  /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
+
 (* PUT /api/days/:day from a page that no longer waits for the answer. *)
 StragglerArrives ==
   /\ \E r \in adrift :
@@ -322,6 +331,7 @@ Next ==
   \/ \E p \in Pages : PutDay(p)
   \/ \E p \in Pages : GetToday(p)
   \/ \E p \in Pages : AnswerGoesBad(p)
+  \/ \E p \in Pages : GetRefused(p)
   \/ StragglerArrives
   \/ Midnight
 

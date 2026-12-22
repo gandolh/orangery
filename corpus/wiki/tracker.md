@@ -1,5 +1,5 @@
 ---
-summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only, refuses other days with day_closed and refuses a count set before the stored one with older_count; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move; and what the checked model of the sync found (five orders of steps that lose or replace a count, a brief each; an older count from another device no longer wins). The Today answer also carries the garden (plants.md). Read before touching the boxes, the week strip, the streak or the sync.
+summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only, refuses other days with day_closed and refuses a count set before the stored one with older_count; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move; and what the checked model of the sync found (five orders of steps that lost or replaced a count or left it unsent, all fixed). The Today answer also carries the garden (plants.md). Read before touching the boxes, the week strip, the streak or the sync.
 updated: 2026-12-22
 ---
 
@@ -87,7 +87,8 @@ never overwrites a newer one:
 3. Without a network, or when the server is down or busy (status 500 and up, or 429) or its
    answer can't be read, the loop stops, the page says "Saved on this device, waiting to sync", and
    it tries again on the `online` event, when the page is shown again, every 30 seconds, and the
-   next time the page opens.
+   next time the page opens. A `GET` that is refused, by something in front of the server, is tried
+   again in the same way; only a session that ended (401) stops the asking.
 4. A refused write (a count queued two days ago, now `day_closed`, or one another device has
    replaced, `older_count`) leaves the map, a toast says so, and the loop asks for Today again, which puts the boxes back. If a newer tap changed
    the day's count meanwhile, nothing leaves and nothing is said; that count goes next.
@@ -102,10 +103,7 @@ The page shows the server's answer with the pending counts laid over it (`withPe
 The skill `.claude/skills/verify-day-sync/` holds a model of the sync that TLC runs in every order (2026-12-22), and
 `npm run check` fails when the code changes under it. One page that stays open keeps every
 rule: no count is lost, no older count wins, and the page ends on the server's count. The orders that broke one
-are replayed in `sync.replay.test.ts`, and all are fixed. One case is left, which no replay shows:
-
-- A refused `GET` ends the loop with nothing to start it again
-  ([brief 15](../briefs/todo/15-a-page-that-could-not-read-today-asks-again.md)).
+are replayed in `sync.replay.test.ts` (a refused `GET` in `sync.test.ts`), and all are fixed.
 
 ## The midnight move
 

@@ -60,3 +60,14 @@ All settled. None is open.
 - The new test passes. A `signed_out` answer still sets no timer.
 - `check-models.mjs run` gives the recorded result for every config.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-22 in the commit ending in "(brief 15)", as written. `fetchOne` sets the 30-second timer after every
+failure except `signed_out`; `isRetryable` now speaks of writes alone. Two rows added to an existing test, a 403 and a
+404 while a tap waits, failed before the change and pass with it. A new test shows that a session that ended isn't asked
+about again.
+
+**The model:** `GetRefused` is the refusal, a step of its own next to `AnswerGoesBad`. It needed no new constant: it is
+on where `BadAnswers` is. With it `today-unsent` broke `WhatWaitsIsSent` while `AsksAgain` was `FALSE`, and holds now.
+`refused-get` keeps the old code. Every constant of a fix is now `TRUE` in the `today` configs.
