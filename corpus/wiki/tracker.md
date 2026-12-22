@@ -74,7 +74,8 @@ never overwrites a newer one:
    it tries again on the `online` event, when the page is shown again, every 30 seconds, and the
    next time the page opens.
 4. A refused write (say, a count queued two days ago, now `day_closed`) leaves the map, a toast
-   says so, and the loop asks for Today again, which puts the boxes back.
+   says so, and the loop asks for Today again, which puts the boxes back. If a newer tap changed
+   the day's count meanwhile, nothing leaves and nothing is said; that count goes next.
 
 The page shows the server's answer with the pending counts laid over it (`withPending`).
 
@@ -87,8 +88,6 @@ replayed in `sync.replay.test.ts`:
 
 - A count set without a network and sent hours later replaces what another device set in between
   ([brief 16](../briefs/todo/16-an-older-count-never-replaces-a-newer-one.md)). This one costs the most.
-- A refusal drops a newer tap for the same day
-  ([brief 13](../briefs/todo/13-a-refused-count-leaves-a-newer-one-waiting.md)).
 - A page left for Plants writes over the next page's waiting counts when its answer comes
   ([brief 14](../briefs/todo/14-a-page-that-was-left-stops-writing.md)).
 - A refused `GET` ends the loop with nothing to start it again

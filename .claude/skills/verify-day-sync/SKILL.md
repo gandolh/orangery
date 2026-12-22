@@ -38,17 +38,18 @@ The code breaks each rule in some order. Each path is a test in `web/src/feature
 A 5xx, a 429 or a 2xx that can't be read (cut off on its way, say) is now handled as a lost network, on a send and on a
 `GET`: the count stays and the page tries again (`KeepsUnread`, [brief 11](../../../corpus/briefs/done/11-a-bottle-waits-when-the-server-is-restarting.md)).
 The model lets `NetworkFails` stand for such an answer. Three paths of the old code are gone, each kept as a config that
-still breaks its rule:
+still breaks its rule (`unread-refused` has the old refusal path too):
 
 | Config | What happened |
 |---|---|
 | `unread-refused` | A tap set 2 while 1 was on its way. The answer for 1 couldn't be read, so the page dropped the 2 |
 | `unread-unsent`, `unread-old-count` | A `GET` answer couldn't be read. The loop ended and nothing started it again, with a new tap still waiting, or with an old count on the page |
 
-A refusal the server means still drops whatever waits for the day
-([brief 13](../../../corpus/briefs/todo/13-a-refused-count-leaves-a-newer-one-waiting.md)), and a `GET` it refuses is not
-tried again ([brief 15](../../../corpus/briefs/todo/15-a-page-that-could-not-read-today-asks-again.md)). Neither has a
-path in this model today: its one refusal is a closed day, and it has no refused `GET`.
+A refusal the server means drops only the count that was sent, and says nothing while a newer one waits
+(`RefusalKeepsNewer`, [brief 13](../../../corpus/briefs/done/13-a-refused-count-leaves-a-newer-one-waiting.md)). A `GET`
+the server refuses is still not tried again
+([brief 15](../../../corpus/briefs/todo/15-a-page-that-could-not-read-today-asks-again.md)); the model has no refused
+`GET`.
 
 What the runs of the fixes said:
 

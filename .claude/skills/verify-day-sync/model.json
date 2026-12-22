@@ -35,12 +35,12 @@
   },
   "confirmed": {
     "code": {
-      "web/src/features/today/sync.ts": "6f343f67847cb62895ee4571b9454e5e69a44ce6",
+      "web/src/features/today/sync.ts": "2537669e7798a35c165fd3c60293482cb12b0293",
       "web/src/features/today/useToday.ts": "8ce4a8621c5949872539db65be4d57427388ff41",
       "server/src/features/days/routes.ts": "8e06e83f34287960346b7f0b591ab1bcec5111db",
       "server/src/features/days/today.ts": "aa9e5b4a2793fd00c55f818a25aff91a7aee17a8",
       "server/src/features/days/store.ts": "ed2ca5780418266487cd1e0842e1d5f45c5e8e56"
     },
-    "model": "1dfbfa2f89241a0837b6a1660e08bef44f17dbcfe6654cef078e317b7e3a4ac3"
+    "model": "29f5054e5ddff48ac7eecd606784dee93e9d4d7e7dc6acd8952becc01389408e"
   }
 }

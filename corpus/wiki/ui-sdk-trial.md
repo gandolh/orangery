@@ -187,6 +187,7 @@ Brief 07 (2026-12-20, the push helpers from the vendored `push` library) touched
 the reminder's switch and card are unchanged.
 
 Brief 11 (2026-12-22, the sync keeps a count while the server is down) touched no ui-sdk part.
+Brief 13 (2026-12-22, a refused count leaves a newer one waiting) touched none either.
 
 ## Verdict
 

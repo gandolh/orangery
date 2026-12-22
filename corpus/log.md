@@ -81,7 +81,7 @@ before it became a brief. Nothing was built.
 
 ## [2026-12-22] done | Brief 10: a checked model of the day sync, and charts of the main flows
 
-[Brief 10](briefs/done/10-a-checked-model-of-the-day-sync.md) is built in the commit ending in "(brief 10)", after d8714be for house-style 1.11.0. The skill `verify-day-sync` runs the day sync in every order and found five faults: the three suspicions, the third as two faults, and a page that stops asking after an unreadable answer. Each has a replay in `sync.replay.test.ts` and a brief: [13](briefs/todo/13-a-refused-count-leaves-a-newer-one-waiting.md), [14](briefs/todo/14-a-page-that-was-left-stops-writing.md), [15](briefs/todo/15-a-page-that-could-not-read-today-asks-again.md), [16](briefs/todo/16-an-older-count-never-replaces-a-newer-one.md) and [17](briefs/todo/17-two-tabs-share-what-waits.md). The one to fix first is 16, with 13 before it. `docs/user-flows.md` has the four main flows. No product code changed. See [tracker.md](wiki/tracker.md).
+[Brief 10](briefs/done/10-a-checked-model-of-the-day-sync.md) is built in the commit ending in "(brief 10)", after d8714be for house-style 1.11.0. The skill `verify-day-sync` runs the day sync in every order and found five faults: the three suspicions, the third as two faults, and a page that stops asking after an unreadable answer. Each has a replay in `sync.replay.test.ts` and a brief: [13](briefs/done/13-a-refused-count-leaves-a-newer-one-waiting.md), [14](briefs/todo/14-a-page-that-was-left-stops-writing.md), [15](briefs/todo/15-a-page-that-could-not-read-today-asks-again.md), [16](briefs/todo/16-an-older-count-never-replaces-a-newer-one.md) and [17](briefs/todo/17-two-tabs-share-what-waits.md). The one to fix first is 16, with 13 before it. `docs/user-flows.md` has the four main flows. No product code changed. See [tracker.md](wiki/tracker.md).
 
 ## [2026-12-22] todo | Tasks 18 to 24 filed: a deeper improvements sweep
 
@@ -110,3 +110,8 @@ behind isn't refused for it.
 
 A 5xx, a 429 and a 2xx answer that can't be read are handled like a lost network, for a write and for `GET /api/today`.
 The model of the day sync follows (`KeepsUnread`), and four replays of the old paths now pass as plain tests.
+
+## [2026-12-22] done | Brief 13: a refused count leaves a newer one waiting
+
+A refused write drops only the count that was sent; while a newer one waits, nothing is said. The `today` configs of the
+day sync model have `RefusalKeepsNewer`.

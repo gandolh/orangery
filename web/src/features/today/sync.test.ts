@@ -145,6 +145,34 @@ describe("createDaySync", () => {
     expect(server.writes).toEqual([]);
   });
 
+  it("says nothing of a refused count while a newer one waits, sends that one and asks for Today", async () => {
+    const server = fakeServer();
+    const refused: string[] = [];
+    const sync = start(server.transport, memoryStore(), { onRefused: (day) => refused.push(day) });
+    await vi.waitFor(() => expect(sync.state().answer).not.toBeNull());
+    const { sendDay, fetchToday } = server.transport;
+    let refuse = () => {};
+    server.transport.sendDay = () => {
+      server.transport.sendDay = sendDay;
+      return new Promise((_, reject) => {
+        refuse = () => reject(new ApiError(400, "validation", "not that one"));
+      });
+    };
+    let asked = 0;
+    server.transport.fetchToday = () => {
+      asked += 1;
+      return fetchToday();
+    };
+
+    sync.set(TODAY, 1);
+    sync.set(TODAY, 2);
+    refuse();
+    await vi.waitFor(() => expect(asked).toBe(1));
+    expect(server.writes).toEqual([[TODAY, 2]]);
+    expect(sync.state().pending).toEqual({});
+    expect(refused).toEqual([]);
+  });
+
   it.each(SERVER_TROUBLE)("keeps a count the server answered with %s and sends it again", async (_, response) => {
     const server = fakeServer();
     const store = memoryStore();

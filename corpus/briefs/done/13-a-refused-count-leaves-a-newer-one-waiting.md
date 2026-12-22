@@ -55,3 +55,12 @@ All settled. None is open.
   count waits.
 - `check-models.mjs run` gives the recorded result for every config.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-22 in the commit ending in "(brief 13)". Brief 11, built just before, had already closed the path this
+brief describes: a cut-off answer is no longer a refusal. What was left, and is now fixed, is the same loss after a
+refusal the server means (a 4xx). A new test in `sync.test.ts` shows it.
+
+"is still sent" lost its `.fails` with brief 11, and `DaySync.today-refused.cfg` held from then. The old code stays as
+`DaySync.unread-refused.cfg` and `DaySync.half-devices.cfg`, which break `NoCountIsLost`.

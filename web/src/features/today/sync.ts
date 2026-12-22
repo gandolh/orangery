@@ -164,10 +164,12 @@ export function createDaySync(
         return false;
       }
       if (failure.code === "signed_out") return false;
+      refreshWanted = true;
       const pending = { ...state.pending };
+      // A newer count was set while this one was on its way: it goes next and gets its own answer.
+      if (pending[day] !== bottles) return true;
       delete pending[day];
       setPending(pending);
-      refreshWanted = true;
       events.onRefused?.(day, failure);
       return true;
     }
