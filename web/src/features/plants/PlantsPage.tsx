@@ -23,7 +23,9 @@ function ShelfRow({ entry, onPutOnSill }: { entry: PlantEntry; onPutOnSill: (pla
       <PlantPicture plant={entry.plant} stage={entry.stage} mood="content" still className={PICTURE} />
       <div className="flex min-w-0 flex-col items-start gap-2">
         <div className="flex flex-col gap-0.5">
-          <h3 className="text-body font-semibold">{plantTitle(entry.plant)}</h3>
+          <h3 data-focus={`name-${entry.plant}`} tabIndex={-1} className="text-body font-semibold">
+            {plantTitle(entry.plant)}
+          </h3>
           <p className="text-small text-muted">{stageLine(entry.stage, entry.fullDays)}</p>
         </div>
         {entry.onSill ? (
@@ -94,6 +96,7 @@ function ShopRow({ entry, coins, confirming, onAsk, onCancel, onBuy }: ShopRowPr
         ) : (
           <>
             <Button
+              data-focus={`ask-${entry.plant}`}
               size="compact"
               variant="quiet"
               className={WRAP}
@@ -123,7 +126,9 @@ function Offer({
   const name = plantName(plant);
   return (
     <div className="flex flex-col items-start gap-3 rounded-card bg-accent-tint p-4">
-      <p className="text-body text-accent-ink">The {name} is on the shelf, as a seed. It grows on the sill.</p>
+      <p data-focus={`bought-${plant}`} tabIndex={-1} className="text-body text-accent-ink">
+        The {name} is on the shelf, as a seed. It grows on the sill.
+      </p>
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" className={WRAP} onClick={onPutOnSill}>
           Put the {name} on the sill
@@ -144,24 +149,39 @@ export function PlantsView({ plants, onBuy, onPutOnSill }: PlantsViewProps) {
   const shop = plants.plants.filter((entry) => !entry.owned);
   const offered =
     offer !== null && !plants.plants.some((entry) => entry.plant === offer && entry.onSill) ? offer : null;
+  const page = useRef<HTMLElement>(null);
+  /** The `data-focus` of what takes the focus once it is drawn, when the button that had it is gone. */
+  const focusNext = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (focusNext.current === null) return;
+    const next = page.current?.querySelector<HTMLElement>(`[data-focus="${focusNext.current}"]`);
+    if (!next) return;
+    focusNext.current = null;
+    next.focus();
+  });
 
   const buy = async (plant: PlantId) => {
     if (await onBuy(plant)) {
+      focusNext.current = `bought-${plant}`;
       setOffer(plant);
       setSaid(`Bought the ${plantName(plant)}.`);
+    } else {
+      focusNext.current = `ask-${plant}`;
     }
     setConfirming(null);
   };
 
   const putOnSill = async (plant: PlantId) => {
     if (await onPutOnSill(plant)) {
+      focusNext.current = `name-${plant}`;
       setOffer(null);
       setSaid(`The ${plantName(plant)} is on the sill.`);
     }
   };
 
   return (
-    <section className="flex flex-col gap-6" aria-labelledby="plants-heading">
+    <section ref={page} className="flex flex-col gap-6" aria-labelledby="plants-heading">
       <hgroup className="flex flex-col gap-1">
         <h1 id="plants-heading" className="text-title leading-tight font-bold tracking-title">
           Plants
@@ -195,7 +215,14 @@ export function PlantsView({ plants, onBuy, onPutOnSill }: PlantsViewProps) {
           The seed shop
         </h2>
         {offered !== null && (
-          <Offer plant={offered} onPutOnSill={() => putOnSill(offered)} onDismiss={() => setOffer(null)} />
+          <Offer
+            plant={offered}
+            onPutOnSill={() => putOnSill(offered)}
+            onDismiss={() => {
+              focusNext.current = `name-${offered}`;
+              setOffer(null);
+            }}
+          />
         )}
         {shop.length === 0 ? (
           <p className="text-body text-muted">Every plant is on the shelf.</p>
@@ -208,7 +235,10 @@ export function PlantsView({ plants, onBuy, onPutOnSill }: PlantsViewProps) {
                 coins={plants.coins}
                 confirming={confirming === entry.plant}
                 onAsk={() => setConfirming(entry.plant)}
-                onCancel={() => setConfirming(null)}
+                onCancel={() => {
+                  focusNext.current = `ask-${entry.plant}`;
+                  setConfirming(null);
+                }}
                 onBuy={() => buy(entry.plant)}
               />
             ))}

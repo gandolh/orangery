@@ -1,6 +1,6 @@
 ---
 summary: Orangery's notes for the ui-sdk trial (0.1.0-beta.25, in place of Base UI, with its agent bridge), the trial the owner asked for on 2026-12-12 in three apps. Begun 2026-12-16 with the shell, sign-in and account page, then the boxes and the week strip, then the seed shop with a purchase that asks the owner, then the evening reminder's switch, then the art and the look (no new part; the palette went through the tokens alone), then the other five plants (no new part or rule). The cost (ui-sdk is the largest chunk, about 80 KB gzipped, and the bridge adds about 21 KB), what house-style's check-base-ui no longer sees, what was easier (a password field the agent can't read, a promise-returning confirm, a policy in one file), what was harder (React installed twice through the peer, an unstyled hosted confirm), the agent policy and the controls built so far. The verdict waits for the owner.
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # The ui-sdk trial
@@ -191,13 +191,13 @@ Brief 11 (2026-12-22, the sync keeps a count while the server is down) touched n
 Brief 13 (2026-12-22, a refused count leaves a newer one waiting) touched none either.
 Brief 16 (2026-12-22, an older count never replaces a newer one) added one line to a toast. Easier:
 the toast's words can be tested in jsdom with the app's own `Overlays` and no mock.
-Brief 14 (2026-12-22, a page that was left stops writing) touched no ui-sdk part.
-Brief 17 (2026-12-22, two tabs share what waits) touched none either.
-Brief 15 (2026-12-22, a page that could not read Today asks again) touched none either.
-Brief 18 (2026-12-22, a tap counts for the day it is made on) touched none either.
+Briefs 14, 15, 17, 18 (2026-12-22) and 20 to 22 (2026-12-23) touched no ui-sdk part.
 Brief 12 (2026-12-22, signing out ends the reminder) changed what the reminder's card is given, and no ui-sdk part.
 Brief 19 (2026-12-22, Orangery opens without a signal) used the same Try again button once more, on Account, and no new
 part.
+Brief 24 (2026-12-23, Plants under a thumb and a keyboard): the toast region moved above the tab bar through the class the
+`OverlayHost` takes, and `Button` passes a data attribute through, which the focus is found by. A toast's title is in the
+page twice, once in the toast and once in its live region, so a browser test picks the first.
 
 ## Verdict
 

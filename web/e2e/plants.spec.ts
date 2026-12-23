@@ -93,3 +93,44 @@ test.describe("on a wide screen", () => {
     await page.screenshot({ path: testInfo.outputPath("plants-desktop.png"), fullPage: true });
   });
 });
+
+for (const width of [390, 412]) {
+  test(`on a phone ${width}px wide the buttons take a thumb and a message leaves the tabs free`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await setServerClock(page, "2027-06-12T10:00:00+03:00");
+    await layHistory(page, { firstDay: "2027-05-01", days: days("2027-06-11", 12) });
+    await page.getByRole("link", { name: "Plants" }).click();
+
+    const shop = page.getByRole("region", { name: "The seed shop" });
+    const buttons = page.getByRole("main").getByRole("button");
+    const tallEnough = async () => {
+      for (const button of await buttons.all()) {
+        expect((await button.boundingBox())?.height, await button.textContent().then(String)).toBeGreaterThanOrEqual(
+          44,
+        );
+      }
+    };
+    const ask = shop.getByRole("button", { name: "Buy the fern for 25 coins" });
+    await expect(ask).toBeVisible();
+    await tallEnough();
+    await ask.click();
+    await expect(shop.getByRole("button", { name: "Cancel" })).toBeVisible();
+    await tallEnough();
+    await shop.getByRole("button", { name: "Cancel" }).press("Enter");
+    await expect(ask).toBeFocused();
+
+    await page.route("**/api/plants", (route) =>
+      route.request().method() === "POST" ? route.fulfill({ status: 500, body: "" }) : route.fallback(),
+    );
+    await ask.click();
+    await shop.getByRole("button", { name: "Buy the fern", exact: true }).click();
+    const message = page.getByText("The fern wasn't bought").first();
+    await expect(message).toBeVisible();
+    await expect(ask).toBeFocused();
+    for (const tab of ["Today", "Account", "Plants"]) {
+      await page.getByRole("link", { name: tab, exact: true }).click({ timeout: 1_500 });
+      await expect(page).toHaveTitle(`${tab} · Orangery`);
+    }
+    await expect(message).toBeVisible();
+  });
+}

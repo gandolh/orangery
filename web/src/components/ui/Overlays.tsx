@@ -39,8 +39,11 @@ export function ask({ signal, ...question }: AskOptions): Promise<boolean> {
   return confirm(question, signal === undefined ? {} : { signal });
 }
 
-const TOAST_REGION =
-  "fixed inset-x-0 bottom-0 flex flex-col items-center gap-2 p-gutter pb-[max(16px,env(safe-area-inset-bottom))]";
+// Below 768px the region starts above the tab bar, so a message never takes a tap meant for a tab.
+const TOAST_REGION = [
+  "fixed inset-x-0 bottom-0 flex flex-col items-center gap-2 p-gutter pb-[max(16px,env(safe-area-inset-bottom))]",
+  "max-md:bottom-[calc(var(--height-tabbar)+env(safe-area-inset-bottom))] max-md:pb-4",
+].join(" ");
 const TOAST = [
   "flex w-full max-w-page items-center gap-3 rounded-card bg-toast-surface px-4 py-3 text-meta text-toast-ink shadow-dialog",
   "motion-safe:animate-toast-in",

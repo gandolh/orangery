@@ -100,7 +100,7 @@ brief. Nothing was built.
   fails: a cut-off update no longer leaves a blank page, and the kept page opens when the host is down or silent.
 - [Task 23](briefs/done/23-the-reminder-is-tried-again.md), The reminder is tried again when the push service fails:
   one failed push at 20:00 no longer costs the evening's reminder.
-- [Task 24](briefs/todo/24-the-plants-page-under-a-thumb-and-a-keyboard.md), The Plants page under a thumb and a
+- [Task 24](briefs/done/24-the-plants-page-under-a-thumb-and-a-keyboard.md), The Plants page under a thumb and a
   keyboard: 44 px buttons on the phone, messages above the tab bar, and a focus that stays where the owner is.
 
 Tasks 11 and 16 were extended the same day: an answer cut off halfway keeps the count, and a device whose clock runs
@@ -184,3 +184,8 @@ answers 200 with something that isn't JSON does the same.
 
 The service worker stores a new page only after its files, opens the kept one on a 500 or after 4 seconds of silence, and
 keeps each drawing once shown.
+
+## [2026-12-23] done | Brief 24: the Plants page under a thumb and a keyboard
+
+The small buttons are 44 px high on phones, a message sits above the tab bar, and the focus goes to what took a button's
+place after a purchase, a Cancel or a move to the sill.

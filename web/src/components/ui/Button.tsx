@@ -27,7 +27,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  compact: "min-h-0 px-2 py-1",
+  compact: "min-h-0 px-2 py-1 max-md:min-h-(--size-touch)",
   regular: "max-md:min-h-(--size-touch) max-md:px-[18px] max-md:text-body",
   large: "min-h-control-large px-6 text-action-large",
 };

@@ -2,6 +2,7 @@
 import "../../testing/dom";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { plantsAnswer } from "../../testing/plants";
 import { PlantsView } from "./PlantsPage";
@@ -91,5 +92,69 @@ describe("the Plants page", () => {
     expect(shelf().queryByRole("button", { name: "Put the fern on the sill" })).toBeNull();
     await userEvent.click(shelf().getByRole("button", { name: "Put the mint on the sill" }));
     expect(onPutOnSill).toHaveBeenCalledWith("mint");
+  });
+});
+
+/** The page with a list that changes as the server's would: a plant bought is on the shelf, a plant put there on the sill. */
+function Garden({ buys }: { buys: boolean }) {
+  const [owned, setOwned] = useState(["mint"]);
+  return (
+    <PlantsView
+      plants={plantsAnswer(75, owned)}
+      onBuy={async (plant) => {
+        if (buys) setOwned((now) => [...now, plant]);
+        return buys;
+      }}
+      onPutOnSill={async (plant) => {
+        setOwned((now) => [plant, ...now.filter((other) => other !== plant)]);
+        return true;
+      }}
+    />
+  );
+}
+
+describe("where the focus goes when its button is gone", () => {
+  const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
+  const focused = () => document.activeElement?.textContent;
+
+  async function asked({ buys = true } = {}): Promise<void> {
+    render(<Garden buys={buys} />);
+    await press("Buy the fern for 25 coins");
+  }
+
+  it("goes back to the plant's Buy button after Cancel", async () => {
+    await asked();
+    await press("Cancel");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Buy the fern for 25 coins" }));
+  });
+
+  it("goes back to the plant's Buy button after a purchase that failed", async () => {
+    await asked({ buys: false });
+    await press("Buy the fern");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Buy the fern for 25 coins" }));
+  });
+
+  it("goes to the sentence about the shelf after a purchase, where a second Enter does nothing", async () => {
+    await asked();
+    await press("Buy the fern");
+    expect(focused()).toBe("The fern is on the shelf, as a seed. It grows on the sill.");
+    await userEvent.keyboard("{Enter}");
+    expect(focused()).toBe("The fern is on the shelf, as a seed. It grows on the sill.");
+    expect(shelf().queryByRole("button", { name: "Put the mint on the sill" })).toBeNull();
+  });
+
+  it.each(["Not now", "Put the fern on the sill"])("goes to the plant's name on the shelf after %s", async (answer) => {
+    await asked();
+    await press("Buy the fern");
+    await userEvent.click(shop().getByRole("button", { name: answer }));
+    expect(document.activeElement).toBe(shelf().getByRole("heading", { name: "Fern" }));
+  });
+
+  it("goes to the plant's name after it was put on the sill from the shelf", async () => {
+    await asked();
+    await press("Buy the fern");
+    await press("Not now");
+    await userEvent.click(shelf().getByRole("button", { name: "Put the fern on the sill" }));
+    expect(document.activeElement).toBe(shelf().getByRole("heading", { name: "Fern" }));
   });
 });

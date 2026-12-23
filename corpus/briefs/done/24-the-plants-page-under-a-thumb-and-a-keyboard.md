@@ -54,3 +54,14 @@ All settled. None is open.
 - While a message shows, a tap on each tab opens its page.
 - After each of the steps above the focus is on the element named there, never on the body.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-23 in the commit ending in "(brief 24)". `plants.spec.ts` checks the button heights at 390 and 412 px,
+the question included, taps each tab while a message shows, and both checks failed with the old `Button` and the old
+toast region. The focus tests are in `PlantsPage.test.tsx`. Both pages were looked at at 390 and 1280 px, light and dark.
+
+- **The focus goes to an element marked `data-focus`** once it is drawn. The plant's name and the sentence about the shelf
+  take a focus but are not tab stops, and show the focus ring.
+- **A message on a phone sits above the tab bar on every page,** the sign-in page too, which has no tab bar.
+- A plant that could not be put on the sill keeps the focus on its button, which needed nothing.
