@@ -60,6 +60,30 @@ export function apiUrl(path: string): string {
   return `${API_BASE}${path}`;
 }
 
+/** How long a request may take. The proxy holds one for up to 10 seconds while the server restarts. */
+const LIMIT_MS = 15_000;
+
+/**
+ * `fetch` that ends. The answer is read whole here, so a body that stops coming runs out of time too. The caller's own
+ * signal still ends it first, and it throws as `fetch` does.
+ */
+export async function fetchInTime(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const limit = new AbortController();
+  const theirs = init.signal;
+  const stop = () => limit.abort(theirs?.reason);
+  if (theirs?.aborted) stop();
+  theirs?.addEventListener("abort", stop);
+  const timer = setTimeout(() => limit.abort(new DOMException("No answer in time", "TimeoutError")), LIMIT_MS);
+  try {
+    const response = await fetch(input, { ...init, signal: limit.signal });
+    const body = await response.arrayBuffer();
+    return new Response(body.byteLength === 0 ? null : body, response);
+  } finally {
+    clearTimeout(timer);
+    theirs?.removeEventListener("abort", stop);
+  }
+}
+
 export function apiRequest<T>(path: string, options: RequestOptions & { schema: ResponseSchema<T> }): Promise<T>;
 export function apiRequest(path: string, options?: RequestOptions): Promise<void>;
 export async function apiRequest<T>(
@@ -97,7 +121,7 @@ export async function apiRequest<T>(
 
 async function send(url: string, init: RequestInit, signal: AbortSignal | undefined): Promise<Response> {
   try {
-    return await fetch(url, init);
+    return await fetchInTime(url, init);
   } catch (error) {
     if (signal?.aborted) throw signal.reason ?? error;
     throw new ApiError(0, "network", "Orangery can't be reached. Check your connection and try again.", {

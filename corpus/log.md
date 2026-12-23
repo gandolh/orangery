@@ -94,7 +94,7 @@ brief. Nothing was built.
   opens on today's boxes without a network, takes taps, and catches up by itself.
 - [Task 20](briefs/done/20-a-page-left-open-hears-of-the-other-device.md), A page left open hears of the other
   device's bottles: an open page asks for Today once a minute, so a tap on it no longer counts from an old number.
-- [Task 21](briefs/todo/21-a-request-that-never-answers-ends.md), A request that never answers ends: a request without
+- [Task 21](briefs/done/21-a-request-that-never-answers-ends.md), A request that never answers ends: a request without
   an answer ends after 15 seconds and counts as no network.
 - [Task 22](briefs/todo/22-the-worker-keeps-a-whole-page.md), The worker keeps a whole page and opens it when the host
   fails: a cut-off update no longer leaves a blank page, and the kept page opens when the host is down or silent.
@@ -174,3 +174,8 @@ its list again once the session is checked. A storage write that fails removes t
 ## [2026-12-23] done | Brief 20: a page left open hears of the other device's bottles
 
 A page on the screen asks for Today every 60 seconds and when its window gets the focus. Counts are still set, not added.
+
+## [2026-12-23] done | Brief 21: a request that never answers ends
+
+Every request of the page and of the sign-in client ends after 15 seconds and counts as no network. A session check that
+answers 200 with something that isn't JSON does the same.

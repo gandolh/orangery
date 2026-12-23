@@ -84,7 +84,10 @@ never overwrites a newer one:
 2. The loop sends the waiting counts, oldest day first. On success the count leaves the map
    (unless a newer tap changed it meanwhile; then that one goes next) and the answer replaces the
    page's Today.
-3. Without a network, or when the server is down or busy (status 500 and up, or 429) or its
+3. Every request ends after 15 seconds, reading its answer included (`fetchInTime` in `web/src/lib/api.ts`), and one
+   that runs out counts as no network. The session check has the same limit, and a 200 from it that isn't JSON counts the
+   same way.
+   Without a network, or when the server is down or busy (status 500 and up, or 429) or its
    answer can't be read, the loop stops, the page says "Saved on this device, waiting to sync", and
    it tries again on the `online` event, when the page is shown again, every 30 seconds, and the
    next time the page opens. A `GET` that is refused, by something in front of the server, is tried

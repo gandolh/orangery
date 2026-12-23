@@ -4,14 +4,24 @@ import {
   type AuthClient,
   type SessionState,
 } from "../../../vendor/ward/ward-auth-react.js";
-import { onSignedOut } from "../../lib/api";
+import { fetchInTime, onSignedOut } from "../../lib/api";
 import { API_BASE, appBase } from "../../lib/base";
 import { matchRoute, pathFor, type RouteName } from "../../router";
 import { forgetRemembered, rememberOwner } from "./remembered";
 
 export const AUTH_BASE_PATH = `${API_BASE}/auth`;
 
-configureAuth({ basePath: AUTH_BASE_PATH });
+/**
+ * The session client's requests end too. It reads a 200 as JSON and would stay as it was on one that isn't, so that one
+ * is thrown here, which the client takes for no network.
+ */
+async function sessionFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const response = await fetchInTime(input, init);
+  if (response.status === 200) await response.clone().json();
+  return response;
+}
+
+configureAuth({ basePath: AUTH_BASE_PATH, fetch: sessionFetch });
 
 export function authClient(): AuthClient {
   return getAuthClient();

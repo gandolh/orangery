@@ -56,3 +56,15 @@ All settled. None is open.
 - A count that waits is sent again after that, and the page says that it waits.
 - A session check without an answer shows "Orangery can't be reached" after 15 seconds instead of "Loading…".
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-23 in the commit ending in "(brief 21)". `fetchInTime` in `web/src/lib/api.ts` is the one helper;
+`apiRequest` uses it, and `session.ts` gives the sign-in client a `fetch` built on it, so every one of its calls has the
+limit, signing in and out included. It uses `AbortController`, a timer and `arrayBuffer`, which Chrome on Android and
+Safari on the iPhone have had for years; `AbortSignal.any` and `AbortSignal.timeout` are not used.
+
+- **A 200 from the sign-in client that isn't JSON is thrown,** which the client takes for no network. Before, its check
+  failed without changing the state, so a page on a sign-in portal of a public Wi-Fi stayed on "Loading…".
+- **A body cut off on a request of the page** now has the code `network`, not `bad_response`. Both are tried again.
+- The session tests are in `AuthGate.test.tsx`.

@@ -12,7 +12,11 @@ const HOUR = 3_600_000;
 const WAITS = "Saved on this device, waiting to sync.";
 const UNREACHABLE = "Orangery can't be reached. Check your connection and try again.";
 
-type Answer = () => Response;
+type Answer = (init: RequestInit) => Response | Promise<Response>;
+
+/** A server that takes the request and never answers. */
+const silence: Answer = ({ signal }) =>
+  new Promise((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason as Error)));
 
 const noNetwork: Answer = () => {
   throw new TypeError("offline");
@@ -42,10 +46,11 @@ beforeAll(() => import("../../App"), 60_000);
 beforeEach(() => {
   vi.useFakeTimers({ now: NINE });
   server = { session: noNetwork, today: noNetwork, write: noNetwork, asked: [] };
-  vi.stubGlobal("fetch", async (url: string, { method = "GET" }: RequestInit) => {
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const { method = "GET" } = init;
     server.asked.push(`${method} ${url.replace("/orangery-api", "")}`);
-    if (url.endsWith("/auth/session")) return server.session();
-    return method === "PUT" ? server.write() : server.today();
+    if (url.endsWith("/auth/session")) return server.session(init);
+    return method === "PUT" ? server.write(init) : server.today(init);
   });
 });
 
@@ -136,7 +141,7 @@ describe("opened while the session can't be checked", () => {
     await visitedWith(2);
     const once = () => {
       server.session = noNetwork;
-      return signedIn("ana")();
+      return signedIn("ana")({});
     };
     Object.assign(server, { session: once, today: status(401) });
     await open();
@@ -181,6 +186,44 @@ describe("opened while the session can't be checked", () => {
     server.session = signedIn("ana");
     await pass(30_000);
     expect(screen.getByText("ana")).toBeDefined();
+  });
+});
+
+describe("a request the server never answers", () => {
+  it.each([
+    ["no answer", silence],
+    ["an answer that isn't JSON", () => new Response("<html>Sign in to the Wi-Fi</html>")],
+    ["an answer that stops halfway", () => new Response('{"user":{"id":')],
+  ])("ends the check of the session on %s", async (_, answer) => {
+    server.session = answer;
+    await open();
+    await pass(15_000);
+    expect(screen.getByRole("alert").textContent).toBe(UNREACHABLE);
+  });
+
+  it("opens the remembered boxes when the check runs out of time", async () => {
+    await visitedWith(2);
+    server.session = silence;
+    await open();
+    await pass(14_999);
+    expect(screen.queryByText(/of 4 bottles/)).toBeNull();
+    await pass(1);
+    shows(2);
+  });
+
+  it("says that a count waits, and sends it again", async () => {
+    Object.assign(server, { session: signedIn("ana"), today: bottles(2), write: silence });
+    await open();
+    await tapNextBox();
+    server.asked = [];
+    await pass(14_999);
+    expect(screen.queryByText(WAITS)).toBeNull();
+    await pass(1);
+    expect(screen.getByText(WAITS)).toBeDefined();
+    server.write = () => Response.json({ today: todayAnswer(TODAY, "2027-03-01", () => 3), cheer: null });
+    await pass(30_000);
+    expect(server.asked).toContain(`PUT /api/days/${TODAY}`);
+    expect(waiting("ana")).toEqual({});
   });
 });
 
