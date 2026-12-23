@@ -60,3 +60,18 @@ All settled. None is open.
 - A 502 and a silent host show the kept page, the second within about 4 seconds.
 - Taking the kept page or the clean-up out of the worker makes a test fail.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-23 in the commit ending in "(brief 22)". `sw.test.ts` has a stand-in host and cache store; taking the kept
+page or the clean-up of old files out of the worker now fails it.
+
+- **The page is returned before its files are kept.** Before, a navigation waited for every new script. The keeping now
+  runs behind it (`event.waitUntil`).
+- **Only an HTML answer is kept as the page,** so opening the icon or another file in the address bar no longer stores it
+  as the page.
+- **The cache's name stays `orangery-shell-v1`,** so an update that fails leaves the kept page. An HTML answer that the
+  old worker stored in a script's place is not used any more and is fetched again.
+- **What is left:** a page shown from the store after 4 seconds, whose late answer then drops its old files, would not
+  find a file it had not asked for yet. The page loads all of its files at once, so this has no known case.
+- A new drawing shows on the second visit after a deploy.

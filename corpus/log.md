@@ -96,7 +96,7 @@ brief. Nothing was built.
   device's bottles: an open page asks for Today once a minute, so a tap on it no longer counts from an old number.
 - [Task 21](briefs/done/21-a-request-that-never-answers-ends.md), A request that never answers ends: a request without
   an answer ends after 15 seconds and counts as no network.
-- [Task 22](briefs/todo/22-the-worker-keeps-a-whole-page.md), The worker keeps a whole page and opens it when the host
+- [Task 22](briefs/done/22-the-worker-keeps-a-whole-page.md), The worker keeps a whole page and opens it when the host
   fails: a cut-off update no longer leaves a blank page, and the kept page opens when the host is down or silent.
 - [Task 23](briefs/done/23-the-reminder-is-tried-again.md), The reminder is tried again when the push service fails:
   one failed push at 20:00 no longer costs the evening's reminder.
@@ -179,3 +179,8 @@ A page on the screen asks for Today every 60 seconds and when its window gets th
 
 Every request of the page and of the sign-in client ends after 15 seconds and counts as no network. A session check that
 answers 200 with something that isn't JSON does the same.
+
+## [2026-12-23] done | Brief 22: the worker keeps a whole page and opens it when the host fails
+
+The service worker stores a new page only after its files, opens the kept one on a 500 or after 4 seconds of silence, and
+keeps each drawing once shown.

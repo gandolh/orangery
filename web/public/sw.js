@@ -1,9 +1,13 @@
 // Orangery's service worker, scoped to the page's base. It keeps the built shell (the page, its scripts and styles,
-// the manifest and the icons) so the page opens without a signal, and never answers for the API: the API lives
-// outside this scope, and a request for it that reaches here goes to the network as it is. It also shows the
+// the manifest and the icons) so the page opens without a signal or a host that answers, and each drawing once it has
+// been shown. It never answers for the API: the API lives outside this scope, and a request for it that reaches here goes to the network as it is. It also shows the
 // evening reminder when a push arrives, and opens Orangery when the reminder is pressed.
 const CACHE = "orangery-shell-v1";
 const API_PREFIX = "/orangery-api";
+/** How long the host has to answer for the page before the kept one opens. */
+const PAGE_WAIT_MS = 4_000;
+/** A kept file answers whatever the request's headers are: a host's "Vary" would hide it from the page's scripts. */
+const ANY_VARY = { ignoreVary: true };
 const SHELL_FILES = [
   "",
   "manifest.webmanifest",
@@ -31,18 +35,32 @@ function assetsOf(html) {
   return found;
 }
 
-/** Keeps a fresh copy of the page and what it names, and drops built files the page no longer names. */
+function isHtml(response) {
+  return (response.headers.get("content-type") || "").includes("text/html");
+}
+
+/** A file, and not the page that the host answers with for a file it doesn't have. */
+function isFile(response) {
+  return response.ok && !isHtml(response);
+}
+
+/**
+ * Keeps a fresh copy of the page and what it names, and drops built files the page no longer names. The page is stored
+ * last: when a file it names can't be had, this throws and the page kept before stays, with its files.
+ */
 async function keepShell(page) {
   const cache = await caches.open(CACHE);
-  await cache.put(scope(), page.clone());
-  const assets = assetsOf(await page.text());
+  const assets = assetsOf(await page.clone().text());
   await Promise.all(
     [...assets].map(async (href) => {
-      if (await cache.match(href)) return;
+      const kept = await cache.match(href, ANY_VARY);
+      if (kept && isFile(kept)) return;
       const response = await fetch(href);
-      if (response.ok) await cache.put(href, response);
+      if (!isFile(response)) throw new Error(`Not a file: ${href}`);
+      await cache.put(href, response);
     }),
   );
+  await cache.put(scope(), page);
   for (const request of await cache.keys()) {
     const url = new URL(request.url);
     if (url.pathname.includes("/assets/") && !assets.has(url.href)) await cache.delete(request);
@@ -56,23 +74,45 @@ async function install() {
   if (page.ok) await keepShell(page);
 }
 
-async function forPage(request) {
-  try {
-    const response = await fetch(request);
-    if (response.ok) await keepShell(response.clone()).catch(() => undefined);
+/** Keeps the page the host answered with, however late it was. */
+async function renewShell(response) {
+  if (!response.ok || !isHtml(response)) return;
+  await keepShell(response.clone()).catch(() => undefined);
+}
+
+/** The host's answer, unless it fails, is in trouble or is silent too long while there is a kept page. */
+async function forPage(answer) {
+  const kept = await caches.match(scope(), ANY_VARY);
+  if (!kept) return answer;
+  const inTime = await Promise.race([
+    answer.then(
+      (response) => (response.status >= 500 ? null : response),
+      () => null,
+    ),
+    new Promise((resolve) => self.setTimeout(() => resolve(null), PAGE_WAIT_MS)),
+  ]);
+  return inTime || kept;
+}
+
+/** A drawing's name carries no hash, so the kept one answers and is renewed behind it. */
+function forDrawing(event) {
+  const request = event.request;
+  const fresh = fetch(request).then(async (response) => {
+    if (isFile(response)) {
+      const cache = await caches.open(CACHE);
+      await cache.put(request, response.clone()).catch(() => undefined);
+    }
     return response;
-  } catch (error) {
-    const kept = await caches.match(scope());
-    if (kept) return kept;
-    throw error;
-  }
+  });
+  event.waitUntil(fresh.catch(() => undefined));
+  return caches.match(request, ANY_VARY).then((kept) => kept || fresh);
 }
 
 async function forFile(request) {
-  const kept = await caches.match(request);
-  if (kept) return kept;
+  const kept = await caches.match(request, ANY_VARY);
+  if (kept && isFile(kept)) return kept;
   const response = await fetch(request);
-  if (response.ok && new URL(request.url).pathname.includes("/assets/")) {
+  if (isFile(response) && new URL(request.url).pathname.includes("/assets/")) {
     const cache = await caches.open(CACHE);
     await cache.put(request, response.clone());
   }
@@ -98,8 +138,16 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith(API_PREFIX)) return;
   if (!inScope(url)) return;
-  if (request.mode === "navigate") event.respondWith(forPage(request));
-  else event.respondWith(forFile(request));
+  if (request.mode === "navigate") {
+    const answer = fetch(request);
+    // First, so that the copy is taken before the page reads the answer.
+    event.waitUntil(answer.then(renewShell, () => undefined));
+    event.respondWith(forPage(answer));
+  } else if (url.href.startsWith(new URL("art/", scope()).href)) {
+    event.respondWith(forDrawing(event));
+  } else {
+    event.respondWith(forFile(request));
+  }
 });
 
 /** The server's payload, or null for a push that isn't one of ours. */

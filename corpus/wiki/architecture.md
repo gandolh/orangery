@@ -1,6 +1,6 @@
 ---
 summary: How Orangery is put together, as built on 2026-12-16. Three npm workspaces (shared, server, web), the server's features (health, days, plants, coins, push, reminder) and the web's pages (Today, Plants, Account) behind a tab bar; the page at /orangery/ and the API at /orangery-api, the prefix stripped by Caddy in production and by the server itself, so one build runs both ways; the API on 8816 and Vite on 5183; one SQLite file in DATA_DIR; a hand-written service worker that keeps the built shell, never touches the API and shows the evening reminder; sign-in through the vendored ward-auth library, with a gate that opens the remembered owner's page while the server can't be asked; the web's parts from ui-sdk behind wrappers, with an agent bridge that refuses whatever its policy leaves out. Read before adding a route, a table, a page or a control.
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Architecture
@@ -71,11 +71,18 @@ own migration; Orangery's tables come from `server/src/db/migrations.ts`, number
 
 `web/public/sw.js`, hand-written, scoped to `/orangery/`, cache `orangery-shell-v<n>`.
 
-- **Install** keeps the page, the manifest and the icons, then reads the page and keeps the
-  `/assets/` files it names.
-- **Navigation** is network first: a fresh page replaces the kept one and the assets it names,
-  and stale assets are dropped. Without a network the kept page answers.
+- **Install** keeps the manifest and the icons, then the page with the `/assets/` files it names.
+- **The page is stored last** (2026-12-23), after every script and style it names is stored. If one
+  can't be had, or comes as HTML (the static host answers a missing file with the page and a 200),
+  the page kept before stays with its files. Old assets are deleted only after the new page is
+  stored.
+- **Navigation** is network first. The kept page opens instead when the fetch fails, when the status
+  is 500 or more, and when there is no answer after 4 seconds; a late answer still renews it. With
+  no kept page the browser's own answer is passed on, without the 4 seconds.
 - **Assets** are cache first; their names carry a content hash, so a kept one is never stale.
+- **The drawings** (`/art/`) are kept when first shown. Their names carry no hash, so the kept one
+  answers and is renewed behind it.
+- **Kept files are matched with `ignoreVary`,** so a host that sends `Vary` doesn't hide them.
 - **The API is never handled**: anything under `/orangery-api`, or outside the scope, goes to the
   network untouched. Offline writes are the page's job, not the worker's.
 - **A push** shows the evening reminder; **a tap** on it focuses or opens Orangery at Today
