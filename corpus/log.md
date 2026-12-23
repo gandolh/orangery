@@ -189,3 +189,9 @@ keeps each drawing once shown.
 
 The small buttons are 44 px high on phones, a message sits above the tab bar, and the focus goes to what took a button's
 place after a purchase, a Cancel or a move to the sill.
+
+## [2026-12-23] todo | Tasks 25 to 27 from the owner's answers and a review
+
+25: Orangery takes its reminder away once the day is full or over, and renews the device's registration when it opens.
+26: it looks before it says that a purchase failed, and the cheer comes after a lost answer too. 27: the kept page is
+replaced one at a time. All web only; 27 comes after 25.
