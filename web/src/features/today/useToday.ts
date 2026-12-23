@@ -18,6 +18,9 @@ const transport: SyncTransport = {
   sendDay: (day, count) => apiRequest(`/api/days/${day}`, { method: "PUT", body: count, schema: dayWriteResultSchema }),
 };
 
+/** How often a page on the screen asks again, for what another device has drunk meanwhile. */
+const ASK_AGAIN_MS = 60_000;
+
 const NOTHING_YET: SyncState = { answer: null, pending: {}, waiting: false, loadError: null };
 
 function whyRefused(day: string, error: ApiError): string {
@@ -56,7 +59,8 @@ export interface TodayHandle {
 /**
  * Today for the owner, kept in step with the server: counts set offline wait on this device (one per day)
  * and go up when the page is back online, is shown again or next opens; past midnight the page moves to the new day.
- * Tabs share what waits: a tap in one shows in the others. Until the session is checked nothing is sent, and the boxes
+ * While it is on the screen it asks again every minute, and when its window gets the focus. Tabs share what waits: a tap
+ * in one shows in the others. Until the session is checked nothing is sent, and the boxes
  * come from the last answer this browser was given.
  */
 export function useToday({ username, checked }: Owner): TodayHandle {
@@ -102,7 +106,13 @@ export function useToday({ username, checked }: Owner): TodayHandle {
     });
     sync.current = current;
     const unsubscribe = current.subscribe(() => setState(current.state()));
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const keepTime = () => {
+      clearInterval(timer);
+      if (document.visibilityState === "visible") timer = setInterval(current.poll, ASK_AGAIN_MS);
+    };
     const wake = () => {
+      keepTime();
       if (document.visibilityState === "visible") current.refresh();
     };
     // The browser sends this to every other tab when one changes localStorage. The kept answer is for a page that may
@@ -112,12 +122,16 @@ export function useToday({ username, checked }: Owner): TodayHandle {
     };
     window.addEventListener("online", current.refresh);
     window.addEventListener("storage", changedElsewhere);
+    window.addEventListener("focus", current.focus);
     document.addEventListener("visibilitychange", wake);
+    keepTime();
     current.refresh();
     return () => {
       window.removeEventListener("online", current.refresh);
       window.removeEventListener("storage", changedElsewhere);
+      window.removeEventListener("focus", current.focus);
       document.removeEventListener("visibilitychange", wake);
+      clearInterval(timer);
       unsubscribe();
       current.stop();
       sync.current = null;

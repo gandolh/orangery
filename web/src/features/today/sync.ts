@@ -107,6 +107,13 @@ export interface DaySync {
    * and asks the server for Today.
    */
   refresh(): void;
+  /** As `refresh()`, for a window that got the focus, but it starts nothing while a request is already out. */
+  focus(): void;
+  /**
+   * Asks for Today again, unless a request is already out. For the page that stays on the screen: like the midnight
+   * timer it doesn't move the page first.
+   */
+  poll(): void;
   stop(): void;
 }
 
@@ -341,6 +348,11 @@ export function createDaySync(
     ask();
   }
 
+  // A page that may not ask would only read the kept answer again, and it hears when that changes.
+  function poll(): void {
+    if (!running && mayAsk()) ask();
+  }
+
   return {
     state: () => state,
     subscribe(listener) {
@@ -362,6 +374,11 @@ export function createDaySync(
       void run();
     },
     refresh,
+    focus() {
+      moveOn();
+      poll();
+    },
+    poll,
     stop() {
       stopped = true;
       clearTimeout(retryTimer);

@@ -54,3 +54,22 @@ All settled. None is open.
 - A visible page shows a count set elsewhere within 60 seconds, and at once after a focus.
 - A hidden page and a page that was left send nothing.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-23 in the commit ending in "(brief 20)". `useToday.ts` has the minute timer and the focus listener
+beside the others; the sync has two new calls for them, `poll()` and `focus()`, which start nothing while a request is
+out. The focus moves the page to a new day first, as every action of the owner does; the minute only asks, as the
+midnight timer does.
+
+- **"A hidden page asks for nothing"** holds for the minute and the focus. The midnight timer and the 30-second retry of
+  a page that is waiting run while hidden, as they did before.
+- **A wake with the focus asks once** in the order browsers send them, the page shown and then the focus. The other order
+  would ask twice, one after the other, never at once.
+- One count in `AuthGate.test.tsx` went from 2 timers to 3: the minute is the third.
+
+**Known, and left as it is:** a tap on remembered boxes with no network counts from the number the page had. If another
+device drank more meanwhile, that tap takes those bottles back when it goes up, since it is the newer count and counts are
+set, not added. Saying so on the page would need the waiting count to carry the number it was tapped on.
+
+The model has no new step: its `PageWakes` may come at any time.

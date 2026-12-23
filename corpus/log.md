@@ -92,7 +92,7 @@ brief. Nothing was built.
   from last night moves to the new day before it takes a tap, so a morning tap no longer empties yesterday.
 - [Task 19](briefs/done/19-orangery-opens-without-a-signal.md), Orangery opens without a signal: the installed app
   opens on today's boxes without a network, takes taps, and catches up by itself.
-- [Task 20](briefs/todo/20-a-page-left-open-hears-of-the-other-device.md), A page left open hears of the other
+- [Task 20](briefs/done/20-a-page-left-open-hears-of-the-other-device.md), A page left open hears of the other
   device's bottles: an open page asks for Today once a minute, so a tap on it no longer counts from an old number.
 - [Task 21](briefs/todo/21-a-request-that-never-answers-ends.md), A request that never answers ends: a request without
   an answer ends after 15 seconds and counts as no network.
@@ -170,3 +170,7 @@ code. `offline.spec.ts` is the first browser test on the built page. The README'
 From a review of brief 19. A tab reads the stored owner before each request of the day sync and sends nothing once
 another tab has signed someone else in, or signed out; it asks who is signed in instead. Plants, opened offline, reads
 its list again once the session is checked. A storage write that fails removes the older entry.
+
+## [2026-12-23] done | Brief 20: a page left open hears of the other device's bottles
+
+A page on the screen asks for Today every 60 seconds and when its window gets the focus. Counts are still set, not added.

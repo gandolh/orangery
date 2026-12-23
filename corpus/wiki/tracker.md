@@ -98,6 +98,12 @@ never overwrites a newer one:
 
 The page shows the server's answer with the pending counts laid over it (`withPending`).
 
+**A page that stays on the screen hears of the other device** (2026-12-23): it asks for Today every 60 seconds, and when
+its window gets the focus. A hidden page's minute timer is off. Neither starts a request while one is out, and the minute
+doesn't move the page to a new day, for the same reason as the midnight timer. Counts are still set, not added: a tap
+made within that minute, in a window that already had the focus, can count from an old number. So can a tap on remembered
+boxes with no signal, which may then take back bottles another device has counted since.
+
 ## Opening without a signal
 
 The service worker opens the page; since 2026-12-22 the page also has something to show. `localStorage` holds two more

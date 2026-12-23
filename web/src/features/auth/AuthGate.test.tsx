@@ -224,7 +224,8 @@ describe("the session is checked again", () => {
     await visitedWith(2);
     await open();
     await tapNextBox();
-    expect(vi.getTimerCount()).toBe(2);
+    // The check again, Today's minute and midnight.
+    expect(vi.getTimerCount()).toBe(3);
     await turn("hidden");
     expect(vi.getTimerCount()).toBe(1);
   });

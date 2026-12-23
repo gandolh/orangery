@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import "../../testing/dom";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Overlays } from "../../components/ui/Overlays";
 import { todayAnswer } from "../../testing/today";
 import { useToday } from "./useToday";
@@ -17,6 +17,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
 });
@@ -104,4 +106,82 @@ it("doesn't ask again because another tab was given an answer", async () => {
   window.dispatchEvent(new StorageEvent("storage", { key: "orangery.today" }));
   await new Promise((resolve) => setTimeout(resolve));
   expect(asked).toBe(1);
+});
+
+describe("a page left on the screen", () => {
+  const MINUTE = 60_000;
+  /** What another device has drunk, and how often this page has asked. */
+  let server: { bottles: number; asked: number };
+
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  async function open() {
+    const page = render(<Bottles />);
+    await pass(0);
+    expect(screen.getByText("0 bottles")).toBeDefined();
+    return page;
+  }
+
+  function turn(visibility: DocumentVisibilityState): void {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue(visibility);
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NINE });
+    server = { bottles: 0, asked: 0 };
+    vi.stubGlobal("fetch", async () => {
+      server.asked += 1;
+      return Response.json(todayAnswer(TODAY, "2027-03-01", () => server.bottles));
+    });
+  });
+
+  it("shows a count set elsewhere within a minute", async () => {
+    await open();
+    server.bottles = 3;
+    await pass(MINUTE);
+    expect(screen.getByText("3 bottles")).toBeDefined();
+    server.bottles = 4;
+    await pass(MINUTE);
+    expect(screen.getByText("4 bottles")).toBeDefined();
+  });
+
+  it("shows it at once when the window gets the focus", async () => {
+    await open();
+    server.bottles = 3;
+    act(() => void window.dispatchEvent(new Event("focus")));
+    await pass(0);
+    expect(screen.getByText("3 bottles")).toBeDefined();
+  });
+
+  it("asks once when a wake brings the focus with it", async () => {
+    await open();
+    server.asked = 0;
+    turn("visible");
+    act(() => void window.dispatchEvent(new Event("focus")));
+    await pass(0);
+    expect(server.asked).toBe(1);
+  });
+
+  it("asks for nothing while it is hidden, and every minute again once it is shown", async () => {
+    await open();
+    turn("hidden");
+    server.asked = 0;
+    await pass(10 * MINUTE);
+    expect(server.asked).toBe(0);
+    turn("visible");
+    await pass(0);
+    expect(server.asked).toBe(1);
+    await pass(MINUTE);
+    expect(server.asked).toBe(2);
+  });
+
+  it("asks for nothing once it was left for another page", async () => {
+    const page = await open();
+    page.unmount();
+    server.asked = 0;
+    act(() => void window.dispatchEvent(new Event("focus")));
+    await pass(10 * MINUTE);
+    expect(server.asked).toBe(0);
+  });
 });

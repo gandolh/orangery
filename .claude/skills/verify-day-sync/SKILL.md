@@ -153,7 +153,9 @@ The first needs Java 11 or later and takes one to three minutes. It downloads TL
   wipe a count that a newer tab set without a network. Reloading it ends that.
 - A page reads and writes `localStorage` in one step. Browsers don't promise that between two tabs, but one person would
   have to tap in both within the same millisecond.
-- "Until another device changes it": a page that stays open doesn't hear of a tap on another device before it asks
-  again, so a tap on it counts from an old number. No rule here speaks of that.
+- "Until another device changes it": a page on the screen asks again every minute and when its window gets the focus,
+  and until then a tap on it counts from an old number; so does a tap on remembered boxes with no network. No rule here
+  speaks of that. In the model those two askings are `PageWakes`, which may come at any step. The minute doesn't move the
+  page to a new day first (`MidnightTimer` is the step that asks without moving); `sync.test.ts` has that difference.
 - Left out: a session that ends (the count stays, the page asks no more, and the next page sends it), a full or blocked `localStorage`, two
   accounts in one browser (`AuthGate.test.tsx` has the page of one that becomes the other's), a day before the first day, and what the server works out from the counts.

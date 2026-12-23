@@ -441,6 +441,20 @@ describe("a page still open when its day is over", () => {
     expect(sync.state().answer).toMatchObject({ today: TOMORROW, bottles: 1, streak: 1 });
   });
 
+  it.each([
+    ["moves first when its window gets the focus", "focus", addDays(TODAY, 1)],
+    ["only asks when its minute comes round", "poll", TODAY],
+  ] as const)("%s", async (_, how, day) => {
+    const server = fakeServer();
+    const clock = { now: NINE };
+    const sync = start(server.transport, memoryStore(), {}, { now: () => clock.now });
+    await vi.waitFor(() => expect(sync.state().answer?.today).toBe(TODAY));
+    clock.now += 24 * 3_600_000;
+    sync[how]();
+    // Before the server has answered.
+    expect(sync.state().answer?.today).toBe(day);
+  });
+
   it("moves at a tap when it was never hidden, counts nothing and asks for the new day", async () => {
     const { server, store, sync, morning } = await fromLastNight();
     morning();
