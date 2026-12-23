@@ -2,13 +2,18 @@
 import "../../testing/dom";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Overlays } from "../../components/ui/Overlays";
 import { todayAnswer } from "../../testing/today";
 import { useToday } from "./useToday";
 
 const TODAY = "2027-03-10";
 const NINE = Date.parse("2027-03-10T09:00:00Z");
+
+// The gate remembers the owner before it draws a page; a page with no name stored sends nothing.
+beforeEach(() => {
+  localStorage.setItem("orangery.owner", JSON.stringify("owner"));
+});
 
 afterEach(() => {
   cleanup();

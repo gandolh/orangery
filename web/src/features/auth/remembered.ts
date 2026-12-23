@@ -24,12 +24,20 @@ function read(key: string): unknown {
   }
 }
 
-function write(key: string, value: unknown): void {
+/** Writes an entry. When that fails, the older one goes: it would pass for what is true now. */
+function write(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
     // Storage is full or blocked. The page works on; it only can't be opened without the server.
   }
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Blocked, so there is no older entry either.
+  }
+  return false;
 }
 
 export function forgetRemembered(): void {
@@ -41,11 +49,20 @@ export function forgetRemembered(): void {
   }
 }
 
+/** The owner whose name couldn't be written. For that one, an empty place doesn't mean a sign-out. */
+let unkept: string | null = null;
+
 /** Remembers who is signed in. The answer of anyone else goes. */
 export function rememberOwner(username: string): void {
   if (read(OWNER_KEY) === username) return;
   forgetRemembered();
-  write(OWNER_KEY, username);
+  unkept = write(OWNER_KEY, username) ? null : username;
+}
+
+/** Whether no tab of this browser has signed `username` out, or someone else in, since that name was remembered. */
+export function isStillOwner(username: string): boolean {
+  const stored = read(OWNER_KEY);
+  return stored === username || (stored === null && unkept === username);
 }
 
 /** Remembers what `username` was shown, unless another tab has signed that person out since this page asked. */
@@ -82,4 +99,9 @@ function subscribe(onChange: () => void): () => void {
 
 export function useRememberedOwner(): string | null {
   return useSyncExternalStore(subscribe, rememberedOwner);
+}
+
+/** {@link isStillOwner} for the name a page was given; true while it has none. */
+export function useStillOwner(username: string | null): boolean {
+  return useSyncExternalStore(subscribe, () => username === null || isStillOwner(username));
 }

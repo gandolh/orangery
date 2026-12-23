@@ -2,6 +2,7 @@ import { plantsSchema, type PlantId, type Plants } from "@orangery/shared";
 import { useCallback, useEffect, useState } from "react";
 import { notify } from "../../components/ui/Overlays";
 import { ApiError, apiRequest, isApiError } from "../../lib/api";
+import { useOwner } from "../auth";
 import { plantName } from "./words";
 
 export interface PlantsHandle {
@@ -23,6 +24,8 @@ export function usePlants(): PlantsHandle {
   const [plants, setPlants] = useState<Plants | null>(null);
   const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // False while the server couldn't be asked who is signed in; the list is read again once it can.
+  const { checked } = useOwner();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -36,7 +39,7 @@ export function usePlants(): PlantsHandle {
       },
     );
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, checked]);
 
   const change = useCallback(async (title: string, request: () => Promise<Plants>): Promise<boolean> => {
     try {

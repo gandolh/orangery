@@ -43,8 +43,8 @@
   },
   "confirmed": {
     "code": {
-      "web/src/features/today/sync.ts": "eeeb82fb1aae707606317cdfaec74d5abecf6e4d",
-      "web/src/features/today/useToday.ts": "710b19ae1f2ab8101a74321b05c876012b88081b",
+      "web/src/features/today/sync.ts": "16e1ce300af9c1d181b4a691dd97cabdf15a5d98",
+      "web/src/features/today/useToday.ts": "1538773c1b8c2cf0245cac40f9ec0c9fa93e0a61",
       "server/src/features/days/routes.ts": "2c4da9e984e12074bec66f2fbb0e50e583314962",
       "server/src/features/days/today.ts": "18b9897f8c32bab4fffad121dcbd55600121a397",
       "server/src/features/days/store.ts": "2494da0ed75e6580dd730d74a154a9e501e39ce1"

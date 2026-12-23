@@ -115,11 +115,16 @@ an old number.
 
 **Until the session is checked, Today sends nothing** (`mayAsk` in `sync.ts`). The counts wait, and go up when the check
 says that the same owner is still signed in. If it is someone else, the page becomes that person's, and the first one's
-counts stay under their own name. Plants and Account say that Orangery can't be reached.
+counts stay under their own name. Plants and Account say that Orangery can't be reached; Plants reads its list again as
+soon as the session is checked.
 
 **A clear "signed out" wins.** Both entries go on a sign-out (before the first request, and again after the answer,
-whatever it was), on a 401 and on an answer that nobody is signed in. The waiting counts stay. Another tab hears of it at
-once.
+whatever it was), on a 401 and on an answer that nobody is signed in. The waiting counts stay.
+
+**Another tab of the same browser** that was open under that name reads `orangery.owner` before each request of the day
+sync. When the name there is another one, or gone, it sends nothing more and asks who is signed in; a request that was
+already on its way can't be called back. The sign-in gate asks as soon as the `storage` event reaches it. A name that
+couldn't be written (storage full or blocked) doesn't count as gone, and a write that fails removes the older entry.
 
 **The check comes again by itself**: when the network is back, when the page is shown again, and every 30 seconds while it
 is on the screen. A hidden page has no timer for it.

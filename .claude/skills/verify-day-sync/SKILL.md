@@ -143,8 +143,8 @@ The first needs Java 11 or later and takes one to three minutes. It downloads TL
 - The set time is the true order of the taps: every device's clock is right. `sync.test.ts` has a clock that runs an
   hour behind and `routes.test.ts` one that runs ahead. A count set without a network on a device that runs ahead can
   still replace a newer one.
-- Whether the session is checked is left out. A page that doesn't know yet whose session it has sends nothing
-  (`mayAsk`), which the model sees as a network that fails each request at once, and the check that lets it go on is
+- Whether the session is checked is left out. A page that doesn't know yet whose session it has, or finds another name
+  than its own (or none) stored as the owner, sends nothing (`mayAsk`, read before each request), which the model sees as a network that fails each request at once, and the check that lets it go on is
   `PageWakes`. Such a page also reads the kept answer again each time, so it follows another tab; in the model only a page
   without an answer reads it. The tests are in `web/src/features/auth/AuthGate.test.tsx`.
 - Counts stored before the set times (a plain number, taken as set when its day began) are left out, and so is a page

@@ -2,7 +2,7 @@ import { dayWriteResultSchema, todaySchema, type Cheer, type Today } from "@oran
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { notify } from "../../components/ui/Overlays";
 import { apiRequest, type ApiError } from "../../lib/api";
-import { rememberedToday, rememberToday, TODAY_KEY, type Owner } from "../auth";
+import { authClient, isStillOwner, rememberedToday, rememberToday, TODAY_KEY, type Owner } from "../auth";
 import { longDay, withPending } from "./model";
 import {
   createDaySync,
@@ -74,9 +74,31 @@ export function useToday({ username, checked }: Owner): TodayHandle {
         if (made !== null) setCheer((last) => ({ cheer: made, id: (last?.id ?? 0) + 1 }));
       },
     };
+    let asking = false;
+    // Another tab may have signed out, or signed someone else in, since this page was told whose it is. A request would
+    // then go under that session, so none does until the session has been asked again.
+    const stillMayAsk = () => {
+      if (!mayAsk.current) return false;
+      if (isStillOwner(username)) return true;
+      if (!asking) {
+        asking = true;
+        void authClient()
+          .refresh()
+          .then(
+            () => {
+              asking = false;
+              if (isStillOwner(username)) current.refresh();
+            },
+            () => {
+              asking = false;
+            },
+          );
+      }
+      return false;
+    };
     const current = createDaySync(transport, storedPending(key, localStorage), events, {
       answers: { load: () => rememberedToday(username), save: (kept) => rememberToday(username, kept) },
-      mayAsk: () => mayAsk.current,
+      mayAsk: stillMayAsk,
     });
     sync.current = current;
     const unsubscribe = current.subscribe(() => setState(current.state()));

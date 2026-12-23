@@ -298,15 +298,15 @@ export function createDaySync(
   /** The loop. Whatever starts it, and each step that lets it go on, has just read what waits into `state.pending`. */
   async function run(): Promise<void> {
     if (running || stopped) return;
-    if (!mayAsk()) {
-      goOnAlone();
-      scheduleMidnight();
-      return;
-    }
     running = true;
     try {
       for (;;) {
         if (stopped) return;
+        // Before each request: who is signed in can change while one is on its way.
+        if (!mayAsk()) {
+          goOnAlone();
+          return;
+        }
         const day = Object.keys(state.pending).sort()[0];
         const count = day === undefined ? undefined : state.pending[day];
         if (day !== undefined && count !== undefined) {

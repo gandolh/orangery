@@ -6,7 +6,7 @@ import { GATE_CLASS } from "./looks";
 import { LoginPage } from "./LoginPage";
 import { UNREACHABLE } from "./messages";
 import { OwnerContext } from "./owner";
-import { useRememberedOwner } from "./remembered";
+import { useRememberedOwner, useStillOwner } from "./remembered";
 import { afterSignIn, forgetReturnPath, isSignedOut, rememberReturnPath } from "./session";
 
 const CHECK_AGAIN_MS = 30_000;
@@ -44,15 +44,25 @@ function useCheckAgain(wanted: boolean, refresh: () => Promise<void>): void {
   }, [wanted, refresh]);
 }
 
+/** Asks who is signed in as soon as another tab has changed it. */
+function useAskOnChange(changed: boolean, refresh: () => Promise<void>): void {
+  useEffect(() => {
+    if (changed) void refresh().catch(() => undefined);
+  }, [changed, refresh]);
+}
+
 /**
  * Lets the signed-in owner through. While the server can't be asked who that is, the owner this browser remembers gets
- * the pages with `checked` false: Today then shows only what this browser was given before, and sends nothing.
+ * the pages with `checked` false: Today then shows only what this browser was given before, and sends nothing. The same
+ * goes for an owner whom another tab has signed out or replaced, until the session says who it is.
  */
 export function AuthGate({ children }: { children: ReactNode }) {
   const session = useSession();
   const remembered = useRememberedOwner();
   const signedOut = isSignedOut(session);
-  const checked = session.status === "signed_in";
+  const stillOwner = useStillOwner(session.status === "signed_in" ? session.user.username : null);
+  const checked = session.status === "signed_in" && stillOwner;
+  useAskOnChange(!stillOwner, session.refresh);
   useCheckAgain(!checked && !signedOut, session.refresh);
 
   let username: string | null = null;

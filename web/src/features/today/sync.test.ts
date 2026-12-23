@@ -132,6 +132,24 @@ describe("createDaySync", () => {
     expect(sync.state().answer?.bottles).toBe(1);
   });
 
+  it("sends no further count once it may not, though one was on its way", async () => {
+    const server = fakeServer();
+    let allowed = true;
+    const transport = {
+      ...server.transport,
+      sendDay: (day: string, count: Count) => {
+        const answer = server.transport.sendDay(day, count);
+        allowed = false; // Someone else signs in while the first count is out.
+        return answer;
+      },
+    };
+    const store = memoryStore({ [addDays(TODAY, -1)]: atNine(4), [TODAY]: atNine(1) });
+    const sync = start(transport, store, {}, { mayAsk: () => allowed });
+    await vi.waitFor(() => expect(sync.state().waiting).toBe(true));
+    expect(server.writes).toEqual([[addDays(TODAY, -1), 4]]);
+    expect(store.saved).toEqual({ [TODAY]: atNine(1) });
+  });
+
   it("sends the latest count when taps come faster than the network", async () => {
     const server = fakeServer();
     const sync = start(server.transport, memoryStore());

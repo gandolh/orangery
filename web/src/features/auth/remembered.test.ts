@@ -1,11 +1,25 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { todayAnswer } from "../../testing/today";
-import { forgetRemembered, rememberedToday, rememberOwner, rememberToday } from "./remembered";
+import {
+  forgetRemembered,
+  isStillOwner,
+  rememberedToday,
+  rememberOwner,
+  rememberToday,
+  useRememberedOwner,
+} from "./remembered";
 
 const kept = { askedOn: "2027-03-10", answer: todayAnswer("2027-03-10", "2027-03-01", () => 2) };
 
+const noRoom = () => {
+  throw new DOMException("full", "QuotaExceededError");
+};
+
 afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
   localStorage.clear();
 });
 
@@ -35,5 +49,30 @@ describe("what this browser remembers", () => {
     rememberToday("ana", kept);
     expect(rememberedToday("ana")).toBeNull();
     expect(Object.keys(localStorage)).toEqual(["orangery.owner"]);
+  });
+
+  it("keeps no older answer when a newer one can't be written", () => {
+    rememberOwner("ana");
+    rememberToday("ana", kept);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(noRoom);
+    rememberToday("ana", { ...kept, askedOn: "2027-03-11" });
+    expect(rememberedToday("ana")).toBeNull();
+  });
+
+  it("still takes its owner for signed in when the name couldn't be written", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(noRoom);
+    rememberOwner("ana");
+    expect(isStillOwner("ana")).toBe(true);
+    expect(isStillOwner("bogdan")).toBe(false);
+  });
+
+  it("is read again when the page is shown again, for a tab that missed the change", () => {
+    rememberOwner("ana");
+    rememberToday("ana", kept);
+    const { result } = renderHook(() => useRememberedOwner());
+    expect(result.current).toBe("ana");
+    localStorage.clear();
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(result.current).toBeNull();
   });
 });

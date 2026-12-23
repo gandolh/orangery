@@ -164,3 +164,9 @@ The browser remembers who was signed in and the last Today answer. While the ser
 moved to today, and sends nothing until the session is checked, which the page does by itself. A sign-out, a 401 and a
 "signed out" delete both entries. The day sync model has a seventh rule, `OpensWithoutASignal`; `no-boxes` keeps the old
 code. `offline.spec.ts` is the first browser test on the built page. The README's Status no longer says "Early build".
+
+## [2026-12-23] done | A tab left signed in sends nothing under another session
+
+From a review of brief 19. A tab reads the stored owner before each request of the day sync and sends nothing once
+another tab has signed someone else in, or signed out; it asks who is signed in instead. Plants, opened offline, reads
+its list again once the session is checked. A storage write that fails removes the older entry.

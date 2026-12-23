@@ -300,6 +300,18 @@ describe("what becomes of a tap on the remembered page", () => {
   });
 });
 
+describe("Plants, opened while the session can't be checked", () => {
+  it("reads the list once the server is back", async () => {
+    await visitedWith(2);
+    window.history.replaceState(null, "", "/plants");
+    await open();
+    expect(screen.getByText(UNREACHABLE)).toBeDefined();
+    Object.assign(server, { session: signedIn("ana"), today: () => Response.json(plantsAnswer(17)) });
+    await pass(30_000);
+    expect(screen.getByText("17 coins")).toBeDefined();
+  });
+});
+
 describe("another tab of this browser", () => {
   /** Another tab has changed localStorage; the browser tells this one. */
   const changedElsewhere = async (key: string) => {
@@ -315,6 +327,58 @@ describe("another tab of this browser", () => {
     localStorage.removeItem("orangery.today");
     await changedElsewhere("orangery.owner");
     expect(screen.getByRole("alert").textContent).toBe(UNREACHABLE);
+  });
+
+  const written = () => Response.json({ today: todayAnswer(TODAY, "2027-03-01", () => 3), cheer: null });
+  const owner = (username: string) => localStorage.setItem("orangery.owner", JSON.stringify(username));
+
+  /** Ana's page with the server there and a tap whose count waits, as after a request that failed. */
+  async function waitingPage(): Promise<void> {
+    Object.assign(server, { session: signedIn("ana"), today: bottles(2), write: noNetwork });
+    await open();
+    await tapNextBox();
+    Object.assign(server, { write: written, asked: [] });
+  }
+
+  it("never sends this page's counts once someone else signed in, not even before the session answers", async () => {
+    await waitingPage();
+    // A tab the browser had frozen gets no storage event: it wakes and tries to send first.
+    owner("bogdan");
+    Object.assign(server, { session: signedIn("bogdan"), today: bottles(0) });
+    window.dispatchEvent(new Event("online"));
+    await pass(0);
+    expect(server.asked).toEqual(["GET /auth/session", "GET /api/today"]);
+    shows(0);
+    expect(waiting("ana")).toMatchObject({ [TODAY]: { bottles: 3 } });
+  });
+
+  it("becomes the other person's page as soon as this one hears of the sign-in", async () => {
+    await waitingPage();
+    owner("bogdan");
+    Object.assign(server, { session: signedIn("bogdan"), today: bottles(0) });
+    await changedElsewhere("orangery.owner");
+    shows(0);
+    expect(server.asked).toEqual(["GET /auth/session", "GET /api/today"]);
+  });
+
+  it("sends nothing after a sign-out there, and opens the sign-in page", async () => {
+    await waitingPage();
+    localStorage.removeItem("orangery.owner");
+    server.session = signedOut;
+    window.dispatchEvent(new Event("online"));
+    await pass(0);
+    expect(server.asked).toEqual(["GET /auth/session"]);
+    expect(screen.getByLabelText("Username")).toBeDefined();
+  });
+
+  it("sends what waits once the session says that the owner is still signed in", async () => {
+    await waitingPage();
+    // As after a sign-out that couldn't reach the server: the name is gone and the session is not.
+    localStorage.removeItem("orangery.owner");
+    window.dispatchEvent(new Event("online"));
+    await pass(0);
+    expect(server.asked).toEqual(["GET /auth/session", `PUT /api/days/${TODAY}`, "GET /api/today"]);
+    expect(waiting("ana")).toEqual({});
   });
 
   it("shows its bottles here when it reached the server and this page hasn't yet", async () => {
