@@ -4,7 +4,7 @@ created: 2026-12-24
 status: promoted
 ---
 
-Promoted on 2026-12-24 to [task 29](../briefs/todo/29-what-a-failed-request-leaves-open-is-judged-in-one-place.md),
+Promoted on 2026-12-24 to [task 29](../briefs/done/29-what-a-failed-request-leaves-open-is-judged-in-one-place.md),
 [task 32](../briefs/todo/32-the-plant-cheers-when-another-tab-sent-the-lost-count.md), [task
 33](../briefs/todo/33-a-purchase-without-an-answer-in-time-is-not-called-a-failure.md) and [task
 34](../briefs/todo/34-a-reminder-that-comes-to-a-full-day-goes-too.md).

@@ -236,7 +236,7 @@ The owner had the Backlog's open todos read on 2026-12-24 and asked for every it
 data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
 code before it became a brief. Nothing was built.
 
-- [Task 29](briefs/todo/29-what-a-failed-request-leaves-open-is-judged-in-one-place.md), What a failed request leaves
+- [Task 29](briefs/done/29-what-a-failed-request-leaves-open-is-judged-in-one-place.md), What a failed request leaves
   open is judged in one place: one rule in the API module says whether a failed request may have worked, for a count
   and for a purchase
 - [Task 30](briefs/todo/30-a-page-that-cant-read-the-answers-says-reload-it.md), A page that can't read the server's
@@ -254,3 +254,8 @@ code before it became a brief. Nothing was built.
 - [Task 34](briefs/todo/34-a-reminder-that-comes-to-a-full-day-goes-too.md), A reminder that comes to a full day goes
   too: Today looks for a reminder that is no longer true with every answer, so one that comes to a full day goes
   within a minute
+
+## [2026-12-25] done | Brief 29: what a failed request leaves open is judged in one place
+
+`mayBeDone` in `web/src/lib/api.ts` says whether the server may have done what a failed request asked. The day sync and
+the Plants page both use it, and `asApiError` moved there too. Nothing behaves differently.

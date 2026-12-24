@@ -61,3 +61,14 @@ All settled. None is open.
 - `check-models.mjs run verify-day-sync` gives every config its recorded result.
 - `npm run test:e2e` passes with no change to a browser test.
 - `npm run check` exits 0.
+
+## Outcome
+
+Built on 2026-12-25 in the commit ending in "(brief 29)". `mayBeDone` and `asApiError` are in `web/src/lib/api.ts`; the
+day sync's `isRetryable` is that rule or a 429, and the Plants page uses it as it is. The two copies are gone.
+
+- **The rule was tested with ten failures** in `web/src/lib/api.test.ts`: the seven this brief names, JSON that doesn't
+  fit, a 403 page from something in front of the server, and a fault of the page's own. Each part of the rule was broken
+  once, and a test failed.
+- **The model's 33 configs** gave their recorded results, and `sync` wrote down the new contents of `sync.ts`.
+- No test outside `web/src/lib/api.test.ts` changed.

@@ -35,6 +35,20 @@ export function isApiError(error: unknown, code?: ApiErrorCode): error is ApiErr
   return error instanceof ApiError && (code === undefined || error.code === code);
 }
 
+export function asApiError(error: unknown): ApiError {
+  if (isApiError(error)) return error;
+  return new ApiError(0, "bad_response", "Something went wrong on this page. Reload it.", { cause: error });
+}
+
+/**
+ * Whether the server may have done what was asked, whatever this failure says: it wasn't reached or was too slow, it is
+ * in trouble, or it did the work and sent an answer this page can't read. A 429 says that nothing was done.
+ */
+export function mayBeDone({ code, status }: ApiError): boolean {
+  if (code === "network" || status >= 500) return true;
+  return code === "bad_response" && status >= 200 && status < 300;
+}
+
 const signedOutListeners = new Set<() => void>();
 
 export function onSignedOut(listener: () => void): () => void {

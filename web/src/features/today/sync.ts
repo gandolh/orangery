@@ -1,5 +1,5 @@
 import { addDays, dayOf, dayStart, dayWriteSchema, isDay, type DayWriteResult, type Today } from "@orangery/shared";
-import { ApiError, isApiError } from "../../lib/api";
+import { asApiError, mayBeDone, type ApiError } from "../../lib/api";
 import type { KeptToday } from "../auth";
 import { daysBetween, missedCheer, moveToDay, type Count, type Pending } from "./model";
 
@@ -135,18 +135,12 @@ function dayAskedOn(askedAt: number, serverDay: string): string {
   return nearServerDay ? serverDay : dayOf(askedAt);
 }
 
-function asApiError(error: unknown): ApiError {
-  if (isApiError(error)) return error;
-  return new ApiError(0, "bad_response", "Something went wrong on this page. Reload it.", { cause: error });
-}
-
 /**
  * Whether a failed write says nothing about the count: the server wasn't reached, is down or busy, or did the work
  * and sent an answer this page can't read. Sending the same count again is harmless.
  */
-function isRetryable({ code, status }: ApiError): boolean {
-  if (code === "network" || status === 429 || status >= 500) return true;
-  return code === "bad_response" && status >= 200 && status < 300;
+function isRetryable(failure: ApiError): boolean {
+  return mayBeDone(failure) || failure.status === 429;
 }
 
 /**

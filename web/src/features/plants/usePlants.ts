@@ -1,7 +1,7 @@
 import { plantsSchema, type PlantId, type Plants } from "@orangery/shared";
 import { useCallback, useEffect, useState } from "react";
 import { notify } from "../../components/ui/Overlays";
-import { ApiError, apiRequest, isApiError } from "../../lib/api";
+import { apiRequest, asApiError, isApiError, mayBeDone, type ApiError } from "../../lib/api";
 import { useOwner } from "../auth";
 import { plantName } from "./words";
 
@@ -12,20 +12,6 @@ export interface PlantsHandle {
   /** Buys a plant; true when it is on the shelf. */
   buy(plant: PlantId): Promise<boolean>;
   putOnSill(plant: PlantId): Promise<boolean>;
-}
-
-function asApiError(error: unknown): ApiError {
-  if (isApiError(error)) return error;
-  return new ApiError(0, "bad_response", "Something went wrong on this page. Reload it.", { cause: error });
-}
-
-/**
- * Whether the server may have done what was asked, whatever this says: it wasn't reached or was too slow, it is in
- * trouble, or it did the work and sent an answer this page can't read. A 429 says that nothing was done.
- */
-function leavesItOpen({ code, status }: ApiError): boolean {
-  if (code === "network" || status >= 500) return true;
-  return code === "bad_response" && status >= 200 && status < 300;
 }
 
 interface Change {
@@ -77,7 +63,7 @@ export function usePlants(): PlantsHandle {
     } catch (error) {
       failure = asApiError(error);
     }
-    if (!leavesItOpen(failure)) {
+    if (!mayBeDone(failure)) {
       if (failure.code !== "signed_out") sayFailed(failed, failure.message);
       setAttempt((count) => count + 1);
       return false;

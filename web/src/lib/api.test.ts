@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiRequest } from "./api";
+import { apiRequest, asApiError, mayBeDone } from "./api";
 
 const word = { safeParse: (data: unknown) => ({ success: true as const, data }) };
+const count = {
+  safeParse: (data: unknown) => (data === 2 ? { success: true as const, data } : { success: false as const }),
+};
 
 /** A request that fails as `fetch` does, with the signal's reason, once the signal ends it. */
 const ended = (signal: AbortSignal, reject: (reason: unknown) => void) =>
@@ -74,5 +77,42 @@ describe("the limit on a request", () => {
     if (after > 0) caller.abort(reason);
     await vi.advanceTimersByTimeAsync(0);
     expect(outcome.error).toBe(reason);
+  });
+});
+
+const refusal = (status: number, code: string) => async () =>
+  Response.json({ error: { code, message: "not now" } }, { status });
+const html = (status: number) => async () => new Response("<html>", { status });
+
+const failureOf = (server: () => Promise<Response>): Promise<unknown> => {
+  vi.stubGlobal("fetch", server);
+  return apiRequest("/api/days/2027-03-10", { method: "PUT", schema: count }).catch((error: unknown) => error);
+};
+
+describe("a failed request", () => {
+  it.each([
+    ["no network", async () => Promise.reject(new TypeError("offline"))],
+    ["a 500", refusal(500, "internal")],
+    ["a 502 page", html(502)],
+    ["a 200 that can't be read", html(200)],
+    ["a 200 that doesn't fit", async () => Response.json({ bottles: 2 })],
+  ])("may have been done all the same after %s", async (_, server) => {
+    expect(mayBeDone(asApiError(await failureOf(server)))).toBe(true);
+  });
+
+  it.each([
+    ["a 429", refusal(429, "rate_limited")],
+    ["a 409", refusal(409, "day_closed")],
+    ["a 403 page from something in front of the server", html(403)],
+    ["a 401", refusal(401, "unauthorized")],
+  ])("was not done after %s", async (_, server) => {
+    expect(mayBeDone(asApiError(await failureOf(server)))).toBe(false);
+  });
+
+  it("was not done after a fault of the page's own, which says to reload it", () => {
+    const fault = new TypeError("undefined is not a function");
+    const error = asApiError(fault);
+    expect(error).toMatchObject({ message: "Something went wrong on this page. Reload it.", cause: fault });
+    expect(mayBeDone(error)).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 ---
 summary: Where Orangery stands, as of 2026-12-24. Briefs 01 to 10 are built - three workspaces on Node 26.15.0, the API with ward-auth sign-in, the page on ui-sdk with its agent bridge, installable and opening offline; then the four boxes on the Bucharest day, an offline queue, the midnight move, the week strip and the streak; then coins, the seed shop and plants that grow, with a tab bar; then the 20:00 evening reminder by web push; then the mint in pixel art on a windowsill, the icon and a palette taken from the drawing, approved by the owner on 2026-12-17; then the other five plants drawn the same way, the placeholder gone and the shop showing seeds; then the push helpers from the vendored push library - with Ward's seed entry, the image build and a first real push on the Android phone left for the owner. A checked model of the day sync found five faults on 2026-12-22, briefs 13 to 17; 11 and 13 to 19 are built (the count waits while the server is down, a refusal leaves a newer tap, a page that was left stops writing, an older count never replaces a newer one, two tabs share what waits, a page whose Today was refused asks again, a tap in the morning no longer counts for yesterday, and Orangery opens on today's boxes without a signal), 12 and 23 are built (signing out ends the reminder in that browser, and a push that fails for a passing reason is tried again), and 20 to 22 and 24 too (a page left on the screen hears of the other device within a minute, a request without an answer ends after 15 seconds, the service worker keeps a whole page and opens it when the host fails, and Plants takes a thumb and a keyboard), 25 (a reminder that is no longer true leaves the notifications when Orangery opens, and the device is saved on the server again), 26 (a purchase whose answer was lost is looked up before the page says that it failed, and the fourth bottle gets its cheer after a lost answer) and 27 (the page kept for opening without a signal is replaced by one update at a time, and only by a page of Orangery). vps-deploy holds the stack brief. The order to build them in. The web is a ui-sdk trial the owner asked for in three apps.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Status
@@ -150,6 +150,11 @@ worker". Left for the owner: the web deploy.
 A browser test that hung on a busy machine now waits for the sign-in page to load before it closes it. Only the test
 changed, so nothing is deployed.
 
+## 2026-12-25: brief 29 built
+
+The day sync and the Plants page judge a failed request by one rule, in the API module. Nothing a person sees changed.
+Left for the owner: the web deploy.
+
 ## Roadmap
 
 Build in this order; each brief names what it depends on.
@@ -178,6 +183,7 @@ Build in this order; each brief names what it depends on.
 | 26 | Orangery looks before it says that something failed | done 2026-12-24 |
 | 27 | the kept page is replaced one at a time, and only by Orangery | done 2026-12-24 |
 | 28 | the sign-out browser test waits for the sign-in page | done 2026-12-24 |
+| 29 | what a failed request leaves open is judged in one place | done 2026-12-25 |
 
 The web is built on ui-sdk rather than Base UI, a trial the owner started on 2026-12-12 in Orangery, Lectern and
 Oriel ([decisions.md](decisions.md)); every brief that touches the web adds to the trial page brief 01 writes.
