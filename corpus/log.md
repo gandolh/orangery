@@ -229,3 +229,28 @@ close. It waits for the `load` event first. Only the test changes.
 
 The test waits for the sign-in page's `load` event before it closes the page. Of 60 runs on a busy machine, 8 hung
 before and none after. The todo "The sign-out browser test can hang" is done.
+
+## [2026-12-24] todo | Tasks 29 to 34 filed: the open todos become briefs
+
+The owner had the Backlog's open todos read on 2026-12-24 and asked for every item to be built, with two rules: stored
+data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
+code before it became a brief. Nothing was built.
+
+- [Task 29](briefs/todo/29-what-a-failed-request-leaves-open-is-judged-in-one-place.md), What a failed request leaves
+  open is judged in one place: one rule in the API module says whether a failed request may have worked, for a count
+  and for a purchase
+- [Task 30](briefs/todo/30-a-page-that-cant-read-the-answers-says-reload-it.md), A page that can't read the server's
+  answers says to reload it: a page from before a deploy that can't read the server's answers says to reload it
+  instead of waiting to sync
+- [Task 31](briefs/todo/31-a-day-that-fails-no-longer-holds-up-the-other-days.md), A day the server fails on no longer
+  holds up the other days: a count the server fails on is set aside for that try, and the counts of the other days go
+  up
+- [Task 32](briefs/todo/32-the-plant-cheers-when-another-tab-sent-the-lost-count.md), The plant cheers when another
+  tab has sent the lost count: the plant cheers for a fourth bottle whose answer was lost, also when another tab sent
+  it again
+- [Task 33](briefs/todo/33-a-purchase-without-an-answer-in-time-is-not-called-a-failure.md), A purchase without an
+  answer in time is not called a failure: a purchase whose 15 seconds ran out is unknown, not failed, when the plant
+  isn't on the shelf yet
+- [Task 34](briefs/todo/34-a-reminder-that-comes-to-a-full-day-goes-too.md), A reminder that comes to a full day goes
+  too: Today looks for a reminder that is no longer true with every answer, so one that comes to a full day goes
+  within a minute

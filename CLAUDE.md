@@ -17,6 +17,13 @@ when the day is short. Started on 2026-12-12 from an empty repo. Read
 - `npm run format`: Prettier. `npm run contrast`: every colour pair the stylesheet uses, with its ratio.
 - `npm run house-style:sync`: refreshes `vendor/house-style/` from the library; never edit it by hand.
 
+## Places that mislead
+
+- The server caps a count's set time at its own clock: compare it with "not
+  later than", never with "the same".
+- `corpus/wiki/ui-sdk-trial.md` is at the corpus lint's 200 lines: a brief that
+  touched no part of the trial adds its number to that line, not a new line.
+
 ## Hard rules
 
 - **No secrets.** Never write a key, token or password into the corpus or the repo. The VAPID keys
