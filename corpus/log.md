@@ -218,3 +218,9 @@ The service worker's updates of the kept page run one after the other under a We
 an old and a new page that arrive together no longer delete each other's files. An answer that names no file under
 `/assets/` is shown and not kept. The sign-out browser test can hang on a busy machine, which is
 [a todo](todos/the-sign-out-browser-test-can-hang.md).
+
+## [2026-12-24] filed | Brief 28: the sign-out browser test waits for the sign-in page
+
+From the todo that brief 27 left: the test closes the page while the sign-in page still loads, and Chromium can drop that
+close. It waits for the `load` event first. Only the test changes.
+[The brief](briefs/todo/28-the-sign-out-browser-test-waits-for-the-sign-in-page.md).
