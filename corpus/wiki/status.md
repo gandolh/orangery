@@ -145,6 +145,11 @@ What opens without a signal is one version of Orangery, whole, also when an old 
 a deploy, and a hotel's sign-in page no longer takes its place. How: [architecture.md](architecture.md), "The service
 worker". Left for the owner: the web deploy.
 
+## 2026-12-24: brief 28 built
+
+A browser test that hung on a busy machine now waits for the sign-in page to load before it closes it. Only the test
+changed, so nothing is deployed.
+
 ## Roadmap
 
 Build in this order; each brief names what it depends on.
@@ -172,7 +177,7 @@ Build in this order; each brief names what it depends on.
 | 25 | Orangery looks after its reminder when it opens | done 2026-12-24 |
 | 26 | Orangery looks before it says that something failed | done 2026-12-24 |
 | 27 | the kept page is replaced one at a time, and only by Orangery | done 2026-12-24 |
-| 28 | the sign-out browser test waits for the sign-in page | to do |
+| 28 | the sign-out browser test waits for the sign-in page | done 2026-12-24 |
 
 The web is built on ui-sdk rather than Base UI, a trial the owner started on 2026-12-12 in Orangery, Lectern and
 Oriel ([decisions.md](decisions.md)); every brief that touches the web adds to the trial page brief 01 writes.

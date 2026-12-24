@@ -57,3 +57,17 @@ All settled. None is open.
   change was taken. Both counts are in the outcome.
 - `npm run test:e2e` passes, and the other tests in `offline.spec.ts` are unchanged.
 - `npm run check` exits 0. No deploy step: only a test changed.
+
+## Outcome
+
+Built on 2026-12-24 in the commit ending in "(brief 28)". The sign-out test starts waiting for the `load` event before
+the press on "Sign out" and awaits it after the address check.
+
+Both counts are of that test alone with `--repeat-each=60`, from one scratch copy, on a machine busy with other work:
+
+| | hung | passed | load average, start and end (16 cores) |
+|---|---|---|---|
+| before | 8, each at `page.close()` | 52 | 6.1 and 9.9 |
+| after | 0 | 60 | 13 to 19 while it ran |
+
+The load was not the same: it was higher for the runs after the change.

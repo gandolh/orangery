@@ -61,8 +61,11 @@ test("opens on today's boxes without a network, and a tap goes up by itself when
 
 test("a sign-out leaves nothing to open without a network", async ({ page, context }) => {
   await page.getByRole("link", { name: "Account" }).click();
+  // The address says /login before that page has loaded, and Chromium can drop a close that arrives during the load.
+  const loaded = page.waitForEvent("load");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login/);
+  await loaded;
 
   const opened = await openOffline(page);
   await expect(opened.getByRole("alert")).toHaveText("Orangery can't be reached. Check your connection and try again.");

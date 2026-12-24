@@ -223,4 +223,9 @@ an old and a new page that arrive together no longer delete each other's files. 
 
 From the todo that brief 27 left: the test closes the page while the sign-in page still loads, and Chromium can drop that
 close. It waits for the `load` event first. Only the test changes.
-[The brief](briefs/todo/28-the-sign-out-browser-test-waits-for-the-sign-in-page.md).
+[The brief](briefs/done/28-the-sign-out-browser-test-waits-for-the-sign-in-page.md).
+
+## [2026-12-24] done | Brief 28: the sign-out browser test waits for the sign-in page
+
+The test waits for the sign-in page's `load` event before it closes the page. Of 60 runs on a busy machine, 8 hung
+before and none after. The todo "The sign-out browser test can hang" is done.
