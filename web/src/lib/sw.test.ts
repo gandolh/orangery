@@ -17,6 +17,7 @@ interface FakeWindow {
 }
 
 type Handler = (event: Record<string, unknown>) => void;
+type Handlers = Map<string, Handler>;
 
 function fakeWindow(url: string, { focused = false, controlled = true } = {}): FakeWindow {
   const window: FakeWindow = {
@@ -33,7 +34,7 @@ function fakeWindow(url: string, { focused = false, controlled = true } = {}): F
   return window;
 }
 
-let handlers: Map<string, Handler>;
+let handlers: Handlers;
 let showNotification: ReturnType<typeof vi.fn>;
 let openWindow: ReturnType<typeof vi.fn>;
 let windows: FakeWindow[];
@@ -89,27 +90,49 @@ const caches = {
   },
 };
 
+/** The site's Web Locks: one holder for a name, and the others after it in the order they asked. */
+function siteLocks() {
+  const last = new Map<string, Promise<unknown>>();
+  return {
+    request: (name: string, run: () => Promise<unknown>) => {
+      const turn = (last.get(name) ?? Promise.resolve()).then(run);
+      last.set(
+        name,
+        turn.catch(() => undefined),
+      );
+      return turn;
+    },
+  };
+}
+
+/** Runs the worker's script, in a browser with no Web Locks unless it is given some. */
+function startWorker(navigator: { locks?: ReturnType<typeof siteLocks> } = {}): Handlers {
+  const started: Handlers = new Map();
+  const self = {
+    registration: { scope: SCOPE, showNotification },
+    location: new URL(SCOPE),
+    navigator,
+    clients: { matchAll: vi.fn(async () => windows), openWindow, claim: vi.fn(async () => undefined) },
+    skipWaiting: vi.fn(async () => undefined),
+    addEventListener: (type: string, handler: Handler) => started.set(type, handler),
+    setTimeout: (run: () => void, ms: number) => setTimeout(run, ms),
+  };
+  runInNewContext(SOURCE, { self, URL, caches, fetch: answerFor, Response, Date: { now: () => NOW } });
+  return started;
+}
+
 beforeEach(() => {
-  handlers = new Map();
   showNotification = vi.fn(async () => undefined);
   openWindow = vi.fn(async () => null);
   windows = [];
   host = new Map();
   kept = new Map();
-  const self = {
-    registration: { scope: SCOPE, showNotification },
-    location: new URL(SCOPE),
-    clients: { matchAll: vi.fn(async () => windows), openWindow, claim: vi.fn(async () => undefined) },
-    skipWaiting: vi.fn(async () => undefined),
-    addEventListener: (type: string, handler: Handler) => handlers.set(type, handler),
-    setTimeout: (run: () => void, ms: number) => setTimeout(run, ms),
-  };
-  runInNewContext(SOURCE, { self, URL, caches, fetch: answerFor, Response, Date: { now: () => NOW } });
+  handlers = startWorker();
 });
 
-async function dispatch(type: string, event: Record<string, unknown>): Promise<void> {
+async function dispatch(type: string, event: Record<string, unknown>, worker = handlers): Promise<void> {
   let pending: Promise<unknown> = Promise.resolve();
-  handlers.get(type)?.({ ...event, waitUntil: (promise: Promise<unknown>) => (pending = promise) });
+  worker.get(type)?.({ ...event, waitUntil: (promise: Promise<unknown>) => (pending = promise) });
   await pending;
 }
 
@@ -245,7 +268,7 @@ async function openedOffline(): Promise<string[]> {
   host = new Map();
   const page = await visit();
   const names = [...page.matchAll(/assets\/[\w.]+/g)].map((match) => match[0]);
-  const files = await Promise.all(names.map(read));
+  const files = await Promise.all(names.map((name) => read(name).catch(() => `${name} is missing`)));
   host = hosted;
   return [page.replace(/<.*>/, ""), ...files];
 }
@@ -362,5 +385,140 @@ describe("with no page kept yet", () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(settled).toBe(false);
     vi.useRealTimers();
+  });
+});
+
+/** Lets everything that isn't held back happen. */
+async function quiet(): Promise<void> {
+  for (let turn = 0; turn < 20; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+}
+
+/** Holds a file back on the host, until the function it gives is called. */
+function holdBack(path: string): () => void {
+  const reply = host.get(SCOPE + path) as Reply;
+  let letGo = () => {};
+  const gate = new Promise<void>((resolve) => (letGo = resolve));
+  host.set(SCOPE + path, () => gate.then(reply));
+  return letGo;
+}
+
+const whole = (version: string) => [version, `style ${version}`, `script ${version}`];
+
+describe("two updates of the kept shell at once", () => {
+  let locks: ReturnType<typeof siteLocks>;
+
+  beforeEach(async () => {
+    locks = siteLocks();
+    handlers = startWorker({ locks });
+    deploy("one");
+    await dispatch("install", {});
+  });
+
+  // Of each page the style comes at once and the script is held back, so both updates are half done together.
+  it.each([
+    ["the old page first, its script last", "two", "three", "two"],
+    ["the old page first, the new one's script last", "two", "three", "three"],
+    ["the new page first, its script last", "three", "two", "three"],
+    ["the new page first, the old one's script last", "three", "two", "two"],
+  ])("keep the page that came last, whole: %s", async (_, first, last, slow) => {
+    const letGo = new Map<string, () => void>();
+    const updates: Promise<unknown>[] = [];
+    for (const version of [first, last]) {
+      deploy(version);
+      letGo.set(version, holdBack(`assets/${version}.js`));
+      updates.push(ask(SCOPE, "navigate").behind);
+      await quiet();
+    }
+    letGo.get(slow === first ? last : first)?.();
+    await quiet();
+    letGo.get(slow)?.();
+    await Promise.all(updates);
+    expect(await openedOffline()).toEqual(whole(last));
+  });
+
+  it("keep one version whole when a new worker installs while the old one renews", async () => {
+    deploy("two");
+    const letGo = holdBack("assets/two.js");
+    const renewal = ask(SCOPE, "navigate").behind;
+    await quiet();
+
+    deploy("three");
+    const install = dispatch("install", {}, startWorker({ locks }));
+    await quiet();
+
+    letGo();
+    await Promise.all([renewal, install]);
+    expect(await openedOffline()).toEqual(whole("three"));
+  });
+
+  it("don't wait for a page that begins and never ends", async () => {
+    host.set(SCOPE, () => new Response(new ReadableStream(), { headers: { "content-type": "text/html" } }));
+    await ask(SCOPE, "navigate").answer;
+    await quiet();
+
+    deploy("two");
+    await visit();
+    expect(await openedOffline()).toEqual(whole("two"));
+  });
+});
+
+describe("a file that never comes", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each<[string, Reply]>([
+    ["never answers", silent],
+    ["begins and never ends", () => new Response(new ReadableStream(), { headers: { "content-type": "text/css" } })],
+  ])("ends the update after 15 seconds when the host %s, and the next one goes through", async (_, reply) => {
+    handlers = startWorker({ locks: siteLocks() });
+    deploy("one");
+    await dispatch("install", {});
+
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    deploy("two");
+    host.set(`${SCOPE}assets/two.css`, reply);
+    let over = false;
+    void ask(SCOPE, "navigate").behind.then(() => (over = true));
+    await quiet();
+    await vi.advanceTimersByTimeAsync(14_999);
+    await quiet();
+    expect(over).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await quiet();
+    expect(over).toBe(true);
+    vi.useRealTimers();
+    expect(await openedOffline()).toEqual(WHOLE_OLD);
+
+    deploy("three");
+    await visit();
+    expect(await openedOffline()).toEqual(whole("three"));
+  });
+});
+
+describe.each([
+  ["a hotel's sign-in page", `<link href="/assets/hotel.css"><form>Room number</form>`],
+  ['a host\'s "back soon" page', "<h1>Back soon</h1>"],
+  ["a page with a broken link", `<a href="http://">Sign in</a>`],
+])("%s in Orangery's place", (_, body) => {
+  it("is shown as it came, and the page kept before stays", async () => {
+    deploy("one");
+    await dispatch("install", {});
+    host.set(SCOPE, html(body));
+    expect(await visit()).toBe(body);
+    expect(await openedOffline()).toEqual(WHOLE_OLD);
+  });
+
+  it("doesn't stop the install, is not kept, and the next visit brings Orangery's", async () => {
+    deploy("one");
+    const page = host.get(SCOPE) as Reply;
+    host.set(SCOPE, html(body));
+    await dispatch("install", {});
+    host.set(SCOPE, down);
+    await expect(ask(SCOPE, "navigate").answer).rejects.toThrow("Failed to fetch");
+
+    host.set(SCOPE, page);
+    await visit();
+    expect(await openedOffline()).toEqual(WHOLE_OLD);
   });
 });

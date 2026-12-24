@@ -73,3 +73,21 @@ test("a sign-out leaves nothing to open without a network", async ({ page, conte
   // Setting the server's clock back takes a session.
   await signIn(opened);
 });
+
+test("two tabs opened at once keep a page that opens without a network", async ({ page, context }) => {
+  // Nothing is kept, so the page that opens below is one that the two tabs brought.
+  await page.evaluate(async () => {
+    for (const name of await caches.keys()) await caches.delete(name);
+  });
+  const tabs = [await context.newPage(), await context.newPage()];
+  await Promise.all(tabs.map((tab) => tab.goto("")));
+  await Promise.all(tabs.map((tab) => expect(count(tab)).toHaveText("0 of 4 bottles, 0 l")));
+  const isKept = () =>
+    page.evaluate(async () => (await caches.match(window.location.href, { ignoreVary: true })) !== undefined);
+  await expect.poll(isKept).toBe(true);
+  await Promise.all(tabs.map((tab) => tab.close()));
+
+  const opened = await openOffline(page);
+  await expect(count(opened)).toHaveText("0 of 4 bottles, 0 l");
+  await expect(opened.getByRole("button", { name: /^Bottle \d of 4, not drunk yet$/ })).toHaveCount(4);
+});

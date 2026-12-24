@@ -6,6 +6,10 @@ const CACHE = "orangery-shell-v1";
 const API_PREFIX = "/orangery-api";
 /** How long the host has to answer for the page before the kept one opens. */
 const PAGE_WAIT_MS = 4_000;
+/** How long a file that a new page names has to come. A host that never answers would stop every later update. */
+const FILE_WAIT_MS = 15_000;
+/** The Web Lock an update of the kept page holds. It is the site's, so an old worker and a new one share it. */
+const SHELL_LOCK = "orangery-shell";
 /** A kept file answers whatever the request's headers are: a host's "Vary" would hide it from the page's scripts. */
 const ANY_VARY = { ignoreVary: true };
 const SHELL_FILES = [
@@ -29,7 +33,12 @@ function inScope(url) {
 function assetsOf(html) {
   const found = new Set();
   for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
-    const url = new URL(match[1], scope());
+    let url;
+    try {
+      url = new URL(match[1], scope());
+    } catch {
+      continue; // A broken link, in a page from somewhere else.
+    }
     if (inScope(url) && url.pathname.includes("/assets/")) found.add(url.href);
   }
   return found;
@@ -44,27 +53,46 @@ function isFile(response) {
   return response.ok && !isHtml(response);
 }
 
+async function keepFile(cache, href) {
+  const kept = await cache.match(href, ANY_VARY);
+  if (kept && isFile(kept)) return;
+  const response = await fetch(href);
+  if (!isFile(response)) throw new Error(`Not a file: ${href}`);
+  await cache.put(href, response);
+}
+
+/** The file, or a failure once it has taken too long. */
+function inFileTime(file) {
+  const late = new Promise((_, reject) => {
+    self.setTimeout(() => reject(new Error("The file took too long")), FILE_WAIT_MS);
+  });
+  return Promise.race([file, late]);
+}
+
+/** Runs one update of the kept page after the other. A browser without Web Locks runs them as they come. */
+function inTurn(update) {
+  const { locks } = self.navigator;
+  return locks ? locks.request(SHELL_LOCK, update) : update();
+}
+
 /**
  * Keeps a fresh copy of the page and what it names, and drops built files the page no longer names. The page is stored
- * last: when a file it names can't be had, this throws and the page kept before stays, with its files.
+ * last: when a file it names can't be had, this throws and the page kept before stays, with its files. A page that names
+ * no built file isn't Orangery's (a hotel's sign-in page, say) and changes nothing.
  */
 async function keepShell(page) {
-  const cache = await caches.open(CACHE);
+  // Read before the lock is asked for, so that a page that is still coming holds nobody up.
   const assets = assetsOf(await page.clone().text());
-  await Promise.all(
-    [...assets].map(async (href) => {
-      const kept = await cache.match(href, ANY_VARY);
-      if (kept && isFile(kept)) return;
-      const response = await fetch(href);
-      if (!isFile(response)) throw new Error(`Not a file: ${href}`);
-      await cache.put(href, response);
-    }),
-  );
-  await cache.put(scope(), page);
-  for (const request of await cache.keys()) {
-    const url = new URL(request.url);
-    if (url.pathname.includes("/assets/") && !assets.has(url.href)) await cache.delete(request);
-  }
+  if (assets.size === 0) return;
+  await inTurn(async () => {
+    const cache = await caches.open(CACHE);
+    await Promise.all([...assets].map((href) => inFileTime(keepFile(cache, href))));
+    await cache.put(scope(), page);
+    for (const request of await cache.keys()) {
+      const url = new URL(request.url);
+      if (url.pathname.includes("/assets/") && !assets.has(url.href)) await cache.delete(request);
+    }
+  });
 }
 
 async function install() {

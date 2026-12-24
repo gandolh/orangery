@@ -211,3 +211,10 @@ Orangery didn't hear back. A fourth bottle that is sent again after a lost answe
 
 Five things the builder of briefs 25 and 26 saw and did not change, and what those briefs did not try.
 [Todo](todos/what-the-reminder-and-lost-answer-briefs-left.md).
+
+## [2026-12-24] done | Brief 27: the kept page is replaced one at a time, and only by Orangery
+
+The service worker's updates of the kept page run one after the other under a Web Lock, with 15 seconds for each file, so
+an old and a new page that arrive together no longer delete each other's files. An answer that names no file under
+`/assets/` is shown and not kept. The sign-out browser test can hang on a busy machine, which is
+[a todo](todos/the-sign-out-browser-test-can-hang.md).

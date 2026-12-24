@@ -1,6 +1,6 @@
 ---
 summary: How Orangery is put together, as built on 2026-12-16. Three npm workspaces (shared, server, web), the server's features (health, days, plants, coins, push, reminder) and the web's pages (Today, Plants, Account) behind a tab bar; the page at /orangery/ and the API at /orangery-api, the prefix stripped by Caddy in production and by the server itself, so one build runs both ways; the API on 8816 and Vite on 5183; one SQLite file in DATA_DIR; a hand-written service worker that keeps the built shell, never touches the API and shows the evening reminder; sign-in through the vendored ward-auth library, with a gate that opens the remembered owner's page while the server can't be asked; the web's parts from ui-sdk behind wrappers, with an agent bridge that refuses whatever its policy leaves out. Read before adding a route, a table, a page or a control.
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Architecture
@@ -72,10 +72,19 @@ own migration; Orangery's tables come from `server/src/db/migrations.ts`, number
 `web/public/sw.js`, hand-written, scoped to `/orangery/`, cache `orangery-shell-v<n>`.
 
 - **Install** keeps the manifest and the icons, then the page with the `/assets/` files it names.
+- **Only a page that names a file under `/assets/` is kept** (2026-12-24), as every build of Orangery does. A hotel's
+  sign-in page or a host's "back soon" page is shown as it came and changes nothing that is kept. At the install the
+  worker then keeps no page, and the next visit brings one.
 - **The page is stored last** (2026-12-23), after every script and style it names is stored. If one
   can't be had, or comes as HTML (the static host answers a missing file with the page and a 200),
   the page kept before stays with its files. Old assets are deleted only after the new page is
   stored.
+- **One update of the kept page at a time** (2026-12-24), in the order the pages arrived whole, under the Web Lock
+  `orangery-shell`. The lock is the site's, so an old worker and a new one share it. Without it, two tabs that
+  brought an old and a new page right after a deploy could delete each other's files. A browser with no Web Locks runs the
+  updates as they come.
+- **A file has 15 seconds to come,** its body included, and then counts as one that can't be had: a host that never
+  answers would otherwise hold the lock. The page's text is read before the lock is asked for, for the same reason.
 - **Navigation** is network first. The kept page opens instead when the fetch fails, when the status
   is 500 or more, and when there is no answer after 4 seconds; a late answer still renews it. With
   no kept page the browser's own answer is passed on, without the 4 seconds.
@@ -90,8 +99,8 @@ own migration; Orangery's tables come from `server/src/db/migrations.ts`, number
 
 A production build registers it on load. The dev server's page registers it only when the
 reminder is turned on, since push needs it. The page listens to it in both: a window the worker
-can't move gets an `orangery:open` message and moves itself. Bump the cache name when the caching
-rule changes.
+can't move gets an `orangery:open` message and moves itself. Bump the cache name when the form of what
+it holds changes.
 
 ## ui-sdk and the agent bridge
 

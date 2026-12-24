@@ -65,3 +65,27 @@ All settled. None is open.
 - In a browser on the built page (`npm run test:e2e`): the two tests in `offline.spec.ts` pass unchanged, and a new one
   opens two tabs at once, closes them, and opens Orangery without a network with its boxes there.
 - `npm run check` exits 0. Deploy step: `orangery deploy`, web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-24 in the commit ending in "(brief 27)". The new tests in `sw.test.ts` hold a page's script back on the
+stand-in host and let it go by hand. On the old worker all four orders of two pages, and a new worker's install during the
+old one's update, ended with a page whose style was gone. Each rule was broken once, and a test failed.
+
+- **The two versions were also tried in Chromium** with the real worker and its Web Locks, against a small host that held
+  files back. The old worker opened a page without its style; this one opens the page that came last, whole.
+  With a script that never came, the next update went through after 15 seconds. That host is not in the repo.
+- **The 15 seconds hold in a browser without Web Locks too,** where nothing waits for the file. One rule for both paths
+  was simpler.
+- **A file that comes after its 15 seconds is still stored,** so the next update of that version finds it. If that version
+  never comes back, the next update that ends deletes it.
+- **A broken link in a page from somewhere else** no longer fails the install: the search for `/assets/` files threw on it.
+- **The new test in `offline.spec.ts` empties the store first,** so the page that opens is one that the two tabs brought.
+  Both tabs bring the same version there.
+- **An old page that arrives whole after the new one is the one that is kept,** whole, until the next visit.
+- **"A sign-out leaves nothing to open" in `offline.spec.ts` can hang on a busy machine.** It closes the page a few
+  milliseconds after the address changes, while the sign-in page is still loading, and Chromium then sometimes drops the
+  close. A small page of its own showed this with the old worker, the new one and no worker at all. In that spec it was
+  seen only with the new worker (10 of 92 runs, against 0 of 44). The test is unchanged, as this brief asks; waiting for
+  the page's `load` event after the press on "Sign out" repaired it in a trial. The todo
+  "The sign-out browser test can hang" has it.
