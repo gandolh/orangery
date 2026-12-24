@@ -206,3 +206,8 @@ front.
 
 After a lost answer the Plants page loads the plants before it says anything: the plant is there, or it wasn't bought, or
 Orangery didn't hear back. A fourth bottle that is sent again after a lost answer gets its cheer, worked out on the page.
+
+## [2026-12-24] todo | What the reminder and lost-answer briefs left
+
+Five things the builder of briefs 25 and 26 saw and did not change, and what those briefs did not try.
+[Todo](todos/what-the-reminder-and-lost-answer-briefs-left.md).
