@@ -1,6 +1,6 @@
 ---
 summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only, refuses other days with day_closed and refuses a count set before the stored one with older_count; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move, by the server's answer or by the page itself when it wakes or is tapped on a day that is over; the page that opens without a signal on the last answer this browser was given, sends nothing until the session is checked and forgets everything but the waiting counts on a sign-out; and what the checked model of the sync found (five orders of steps that lost or replaced a count or left it unsent, all fixed). The Today answer also carries the garden (plants.md). Read before touching the boxes, the week strip, the streak or the sync.
-updated: 2026-12-22
+updated: 2026-12-25
 ---
 
 # The tracker
@@ -92,6 +92,10 @@ never overwrites a newer one:
    it tries again on the `online` event, when the page is shown again, every 30 seconds, and the
    next time the page opens. A `GET` that is refused, by something in front of the server, is tried
    again in the same way; only a session that ended (401) stops the asking.
+   An answer that came whole and doesn't fit the page's schema (`unknown_answer`) is a newer server's, which this page
+   never learns to read. The count stays and is sent again as before, and `unreadable` in the sync's state puts
+   "Orangery sent an answer this page doesn't understand. Reload it." in the waiting line's place. The last failure
+   decides: without a network it is the waiting line again. A page with nothing waiting says nothing.
 4. A refused write (a count queued two days ago, now `day_closed`, or one another device has
    replaced, `older_count`) leaves the map, a toast says so, and the loop asks for Today again, which puts the boxes back. If a newer tap changed
    the day's count meanwhile, nothing leaves and nothing is said; that count goes next.

@@ -90,6 +90,8 @@ const cutOff = () =>
     { status: 200 },
   );
 
+const lacksAField = () => Response.json({ ...todayAnswer(TODAY, "2027-03-01", () => 1), today: undefined });
+
 const SERVER_TROUBLE: [string, () => Response][] = [
   ["a 502 page while the server restarts", () => new Response("<html>Bad gateway</html>", { status: 502 })],
   ["a 500", errorBody(500, "internal")],
@@ -347,6 +349,60 @@ describe("createDaySync", () => {
     await vi.waitFor(() => expect(server.writes).toEqual([[TODAY, 1]]));
     expect(sync.state().pending).toEqual({});
     expect(refused).toEqual([]);
+  });
+
+  it.each([
+    ["JSON that lacks a field", lacksAField, "Orangery sent an answer this page doesn't understand. Reload it."],
+    ["a page of HTML", () => new Response("<html>Sign in to the hotel</html>"), undefined],
+    ["a body cut off", cutOff, undefined],
+    ["a body that ends too early", () => new Response('{"today":'), undefined],
+  ])("keeps a count the server answered 200 with %s, and knows what helps", async (_, response, helps) => {
+    const server = fakeServer();
+    const store = memoryStore();
+    const sync = start(server.transport, store);
+    await vi.waitFor(() => expect(sync.state().answer).not.toBeNull());
+    server.transport.sendDay = answeredWith(response);
+
+    sync.set(TODAY, 1);
+    await vi.waitFor(() => expect(sync.state().waiting).toBe(true));
+    expect(sync.state().unreadable?.message).toBe(helps);
+    expect(store.saved).toEqual({ [TODAY]: { bottles: 1, setAt: expect.any(Number) } });
+  });
+
+  it("only waits again once the next try finds no network, and forgets both with an answer it can read", async () => {
+    const server = fakeServer();
+    const sync = start(server.transport, memoryStore());
+    await vi.waitFor(() => expect(sync.state().answer).not.toBeNull());
+    const { sendDay } = server.transport;
+    server.transport.sendDay = answeredWith(lacksAField);
+    sync.set(TODAY, 1);
+    await vi.waitFor(() => expect(sync.state().unreadable).not.toBeNull());
+
+    server.transport.sendDay = sendDay;
+    server.online = false;
+    sync.refresh();
+    await vi.waitFor(() => expect(sync.state()).toMatchObject({ waiting: true, unreadable: null }));
+
+    server.transport.sendDay = answeredWith(lacksAField);
+    sync.refresh();
+    await vi.waitFor(() => expect(sync.state().unreadable).not.toBeNull());
+
+    server.transport.sendDay = sendDay;
+    server.online = true;
+    sync.refresh();
+    await vi.waitFor(() => expect(sync.state()).toMatchObject({ waiting: false, unreadable: null, pending: {} }));
+    expect(server.writes).toEqual([[TODAY, 1]]);
+  });
+
+  it("knows what helps a tap made while Today was answered with JSON that lacks a field", async () => {
+    const server = fakeServer();
+    const sync = start(server.transport, memoryStore());
+    await vi.waitFor(() => expect(sync.state().answer).not.toBeNull());
+    server.transport.fetchToday = answeredWith(lacksAField);
+    sync.refresh();
+    sync.set(TODAY, 1);
+    await vi.waitFor(() => expect(sync.state().waiting).toBe(true));
+    expect(sync.state().unreadable?.message).toMatch(/Reload it/);
   });
 
   it.each(TODAY_TROUBLE)("sends a tap made while Today was answered with %s", async (_, response) => {

@@ -17,6 +17,7 @@ export type ApiErrorCode =
   | "signed_out"
   | "network"
   | "bad_response"
+  | "unknown_answer"
   | (string & {});
 
 export class ApiError extends Error {
@@ -46,7 +47,7 @@ export function asApiError(error: unknown): ApiError {
  */
 export function mayBeDone({ code, status }: ApiError): boolean {
   if (code === "network" || status >= 500) return true;
-  return code === "bad_response" && status >= 200 && status < 300;
+  return (code === "bad_response" || code === "unknown_answer") && status >= 200 && status < 300;
 }
 
 const signedOutListeners = new Set<() => void>();
@@ -124,9 +125,11 @@ export async function apiRequest<T>(
   const data: unknown = await response.json().catch(() => undefined);
   const parsed = schema.safeParse(data);
   if (!parsed.success) {
+    // An answer that isn't JSON came from something in between or was cut short, and that passes. One that came whole
+    // and doesn't fit is a newer server's, and this page never learns to read it.
     throw new ApiError(
       response.status,
-      "bad_response",
+      data === undefined ? "bad_response" : "unknown_answer",
       "Orangery sent an answer this page doesn't understand. Reload it.",
     );
   }

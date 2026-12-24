@@ -6,7 +6,7 @@ status: promoted
 
 # A write that never goes through holds up the sync without a word
 
-Promoted on 2026-12-24 to [task 30](../briefs/todo/30-a-page-that-cant-read-the-answers-says-reload-it.md) and [task
+Promoted on 2026-12-24 to [task 30](../briefs/done/30-a-page-that-cant-read-the-answers-says-reload-it.md) and [task
 31](../briefs/todo/31-a-day-that-fails-no-longer-holds-up-the-other-days.md).
 
 context: brief 11 ([done](../briefs/done/11-a-bottle-waits-when-the-server-is-restarting.md)) made one rule for "keep

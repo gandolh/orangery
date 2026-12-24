@@ -83,6 +83,33 @@ test("the plant cheers for a fourth bottle whose answer was lost, once it was se
   expect(answered).toEqual([200, 200]);
 });
 
+test("a page that can't read the server's answers says to reload it, and a reload has the bottle", async ({ page }) => {
+  await setServerClock(page, "2027-03-19T10:00:00+02:00");
+  await page.reload();
+  await expect(count(page)).toHaveText("0 of 4 bottles, 0 l");
+  const reload = page.getByText("Orangery sent an answer this page doesn't understand. Reload it.");
+  const waits = page.getByText("Saved on this device, waiting to sync.");
+
+  // The server of the next version: it takes the count, and its answer has no `today`.
+  await page.route("**/api/days/*", async (route) => {
+    const response = await route.fetch();
+    const { today: _, ...rest } = (await response.json()) as { today: unknown };
+    await route.fulfill({ response, json: rest });
+  });
+  await box(page, "Bottle 1 of 4, not drunk yet").click();
+  await expect(reload).toBeVisible();
+  await expect(waits).toBeHidden();
+  expect(await serverBottles(page)).toBe(1);
+
+  await page.unroute("**/api/days/*");
+  await page.reload();
+  await expect(box(page, "Bottle 1 of 4, drunk")).toBeVisible();
+  await expect(count(page)).toHaveText("1 of 4 bottles, 0.5 l");
+  await expect(reload).toBeHidden();
+  await expect(waits).toBeHidden();
+  expect(await serverBottles(page)).toBe(1);
+});
+
 test("a page left open empties its boxes at midnight", async ({ page }) => {
   const beforeMidnight = "2027-03-14T23:59:50+02:00";
   await setServerClock(page, beforeMidnight);

@@ -239,7 +239,7 @@ code before it became a brief. Nothing was built.
 - [Task 29](briefs/done/29-what-a-failed-request-leaves-open-is-judged-in-one-place.md), What a failed request leaves
   open is judged in one place: one rule in the API module says whether a failed request may have worked, for a count
   and for a purchase
-- [Task 30](briefs/todo/30-a-page-that-cant-read-the-answers-says-reload-it.md), A page that can't read the server's
+- [Task 30](briefs/done/30-a-page-that-cant-read-the-answers-says-reload-it.md), A page that can't read the server's
   answers says to reload it: a page from before a deploy that can't read the server's answers says to reload it
   instead of waiting to sync
 - [Task 31](briefs/todo/31-a-day-that-fails-no-longer-holds-up-the-other-days.md), A day the server fails on no longer
@@ -259,3 +259,9 @@ code before it became a brief. Nothing was built.
 
 `mayBeDone` in `web/src/lib/api.ts` says whether the server may have done what a failed request asked. The day sync and
 the Plants page both use it, and `asApiError` moved there too. Nothing behaves differently.
+
+## [2026-12-25] done | Brief 30: a page that can't read the server's answers says to reload it
+
+An answer that is JSON and doesn't fit the page's schema has a code of its own, `unknown_answer`. While a count waits for
+that reason, Today says "Orangery sent an answer this page doesn't understand. Reload it." where the waiting line stands.
+The count stays on the device and is sent again as before.

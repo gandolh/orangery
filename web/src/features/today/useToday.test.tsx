@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import "../../testing/dom";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Overlays } from "../../components/ui/Overlays";
 import { todayAnswer } from "../../testing/today";
+import { AuthGate } from "../auth";
+import { TodayPage } from "./TodayPage";
 import { useToday } from "./useToday";
 
 const TODAY = "2027-03-10";
@@ -183,5 +185,74 @@ describe("a page left on the screen", () => {
     act(() => void window.dispatchEvent(new Event("focus")));
     await pass(10 * MINUTE);
     expect(server.asked).toBe(0);
+  });
+});
+
+describe("the line under the boxes for a count the server's answer doesn't settle", () => {
+  const WAITS = "Saved on this device, waiting to sync.";
+  const RELOAD = "Orangery sent an answer this page doesn't understand. Reload it.";
+  const cutOff = () => new Response(new ReadableStream({ start: (body) => body.error(new Error("connection lost")) }));
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const lines = () => [WAITS, RELOAD].filter((words) => screen.queryByText(words) !== null);
+
+  /** Opens Today behind the sign-in gate, with a server that answers everything but the session this way. */
+  async function open(answer: (sent: unknown) => Promise<Response>): Promise<void> {
+    vi.stubGlobal("fetch", async (url: string, { body }: RequestInit) => {
+      if (!url.endsWith("/auth/session")) return answer(typeof body === "string" ? JSON.parse(body) : undefined);
+      return Response.json({
+        user: { id: "owner", username: "owner", role: "admin", hasPassword: true },
+        session: { origin: "local", expiresAt: NINE + 86_400_000 },
+        ward: { enabled: false, linked: false },
+      });
+    });
+    render(
+      <AuthGate>
+        <TodayPage />
+      </AuthGate>,
+    );
+    await pass(0);
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NINE });
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  });
+
+  it.each([
+    ["JSON that lacks a field", async () => Response.json({ cheer: null }), RELOAD],
+    ["a 200 that isn't JSON", async () => new Response("<html>"), WAITS],
+    ["a 200 cut off", async () => cutOff(), WAITS],
+    ["a 502", async () => new Response("<html>", { status: 502 }), WAITS],
+    ["no network", async () => Promise.reject(new TypeError("offline")), WAITS],
+  ])("after %s", async (_, answer, line) => {
+    const sent: unknown[] = [];
+    await open(async (count) => {
+      if (count === undefined) return Response.json(todayAnswer(TODAY, "2027-03-01", () => 0));
+      sent.push(count);
+      return answer();
+    });
+    expect(lines()).toEqual([]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Bottle 1 of 4, not drunk yet" }));
+    await pass(0);
+    expect(lines()).toEqual([line]);
+
+    const count = { bottles: 1, setAt: NINE };
+    await pass(30_000);
+    expect(sent).toEqual([count, count]);
+    expect(lines()).toEqual([line]);
+    expect(JSON.parse(localStorage.getItem("orangery.pending.owner") ?? "{}")).toEqual({ [TODAY]: count });
+  });
+
+  it("isn't there while nothing waits, though Today can't be read any more", async () => {
+    let asked = 0;
+    await open(async () => {
+      asked += 1;
+      return Response.json(asked === 1 ? todayAnswer(TODAY, "2027-03-01", () => 2) : { week: [] });
+    });
+    await pass(60_000);
+    expect(asked).toBeGreaterThan(1);
+    expect(screen.getByText(/^2 of 4 bottles/)).toBeDefined();
+    expect(lines()).toEqual([]);
   });
 });

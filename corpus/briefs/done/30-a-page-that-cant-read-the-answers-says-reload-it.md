@@ -84,3 +84,21 @@ All settled. None is open.
   unchanged.
 - `check-models.mjs run verify-day-sync` gives every config its recorded result.
 - `npm run check` exits 0.
+
+## Outcome
+
+Built on 2026-12-25 in the commit ending in "(brief 30)". `apiRequest` throws `unknown_answer` for a 2xx whose body is
+JSON and doesn't fit; `bad_response` stays for a body that isn't JSON. The sync's state has `unreadable`, the last failure
+when it was such an answer, and Today shows its message where the waiting line stands. What waits in `localStorage` is
+neither rewritten nor removed.
+
+- **Six unit tests and the browser test failed on the old code.** Each rule was then broken once, and a test failed: only
+  for an answer that came whole, only while a count waits, the last failure decides, a readable answer takes both away,
+  and the count stays.
+- **An unreadable answer to the question for Today counts too.** A bottle tapped while that is the last failure shows the
+  sentence at once.
+- **The page's test stands behind the real sign-in gate,** since the Today feature may not reach into the auth feature.
+- **In the browser on the real server** (`web/e2e/today.spec.ts`), the page said it after a write whose answer had no
+  `today`, and a reload had the bottle and neither line.
+- **At 390 x 844, light and dark,** the sentence takes two lines and is whole inside the card.
+- **The model's 33 configs** gave their recorded results; no step of the sync changed.

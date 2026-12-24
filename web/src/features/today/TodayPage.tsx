@@ -2,6 +2,7 @@ import { BOTTLES_PER_DAY, isFull, type Today } from "@orangery/shared";
 import { useEffect } from "react";
 import { Button } from "../../components/ui/Button";
 import { CloudOffIcon } from "../../components/ui/icons";
+import type { ApiError } from "../../lib/api";
 import { useOwner } from "../auth";
 import { closeReminder } from "../reminder";
 import { Boxes } from "./Boxes";
@@ -19,12 +20,14 @@ function litres(bottles: number): string {
 export interface TodayViewProps {
   today: Today;
   waiting: boolean;
+  /** An answer this page can't read; its message takes the place of the waiting line. */
+  unreadable?: ApiError | null;
   onSet: (bottles: number) => void;
   cheer?: CheerShown | null;
   onCheerPlayed?: () => void;
 }
 
-export function TodayView({ today, waiting, onSet, cheer, onCheerPlayed }: TodayViewProps) {
+export function TodayView({ today, waiting, unreadable, onSet, cheer, onCheerPlayed }: TodayViewProps) {
   return (
     <section className="flex flex-col gap-6" aria-labelledby="today-heading">
       <hgroup className="flex flex-col gap-1">
@@ -48,7 +51,7 @@ export function TodayView({ today, waiting, onSet, cheer, onCheerPlayed }: Today
           {waiting && (
             <>
               <CloudOffIcon />
-              Saved on this device, waiting to sync.
+              {unreadable?.message ?? "Saved on this device, waiting to sync."}
             </>
           )}
         </p>
@@ -60,7 +63,7 @@ export function TodayView({ today, waiting, onSet, cheer, onCheerPlayed }: Today
 }
 
 export function TodayPage() {
-  const { today, cheer, cheerPlayed, waiting, loadError, setBottles, retry } = useToday(useOwner());
+  const { today, cheer, cheerPlayed, waiting, loadError, unreadable, setBottles, retry } = useToday(useOwner());
 
   useEffect(() => {
     document.title = "Today · Orangery";
@@ -91,6 +94,7 @@ export function TodayPage() {
     <TodayView
       today={today}
       waiting={waiting}
+      unreadable={unreadable}
       onSet={(bottles) => setBottles(today.today, bottles)}
       cheer={cheer}
       onCheerPlayed={cheerPlayed}

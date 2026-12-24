@@ -21,7 +21,7 @@ const transport: SyncTransport = {
 /** How often a page on the screen asks again, for what another device has drunk meanwhile. */
 const ASK_AGAIN_MS = 60_000;
 
-const NOTHING_YET: SyncState = { answer: null, pending: {}, waiting: false, loadError: null };
+const NOTHING_YET: SyncState = { answer: null, pending: {}, waiting: false, loadError: null, unreadable: null };
 
 function whyRefused(day: string, error: ApiError): string {
   switch (error.code) {
@@ -52,6 +52,8 @@ export interface TodayHandle {
   cheerPlayed(): void;
   waiting: boolean;
   loadError: ApiError | null;
+  /** The server's last answer, when it came whole and this page can't read it. */
+  unreadable: ApiError | null;
   setBottles(day: string, bottles: number): void;
   retry(): void;
 }
@@ -149,5 +151,6 @@ export function useToday({ username, checked }: Owner): TodayHandle {
   const cheerPlayed = useCallback(() => setCheer(null), []);
   const today = useMemo(() => (state.answer === null ? null : withPending(state.answer, state.pending)), [state]);
 
-  return { today, cheer, cheerPlayed, waiting: state.waiting, loadError: state.loadError, setBottles, retry };
+  const { waiting, loadError, unreadable } = state;
+  return { today, cheer, cheerPlayed, waiting, loadError, unreadable, setBottles, retry };
 }

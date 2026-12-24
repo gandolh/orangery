@@ -89,6 +89,26 @@ const failureOf = (server: () => Promise<Response>): Promise<unknown> => {
   return apiRequest("/api/days/2027-03-10", { method: "PUT", schema: count }).catch((error: unknown) => error);
 };
 
+describe("an answer the page can't read", () => {
+  it.each([
+    [
+      "JSON that doesn't fit is an answer the page doesn't know",
+      async () => Response.json({ bottles: 2 }),
+      "unknown_answer",
+    ],
+    ["so is a null", async () => Response.json(null), "unknown_answer"],
+    ["a page of HTML passes", html(200), "bad_response"],
+    ["so does an answer cut short", async () => new Response('{"bottles":'), "bad_response"],
+    ["and an empty one", async () => new Response(""), "bad_response"],
+  ])("%s", async (_, server, code) => {
+    expect(await failureOf(server)).toMatchObject({
+      status: 200,
+      code,
+      message: "Orangery sent an answer this page doesn't understand. Reload it.",
+    });
+  });
+});
+
 describe("a failed request", () => {
   it.each([
     ["no network", async () => Promise.reject(new TypeError("offline"))],

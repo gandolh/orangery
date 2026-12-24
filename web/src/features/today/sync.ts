@@ -71,6 +71,8 @@ export interface SyncState {
   waiting: boolean;
   /** Why the first answer couldn't be loaded. */
   loadError: ApiError | null;
+  /** The last failure, when it was an answer that came whole and this page can't read. Trying again doesn't help then. */
+  unreadable: ApiError | null;
 }
 
 export interface SyncEvents {
@@ -154,7 +156,7 @@ export function createDaySync(
   events: SyncEvents = {},
   { now = () => Date.now(), retryMs = 30_000, answers = NOTHING_KEPT, mayAsk = () => true }: SyncOptions = {},
 ): DaySync {
-  let state: SyncState = { answer: null, pending: store.load(), waiting: false, loadError: null };
+  let state: SyncState = { answer: null, pending: store.load(), waiting: false, loadError: null, unreadable: null };
   let offline = false;
   let refreshWanted = true;
   let running = false;
@@ -228,17 +230,17 @@ export function createDaySync(
    * Goes on without the server. A page that has no answer yet starts from the kept one, and a page that may not ask
    * reads it again each time, since another tab may have been given a newer one.
    */
-  function goOnAlone(): void {
+  function goOnAlone(unreadable: ApiError | null = null): void {
     offline = true;
     refreshWanted = true;
     const kept = state.answer === null || !mayAsk() ? answers.load() : null;
     if (kept === null) moveOn();
     else place(kept.answer, kept.askedOn);
-    update({}); // `waiting` follows `offline`
+    update({ unreadable }); // `waiting` follows `offline`
   }
 
   function wentOffline(failure: ApiError): void {
-    goOnAlone();
+    goOnAlone(failure.code === "unknown_answer" ? failure : null);
     if (state.answer === null) update({ loadError: failure });
     clearTimeout(retryTimer);
     retryTimer = setTimeout(refresh, retryMs);
@@ -253,7 +255,7 @@ export function createDaySync(
   function show(answer: Today, askedAt: number, pending: Pending): void {
     cameOnline();
     askedOn = dayAskedOn(askedAt, answer.today);
-    update({ answer, pending, loadError: null });
+    update({ answer, pending, loadError: null, unreadable: null });
     answers.save({ askedOn, answer });
   }
 
