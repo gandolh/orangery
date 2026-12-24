@@ -44,6 +44,9 @@ stateDiagram-v2
 A tap shows at once, and the page sends the count behind it. A count that waits goes up when the network is back, when the
 page is shown again, every 30 seconds, and before anything else when Orangery is opened.
 
+When the server's answer comes whole and this page can't read it, the waiting line says to reload the page instead. The
+count waits and is sent again all the same.
+
 Opened without a network, or while the server is down, Orangery shows the boxes this device showed last, moved to today. It
 sends nothing until the server has said that the same owner is still signed in. If the session has ended, the sign-in page
 opens, and the counts stay on the device.
