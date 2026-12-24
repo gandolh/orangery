@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const SOURCE = readFileSync(fileURLToPath(new URL("../../public/sw.js", import.meta.url)), "utf8");
 const SCOPE = "https://orangery.example/orangery/";
+/** The worker's clock, stopped. */
+const NOW = Date.parse("2027-03-10T18:00:00Z");
 
 interface FakeWindow {
   url: string;
@@ -102,7 +104,7 @@ beforeEach(() => {
     addEventListener: (type: string, handler: Handler) => handlers.set(type, handler),
     setTimeout: (run: () => void, ms: number) => setTimeout(run, ms),
   };
-  runInNewContext(SOURCE, { self, URL, caches, fetch: answerFor, Response });
+  runInNewContext(SOURCE, { self, URL, caches, fetch: answerFor, Response, Date: { now: () => NOW } });
 });
 
 async function dispatch(type: string, event: Record<string, unknown>): Promise<void> {
@@ -118,7 +120,7 @@ describe("the worker's push handler", () => {
     expect([...handlers.keys()].sort()).toEqual(["activate", "fetch", "install", "notificationclick", "push"]);
   });
 
-  it("shows the reminder, with Today as where a tap goes", async () => {
+  it("shows the reminder, with Today as where a tap goes and when it came", async () => {
     await dispatch(
       "push",
       pushOf({
@@ -132,7 +134,7 @@ describe("the worker's push handler", () => {
       body: "A litre to go before midnight.",
       icon: `${SCOPE}icons/icon-192.png`,
       tag: "orangery-reminder",
-      data: { url: SCOPE },
+      data: { url: SCOPE, at: NOW },
     });
   });
 
@@ -140,13 +142,16 @@ describe("the worker's push handler", () => {
     for (const data of [pushOf({ hello: "there" }), { json: () => JSON.parse("not json") }, null]) {
       showNotification.mockClear();
       await dispatch("push", { data });
-      expect(showNotification).toHaveBeenCalledWith("Orangery", expect.objectContaining({ data: { url: SCOPE } }));
+      expect(showNotification).toHaveBeenCalledWith(
+        "Orangery",
+        expect.objectContaining({ data: { url: SCOPE, at: NOW } }),
+      );
     }
   });
 
   it("sends a tap meant for outside Orangery to Today", async () => {
     await dispatch("push", pushOf({ title: "x", body: "", url: "https://elsewhere.example/phish", tag: "t" }));
-    expect(showNotification).toHaveBeenCalledWith("x", expect.objectContaining({ data: { url: SCOPE } }));
+    expect(showNotification).toHaveBeenCalledWith("x", expect.objectContaining({ data: { url: SCOPE, at: NOW } }));
   });
 });
 

@@ -195,3 +195,9 @@ place after a purchase, a Cancel or a move to the sill.
 25: Orangery takes its reminder away once the day is full or over, and renews the device's registration when it opens.
 26: it looks before it says that a purchase failed, and the cheer comes after a lost answer too. 27: the kept page is
 replaced one at a time. All web only; 27 comes after 25.
+
+## [2026-12-24] done | Brief 25: Orangery looks after its reminder when it opens
+
+Today closes the evening reminder when the day is full or the reminder is from an earlier day; the worker writes down when
+it showed it. Each page saves the browser's subscription on the server again when it opens and when it comes back to the
+front.

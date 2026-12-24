@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Button } from "../../components/ui/Button";
 import { CloudOffIcon } from "../../components/ui/icons";
 import { useOwner } from "../auth";
+import { closeReminder } from "../reminder";
 import { Boxes } from "./Boxes";
 import { longDay } from "./model";
 import { Sill } from "./Sill";
@@ -64,6 +65,12 @@ export function TodayPage() {
   useEffect(() => {
     document.title = "Today · Orangery";
   }, []);
+
+  const day = today?.today;
+  const full = today !== null && isFull(today.bottles);
+  useEffect(() => {
+    if (day !== undefined) void closeReminder(day, full);
+  }, [day, full]);
 
   if (today === null) {
     if (loadError === null) {

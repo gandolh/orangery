@@ -191,7 +191,7 @@ Brief 11 (2026-12-22, the sync keeps a count while the server is down) touched n
 Brief 13 (2026-12-22, a refused count leaves a newer one waiting) touched none either.
 Brief 16 (2026-12-22, an older count never replaces a newer one) added one line to a toast. Easier:
 the toast's words can be tested in jsdom with the app's own `Overlays` and no mock.
-Briefs 14, 15, 17, 18 (2026-12-22) and 20 to 22 (2026-12-23) touched no ui-sdk part.
+Briefs 14, 15, 17, 18 (2026-12-22), 20 to 22 (2026-12-23) and 25 (2026-12-24) touched no ui-sdk part.
 Brief 12 (2026-12-22, signing out ends the reminder) changed what the reminder's card is given, and no ui-sdk part.
 Brief 19 (2026-12-22, Orangery opens without a signal) used the same Try again button once more, on Account, and no new
 part.

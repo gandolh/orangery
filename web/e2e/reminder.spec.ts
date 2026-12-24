@@ -111,6 +111,37 @@ async function tap(page: Page, tag: string): Promise<void> {
   }, tag);
 }
 
+/** Stops the worker's clock at an instant: `setServerClock` moves only the API's, and a page's clock isn't the worker's. */
+async function setWorkerClock(page: Page, instant: string): Promise<void> {
+  const [worker] = page.context().serviceWorkers();
+  if (worker === undefined) throw new Error("No service worker is running.");
+  await worker.evaluate((at) => {
+    Date.now = () => at;
+  }, Date.parse(instant));
+}
+
+/** Asks the API from the page, as the page does, and gives its status and answer. */
+function askServer(page: Page, method: string, path: string, body?: unknown) {
+  return page.evaluate(
+    async (request) => {
+      const response = await fetch(`/orangery-api${request.path}`, {
+        method: request.method,
+        headers: request.body === undefined ? {} : { "content-type": "application/json" },
+        body: request.body === undefined ? undefined : JSON.stringify(request.body),
+      });
+      const text = await response.text();
+      return { status: response.status, answer: text === "" ? null : (JSON.parse(text) as unknown) };
+    },
+    { method, path, body },
+  );
+}
+
+async function turnOn(page: Page): Promise<void> {
+  await page.getByRole("link", { name: "Account" }).click();
+  await reminderSwitch(page).click();
+  await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "true");
+}
+
 const reminderSwitch = (page: Page) => page.getByRole("switch", { name: "Remind me at 20:00" });
 
 test.beforeEach(async ({ page }) => {
@@ -183,4 +214,50 @@ test("the reminder turns on, its test shows, and a tap opens Today; at 20:00 a s
   await reminderSwitch(page).click();
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false");
   await expect(card.getByRole("button", { name: "Send a test" })).toHaveCount(0);
+});
+
+test("the reminder of 20:00 is gone once two taps fill the day", async ({ page }) => {
+  // Each evening is claimed once, so every test here has a day of its own.
+  await setServerClock(page, "2027-09-16T10:00:00+03:00");
+  await turnOn(page);
+  await layHistory(page, { firstDay: "2027-09-01", days: [{ day: "2027-09-16", bottles: 2 }] });
+  await page.getByRole("link", { name: "Today" }).click();
+  await expect(page.getByText(/^2 of 4 bottles/)).toBeVisible();
+
+  await setServerClock(page, "2027-09-16T20:00:00+03:00");
+  await expect.poll(async () => (await sentPushes(page)).length).toBe(1);
+  await setWorkerClock(page, "2027-09-16T20:00:00+03:00");
+  await deliver(page, onlyOne(await sentPushes(page)).payload);
+  await expect.poll(() => shown(page)).toHaveLength(1);
+
+  // The page opens anew with the day still short, and leaves the reminder where it is.
+  await page.reload();
+  await page.getByRole("button", { name: "Bottle 3 of 4, not drunk yet" }).click();
+  await expect(page.getByText(/^3 of 4 bottles/)).toBeVisible();
+  expect(await shown(page)).toEqual([
+    expect.objectContaining({
+      tag: "orangery-reminder",
+      data: { url: new URL("/orangery/", page.url()).href, at: Date.parse("2027-09-16T20:00:00+03:00") },
+    }),
+  ]);
+
+  await page.getByRole("button", { name: "Bottle 4 of 4, not drunk yet" }).click();
+  await expect.poll(() => shown(page)).toEqual([]);
+});
+
+test("a device the server has forgotten gets the next reminder once Orangery was opened", async ({ page }) => {
+  await setServerClock(page, "2027-09-17T10:00:00+03:00");
+  await turnOn(page);
+  const forgotten = await askServer(page, "DELETE", "/api/push/subscriptions", { endpoint: ENDPOINT });
+  expect(forgotten.status).toBeLessThan(300);
+  expect(await askServer(page, "POST", "/api/push/test")).toEqual({ status: 200, answer: { sent: 0 } });
+
+  await page.goto("./");
+  await expect(page.getByRole("button", { name: "Bottle 1 of 4, not drunk yet" })).toBeVisible();
+  await setServerClock(page, "2027-09-17T20:00:00+03:00");
+  await expect.poll(async () => (await sentPushes(page)).length).toBe(1);
+  expect(onlyOne(await sentPushes(page))).toMatchObject({
+    endpoint: ENDPOINT,
+    payload: { title: "4 bottles left today", tag: "orangery-reminder" },
+  });
 });

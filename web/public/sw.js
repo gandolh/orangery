@@ -180,16 +180,18 @@ function appUrl(url) {
 
 function show(payload) {
   const icon = new URL("icons/icon-192.png", scope()).href;
+  // The page works out from this whether the reminder is from an earlier day.
+  const at = Date.now();
   if (payload === null) {
     // Not one of ours (a test push from the browser's tools, say). Show something anyway: a push that shows
     // nothing counts against the site in Chrome and Safari.
-    return self.registration.showNotification("Orangery", { icon, tag: "orangery", data: { url: scope() } });
+    return self.registration.showNotification("Orangery", { icon, tag: "orangery", data: { url: scope(), at } });
   }
   return self.registration.showNotification(payload.title, {
     body: payload.body,
     icon,
     tag: payload.tag,
-    data: { url: appUrl(payload.url) },
+    data: { url: appUrl(payload.url), at },
   });
 }
 

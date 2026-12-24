@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { PersonIcon, SproutIcon, SunIcon } from "../components/ui/icons";
 import { AccountPage } from "../features/account";
+import { useOwner } from "../features/auth";
 import { PlantsPage } from "../features/plants";
+import { renewReminder } from "../features/reminder";
 import { TodayPage } from "../features/today";
 import { cn } from "../lib/cn";
 import { followLink, pathFor, useRoute, type RouteName } from "../router";
@@ -61,8 +63,25 @@ function CurrentPage({ route }: { route: RouteName }) {
   return <TodayPage />;
 }
 
+/**
+ * Renews this browser's reminder when the page opens and each time it comes back to the front, since an installed app is
+ * seldom loaded anew. It waits until the server has said who is signed in.
+ */
+function useRenewedReminder(checked: boolean): void {
+  useEffect(() => {
+    if (!checked) return;
+    const renewWhenShown = () => {
+      if (document.visibilityState === "visible") void renewReminder();
+    };
+    void renewReminder();
+    document.addEventListener("visibilitychange", renewWhenShown);
+    return () => document.removeEventListener("visibilitychange", renewWhenShown);
+  }, [checked]);
+}
+
 export function AppShell() {
   const route = useRoute();
+  useRenewedReminder(useOwner().checked);
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-10 border-b border-hairline bg-ground pt-[env(safe-area-inset-top)]">

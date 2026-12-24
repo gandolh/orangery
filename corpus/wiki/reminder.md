@@ -1,6 +1,6 @@
 ---
-summary: How Orangery's evening reminder works, as built on 2026-12-16. VAPID keys in .env from a key script (all three or none), a device's subscription saved per owner, a tick once a minute that from 20:00 Bucharest time claims a short day and then sends one high-urgency push per device, living until midnight, tried again for a while when the push service fails, the message for 1 to 4 bottles left, the Account page's card and its states, what signing out does, the service worker's push and tap handlers, and what was tried on which browser (desktop Chromium with a stand-in push service; the Android phone is the owner's step). Read before changing the reminder, its time or its words.
-updated: 2026-12-22
+summary: How Orangery's evening reminder works, as built on 2026-12-16. VAPID keys in .env from a key script (all three or none), a device's subscription saved per owner, a tick once a minute that from 20:00 Bucharest time claims a short day and then sends one high-urgency push per device, living until midnight, tried again for a while when the push service fails, the message for 1 to 4 bottles left, the Account page's card and its states, what signing out does, what the page does with the reminder when Orangery opens (it takes away one that is no longer true and saves the device again), the service worker's push and tap handlers, and what was tried on which browser (desktop Chromium with a stand-in push service; the Android phone is the owner's step). Read before changing the reminder, its time or its words.
+updated: 2026-12-24
 ---
 
 # The evening reminder
@@ -104,8 +104,23 @@ Turning on asks for permission, subscribes with the server's key, then saves; a 
 unsubscribes again. Turning off unsubscribes the browser and deletes on the server, and a server that
 can't be reached doesn't stop it: the push service then answers 404 or 410 to the next message and
 the server forgets the device. A device the server forgot is saved again when the card loads; if
-that save fails the switch still says on, and the next check saves again. An agent can see the switch
+that save fails the switch still says on, and the next check saves again. Since 2026-12-24 every page does the same,
+not only the card ("When Orangery opens"). An agent can see the switch
 but neither turn it nor send a test ([ui-sdk-trial.md](ui-sdk-trial.md)).
+
+## When Orangery opens
+
+Two calls in `web/src/features/reminder/opening.ts`. Neither says anything, whether it worked or not.
+
+- **Today takes the reminder away** (`closeReminder`) when the day it shows is full, with the taps that wait to be sent
+  counted in, or when the reminder is from an earlier day. It looks when it opens and each time the day or "full"
+  changes: at the fourth tap, within a minute of a day filled on another device, and at midnight on a page left open.
+  The day of the reminder is `dayOf` the `at` its worker wrote down. One without `at`, from a worker before 2026-12-24,
+  goes only on a full day. The test push stays until it is pressed.
+- **The shell saves the device again** (`renewReminder`, through the library's `readPushState`), for a device the server has
+  forgotten: the oldest one when a sixth turned the reminder on, or one lost with the server's data. It runs once the
+  server has said who is signed in, and each time the page comes back to the front. Without the permission it asks the
+  server nothing. A browser without a subscription is left alone, since that is what turning the reminder off leaves.
 
 ## Signing out
 
@@ -118,7 +133,8 @@ ends any other way (it ran out, or was ended elsewhere) leaves the subscription 
 ## The service worker
 
 `web/public/sw.js` shows a push's title and body with the 192 px icon, and a push that isn't one
-of Orangery's as plain "Orangery" (a push that shows nothing counts against the site). A tap
+of Orangery's as plain "Orangery" (a push that shows nothing counts against the site). It writes the
+time it showed each one into the notification's `data` (`at`), for the page to read. A tap
 focuses an Orangery window already on the push's page, else moves the focused one there, else
 opens one. A window the worker can't move gets an `orangery:open` message and moves itself
 (`web/src/lib/worker.ts`). Any URL outside Orangery becomes Today. A production build registers
@@ -143,6 +159,9 @@ the worker on load; the dev server's page registers it when the reminder is turn
     protocol (`ServiceWorker.deliverPushMessage`) and reads `getNotifications()`. The tap
     dispatches the worker's own `notificationclick` from inside it; an untrusted event can move
     the window but not focus it, which is enough to land on Today.
+- **The same spec, since 2026-12-24**: the reminder of 20:00 is delivered and gone after the two taps that fill the day,
+  and a device deleted on the server gets the next reminder once Today was loaded anew. The worker's clock is set from
+  inside it, since the API's clock and the page's don't move it.
 - **Not yet tried**: a real push service, Chrome on Android and Safari on an iPhone. The first is
   the owner's step after the deploy: turn the reminder on from the Android phone and confirm the
   first 20:00 push arrives.

@@ -1,6 +1,6 @@
 ---
-summary: Where Orangery stands, as of 2026-12-22. Briefs 01 to 10 are built - three workspaces on Node 26.15.0, the API with ward-auth sign-in, the page on ui-sdk with its agent bridge, installable and opening offline; then the four boxes on the Bucharest day, an offline queue, the midnight move, the week strip and the streak; then coins, the seed shop and plants that grow, with a tab bar; then the 20:00 evening reminder by web push; then the mint in pixel art on a windowsill, the icon and a palette taken from the drawing, approved by the owner on 2026-12-17; then the other five plants drawn the same way, the placeholder gone and the shop showing seeds; then the push helpers from the vendored push library - with Ward's seed entry, the image build and a first real push on the Android phone left for the owner. A checked model of the day sync found five faults on 2026-12-22, briefs 13 to 17; 11 and 13 to 19 are built (the count waits while the server is down, a refusal leaves a newer tap, a page that was left stops writing, an older count never replaces a newer one, two tabs share what waits, a page whose Today was refused asks again, a tap in the morning no longer counts for yesterday, and Orangery opens on today's boxes without a signal), 12 and 23 are built (signing out ends the reminder in that browser, and a push that fails for a passing reason is tried again), and 20 to 22 and 24 too (a page left on the screen hears of the other device within a minute, a request without an answer ends after 15 seconds, the service worker keeps a whole page and opens it when the host fails, and Plants takes a thumb and a keyboard). vps-deploy holds the stack brief. The order to build them in. The web is a ui-sdk trial the owner asked for in three apps.
-updated: 2026-12-23
+summary: Where Orangery stands, as of 2026-12-24. Briefs 01 to 10 are built - three workspaces on Node 26.15.0, the API with ward-auth sign-in, the page on ui-sdk with its agent bridge, installable and opening offline; then the four boxes on the Bucharest day, an offline queue, the midnight move, the week strip and the streak; then coins, the seed shop and plants that grow, with a tab bar; then the 20:00 evening reminder by web push; then the mint in pixel art on a windowsill, the icon and a palette taken from the drawing, approved by the owner on 2026-12-17; then the other five plants drawn the same way, the placeholder gone and the shop showing seeds; then the push helpers from the vendored push library - with Ward's seed entry, the image build and a first real push on the Android phone left for the owner. A checked model of the day sync found five faults on 2026-12-22, briefs 13 to 17; 11 and 13 to 19 are built (the count waits while the server is down, a refusal leaves a newer tap, a page that was left stops writing, an older count never replaces a newer one, two tabs share what waits, a page whose Today was refused asks again, a tap in the morning no longer counts for yesterday, and Orangery opens on today's boxes without a signal), 12 and 23 are built (signing out ends the reminder in that browser, and a push that fails for a passing reason is tried again), and 20 to 22 and 24 too (a page left on the screen hears of the other device within a minute, a request without an answer ends after 15 seconds, the service worker keeps a whole page and opens it when the host fails, and Plants takes a thumb and a keyboard), and 25 (a reminder that is no longer true leaves the notifications when Orangery opens, and the device is saved on the server again). vps-deploy holds the stack brief. The order to build them in. The web is a ui-sdk trial the owner asked for in three apps.
+updated: 2026-12-24
 ---
 
 # Status
@@ -128,6 +128,12 @@ given, and takes taps. It checks the session again by itself, and only then send
 to open. How: [tracker.md](tracker.md), "Opening without a signal". The plant and the windowsill are missing on that page
 until brief 22 keeps the drawings. Left for the owner: the web deploy, which brief 16's covers.
 
+## 2026-12-24: brief 25 built
+
+The reminder leaves the notifications when the day is full or over, once Orangery is open, and a device the server has
+forgotten gets its reminder back by opening Orangery. How: [reminder.md](reminder.md), "When Orangery opens". Left for
+the owner: the web deploy.
+
 ## Roadmap
 
 Build in this order; each brief names what it depends on.
@@ -152,6 +158,7 @@ Build in this order; each brief names what it depends on.
 | 12 | push 1.1.0, and a sign-out that ends the reminder | done 2026-12-22 |
 | 23 | the reminder is tried again when the push service fails | done 2026-12-22 |
 | 19 | Orangery opens without a signal | done 2026-12-22 |
+| 25 | Orangery looks after its reminder when it opens | done 2026-12-24 |
 
 The web is built on ui-sdk rather than Base UI, a trial the owner started on 2026-12-12 in Orangery, Lectern and
 Oriel ([decisions.md](decisions.md)); every brief that touches the web adds to the trial page brief 01 writes.

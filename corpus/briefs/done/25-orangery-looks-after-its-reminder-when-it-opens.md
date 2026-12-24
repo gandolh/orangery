@@ -75,3 +75,16 @@ All settled. None is open.
 - In the same spec: the test deletes the device on the server (`DELETE /api/push/subscriptions`), loads Today anew, and
   the next reminder is sent to that device.
 - `npm run check` exits 0, and `npm run test:e2e` passes. Deploy step: `orangery deploy`, web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-24 in the commit ending in "(brief 25)". `opening.test.ts` runs the whole page in jsdom, and
+`reminder.spec.ts` does both parts in the real browser with the real worker. Each rule was broken once, and a test failed.
+
+- **On the Account page the device is saved twice:** once by the card, once by the shell. The second changes nothing.
+- **A browser with the permission and no subscription asks for the server's public key** each time and stops there, since
+  the library asks for the key before it looks at the subscription.
+- **A reminder that arrives while Today already shows a full day stays** until the day or "full" changes: the page looks at
+  those moments only. The server sends none for a day it knows is full, so this needs a fourth tap that still waited to
+  be sent at 20:00.
+- **In the browser test each evening is a day of its own,** because the server claims an evening once.
