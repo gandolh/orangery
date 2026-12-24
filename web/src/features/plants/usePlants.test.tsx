@@ -1,0 +1,300 @@
+// @vitest-environment jsdom
+import "../../testing/dom";
+import { PLANTS, type PlantId } from "@orangery/shared";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { plantsAnswer } from "../../testing/plants";
+
+const NINE = Date.parse("2027-03-10T07:00:00Z");
+const UNREACHABLE = "Orangery can't be reached. Check your connection and try again.";
+const NOT_ANSWERING = "Orangery isn't answering right now. Try again in a moment.";
+
+/** A request on its way. The test says what becomes of it, one step at a time. */
+interface HeldRequest {
+  /** "GET /api/plants", say. */
+  what: string;
+  /** The server does the work; the answer is still on its way. */
+  reachesTheServer(): void;
+  /** The page gets the server's answer. */
+  isAnswered(): Promise<void>;
+  /** The page gets this answer instead, from the server or from something in front of it. */
+  isAnsweredWith(response: Response): Promise<void>;
+  /** The network goes before the answer comes. */
+  isLost(): Promise<void>;
+}
+
+/** What the server has: the plants on the shelf, the one on the sill first, and the coins. */
+let garden: { owned: PlantId[]; coins: number };
+let held: HeldRequest[];
+let holding: boolean;
+let sessionEnds: boolean;
+
+async function pass(ms: number): Promise<void> {
+  await act(() => vi.advanceTimersByTimeAsync(ms));
+}
+
+const refusal = (status: number, code: string, message: string) =>
+  Response.json({ error: { code, message } }, { status });
+
+/** The plants' routes, as the server has them. */
+function serve(what: string, plant?: PlantId): Response {
+  if (what === "POST /api/plants" && plant !== undefined) {
+    if (garden.owned.includes(plant)) return refusal(409, "already_owned", "The fern is already on the shelf.");
+    if (garden.coins < PLANTS[plant].price) {
+      return refusal(409, "not_enough_coins", "The fern costs 25 coins, and there are 10.");
+    }
+    garden = { owned: [...garden.owned, plant], coins: garden.coins - PLANTS[plant].price };
+  }
+  if (what === "PUT /api/sill" && plant !== undefined) {
+    garden.owned = [plant, ...garden.owned.filter((other) => other !== plant)];
+  }
+  return Response.json(plantsAnswer(garden.coins, garden.owned));
+}
+
+function hold(what: string, plant: PlantId | undefined, signal: AbortSignal | null | undefined): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    let answer: Response | undefined;
+    const reachesTheServer = () => {
+      answer ??= serve(what, plant);
+    };
+    signal?.addEventListener("abort", () => reject(signal.reason as Error));
+    held.push({
+      what,
+      reachesTheServer,
+      isAnswered() {
+        reachesTheServer();
+        if (answer !== undefined) resolve(answer);
+        return pass(0);
+      },
+      isAnsweredWith(response) {
+        resolve(response);
+        return pass(0);
+      },
+      isLost() {
+        reject(new TypeError("offline"));
+        return pass(0);
+      },
+    });
+  });
+}
+
+/** The oldest request the test hasn't taken yet. */
+function next(what: string): HeldRequest {
+  const request = held.shift();
+  expect(request?.what).toBe(what);
+  return request as HeldRequest;
+}
+
+// The first import compiles the whole page, which can take longer than a test may.
+beforeAll(() => import("../../App"), 60_000);
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NINE });
+  garden = { owned: ["mint"], coins: 90 };
+  held = [];
+  holding = false;
+  sessionEnds = false;
+  vi.stubGlobal("fetch", async (url: string, { method = "GET", body, signal }: RequestInit) => {
+    const what = `${method} ${url.replace("/orangery-api", "")}`;
+    if (what === "GET /auth/session") {
+      const user = sessionEnds ? null : { id: "ana", username: "ana", role: "admin", hasPassword: true };
+      const session = sessionEnds ? null : { origin: "local", expiresAt: NINE + 86_400_000 };
+      return Response.json({ user, session, ward: { enabled: false, linked: false } });
+    }
+    const plant = typeof body === "string" ? (JSON.parse(body) as { plant: PlantId }).plant : undefined;
+    return holding ? hold(what, plant, signal) : serve(what, plant);
+  });
+});
+
+afterEach(async () => {
+  // The messages outlive the page they were on, so they get the time to go.
+  await pass(60_000);
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  window.history.replaceState(null, "", "/");
+});
+
+const press = async (name: string) => {
+  const button = screen.getByRole("button", { name });
+  button.focus(); // As a real press does.
+  fireEvent.click(button);
+  await pass(0);
+};
+/** Everything a message on this page can say, title and reason, letter for letter. */
+const WORDS = [
+  "The fern wasn't bought",
+  "The fern stayed on the shelf",
+  "Orangery didn't hear back",
+  UNREACHABLE,
+  NOT_ANSWERING,
+  "Too many requests.",
+  "The fern costs 25 coins, and there are 10.",
+  "The fern may be on the shelf already. Open Plants again in a moment to see.",
+  "The fern may be on the sill already. Open Plants again in a moment to see.",
+];
+const messages = () => WORDS.filter((words) => screen.queryAllByText(words).length > 0);
+
+/** What the page says: the messages, the sentence for a screen reader, and what has the focus. */
+const outcome = () => ({
+  messages: messages(),
+  said: within(screen.getByRole("main")).getByRole("status").textContent,
+  focused: document.activeElement?.textContent,
+});
+const shelf = () => within(screen.getByRole("region", { name: "The shelf" }));
+
+/** Opens Plants with 90 coins, and from here on holds every request. */
+async function openPlants(): Promise<void> {
+  vi.resetModules();
+  window.history.replaceState(null, "", "/plants");
+  const { App } = await import("../../App");
+  render(<App />);
+  await pass(0);
+  holding = true;
+}
+
+interface Change {
+  /** Does it on the page; gives the request that went out. */
+  start(): Promise<HeldRequest>;
+  /** The title of the message when it didn't work. */
+  failed: string;
+  /** What the message says when nobody knows. */
+  unknown: string;
+  /** What a screen reader is told when it worked, and what has the focus then. */
+  said: string;
+  focused: string;
+  /** What has the focus when it didn't work, or nobody knows. */
+  button: string;
+}
+
+const buying: Change = {
+  async start() {
+    await openPlants();
+    await press("Buy the fern for 25 coins");
+    await press("Buy the fern");
+    return next("POST /api/plants");
+  },
+  failed: "The fern wasn't bought",
+  unknown: "The fern may be on the shelf already. Open Plants again in a moment to see.",
+  said: "Bought the fern.",
+  focused: "The fern is on the shelf, as a seed. It grows on the sill.",
+  button: "Buy the fern for 25 coins",
+};
+
+const puttingOnTheSill: Change = {
+  async start() {
+    garden = { owned: ["mint", "fern"], coins: 90 };
+    await openPlants();
+    await press("Put the fern on the sill");
+    return next("PUT /api/sill");
+  },
+  failed: "The fern stayed on the shelf",
+  unknown: "The fern may be on the sill already. Open Plants again in a moment to see.",
+  said: "The fern is on the sill.",
+  focused: "Fern",
+  button: "Put the fern on the sill",
+};
+
+describe.each([
+  ["a purchase", buying],
+  ["putting a plant on the sill", puttingOnTheSill],
+])("%s whose answer doesn't say how it went", (_, change) => {
+  const worked = { messages: [], said: change.said, focused: change.focused };
+  const failedFor = (why: string) => ({ messages: [change.failed, why], said: "", focused: change.button });
+
+  it("worked when the answer was lost after the server did it, and nothing is said before the page has looked", async () => {
+    const request = await change.start();
+    request.reachesTheServer();
+    await request.isLost();
+    const look = next("GET /api/plants");
+    expect(outcome()).toMatchObject({ messages: [], said: "" });
+    await look.isAnswered();
+    expect(outcome()).toEqual(worked);
+    expect(held).toEqual([]);
+  });
+
+  it("didn't work when the network went before the server got it", async () => {
+    await (await change.start()).isLost();
+    await next("GET /api/plants").isAnswered();
+    expect(outcome()).toEqual(failedFor(UNREACHABLE));
+  });
+
+  it("is unknown when the look is lost too", async () => {
+    const request = await change.start();
+    request.reachesTheServer();
+    await request.isLost();
+    await next("GET /api/plants").isLost();
+    expect(outcome()).toEqual({
+      messages: ["Orangery didn't hear back", change.unknown],
+      said: "",
+      focused: change.button,
+    });
+  });
+
+  it("is looked up after 15 seconds without an answer", async () => {
+    const request = await change.start();
+    request.reachesTheServer();
+    await pass(14_999);
+    expect(held).toEqual([]);
+    await pass(1);
+    await next("GET /api/plants").isAnswered();
+    expect(outcome()).toEqual(worked);
+  });
+
+  it.each([
+    ["a 500 before it was done", 500, false],
+    ["a 502 after it was done", 502, true],
+    ["a 200 the page can't read", 200, true],
+  ])("is looked up after %s", async (__, status, done) => {
+    const request = await change.start();
+    if (done) request.reachesTheServer();
+    await request.isAnsweredWith(new Response("<html>", { status }));
+    await next("GET /api/plants").isAnswered();
+    expect(outcome()).toEqual(done ? worked : failedFor(NOT_ANSWERING));
+  });
+
+  it("is a failure at once on a 429, which says that nothing was done", async () => {
+    await (await change.start()).isAnsweredWith(refusal(429, "rate_limited", "Too many requests."));
+    expect(outcome()).toEqual(failedFor("Too many requests."));
+  });
+
+  it("says nothing on a session that ended before the look", async () => {
+    await (await change.start()).isLost();
+    sessionEnds = true;
+    await next("GET /api/plants").isAnsweredWith(new Response("", { status: 401 }));
+    expect(screen.getByLabelText("Username")).toBeDefined();
+    expect(messages()).toEqual([]);
+  });
+});
+
+it("offers the sill for a fern whose purchase was only heard of by looking, with the coins it left", async () => {
+  const request = await buying.start();
+  request.reachesTheServer();
+  await request.isLost();
+  await next("GET /api/plants").isAnswered();
+  expect(screen.getByText("65 coins")).toBeDefined();
+  expect(shelf().getByRole("heading", { name: "Fern" })).toBeDefined();
+  expect(screen.getByText(buying.focused)).toBeDefined();
+  expect(screen.getByRole("button", { name: "Not now" })).toBeDefined();
+});
+
+it("says at once that the coins were too few, before the list is loaded anew", async () => {
+  const request = await buying.start();
+  garden.coins = 10;
+  await request.isAnswered();
+  const tooFew = ["The fern wasn't bought", "The fern costs 25 coins, and there are 10."];
+  expect(messages()).toEqual(tooFew);
+  await next("GET /api/plants").isAnswered();
+  expect(screen.getByText("10 coins")).toBeDefined();
+  expect(messages()).toEqual(tooFew);
+});
+
+it("buys nothing a second time by itself", async () => {
+  const request = await buying.start();
+  await request.isLost();
+  await next("GET /api/plants").isAnswered();
+  await pass(10 * 60_000);
+  expect(held).toEqual([]);
+  expect(garden).toEqual({ owned: ["mint"], coins: 90 });
+});

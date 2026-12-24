@@ -43,7 +43,7 @@
   },
   "confirmed": {
     "code": {
-      "web/src/features/today/sync.ts": "ecf4a8f8bd1e41841a95a541c048e256d0e43aab",
+      "web/src/features/today/sync.ts": "34fa9b02fcf1e1f3a1ff8d546b0f66203ecdb86e",
       "web/src/features/today/useToday.ts": "c821367e860bb830b33aedb65c0b95e50675541d",
       "server/src/features/days/routes.ts": "2c4da9e984e12074bec66f2fbb0e50e583314962",
       "server/src/features/days/today.ts": "18b9897f8c32bab4fffad121dcbd55600121a397",

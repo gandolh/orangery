@@ -1,9 +1,24 @@
-import { dayStart, type DayWriteResult, type Today } from "@orangery/shared";
+import {
+  cheerFor,
+  dayStart,
+  fullDaysEndingOn,
+  isFull,
+  type Cheer,
+  type DayWriteResult,
+  type Today,
+} from "@orangery/shared";
 import { todayAnswer } from "../../testing/today";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../lib/api";
 import type { Count, Pending } from "./model";
-import { createDaySync, type DaySync, type PendingStore, type SyncOptions } from "./sync";
+import {
+  createDaySync,
+  type AnswerStore,
+  type DaySync,
+  type PendingStore,
+  type SyncEvents,
+  type SyncOptions,
+} from "./sync";
 
 // The paths TLC found in the model of the day sync (.claude/skills/verify-day-sync), walked on the real code. Each
 // broken rule is an `it.fails`: it turns red on the day its fix lands, and then loses the `.fails`.
@@ -22,6 +37,8 @@ interface HeldRequest {
   isAnswered(): Promise<void>;
   /** The answer is cut off on its way: apiRequest can't read it, whatever the server did. */
   isCutOff(): Promise<void>;
+  /** The page gets an error with this status, whatever the server did. */
+  failsWith(status: number): Promise<void>;
   /** The page loses the network before the answer. */
   losesTheNetwork(): Promise<void>;
 }
@@ -31,14 +48,17 @@ const settle = () => new Promise<void>((resolve) => setTimeout(resolve));
 
 /**
  * A stand-in for the API that holds each request until the test says what becomes of it. Like the real one, it refuses
- * a count that was set before the one it has.
+ * a count that was set before the one it has, and a cheer comes only with the write that filled the day.
  */
-function heldServer() {
-  const counts = new Map<string, Count>();
+function heldServer(drunk: Record<string, number> = {}) {
+  const counts = new Map(
+    Object.entries(drunk).map(([day, bottles]): [string, Count] => [day, { bottles, setAt: dayStart(day) }]),
+  );
   const held: HeldRequest[] = [];
   let holding = true;
+  const bottlesOn = (day: string) => counts.get(day)?.bottles ?? 0;
   const answer = (): Today => ({
-    ...todayAnswer(TODAY, "2027-03-01", (day) => counts.get(day)?.bottles ?? 0),
+    ...todayAnswer(TODAY, "2027-03-01", bottlesOn, fullDaysEndingOn("2027-03-08", bottlesOn)),
     setAt: Object.fromEntries([...counts].map(([day, { setAt }]) => [day, setAt])),
   });
 
@@ -68,6 +88,7 @@ function heldServer() {
           return settle();
         },
         isCutOff: () => fail(new ApiError(200, "bad_response", "cut off")),
+        failsWith: (status) => fail(new ApiError(status, "bad_response", "not now")),
         losesTheNetwork: () => fail(new ApiError(0, "network", "offline")),
       });
     });
@@ -75,6 +96,10 @@ function heldServer() {
 
   return {
     count: () => counts.get(TODAY)?.bottles ?? 0,
+    /** Another device's count, which was set at `setAt` and has only now reached the server. */
+    hearsOf(bottles: number, setAt: number) {
+      counts.set(TODAY, { bottles, setAt });
+    },
     /** The oldest request the test hasn't taken yet. */
     next(): HeldRequest {
       const request = held.shift();
@@ -90,8 +115,11 @@ function heldServer() {
       sendDay: (day: string, count: Count): Promise<DayWriteResult> =>
         hold(`PUT ${count.bottles}`, () => {
           if (count.setAt < (counts.get(day)?.setAt ?? 0)) throw new ApiError(409, "older_count", "older");
+          const before = answer();
+          const wasFull = isFull(bottlesOn(day));
           counts.set(day, count);
-          return { today: answer(), cheer: null };
+          const after = answer();
+          return { today: after, cheer: cheerFor(before, after, !wasFull && isFull(count.bottles)) };
         }),
     },
   };
@@ -118,8 +146,13 @@ afterEach(() => {
 let clock = dayStart(TODAY) + 9 * 3_600_000;
 const now = () => (clock += 1);
 
-function openPage(server: ReturnType<typeof heldServer>, store: PendingStore, options?: SyncOptions): DaySync {
-  const page = createDaySync(server.transport, store, {}, { now, ...options });
+function openPage(
+  server: ReturnType<typeof heldServer>,
+  store: PendingStore,
+  options?: SyncOptions,
+  events?: SyncEvents,
+): DaySync {
+  const page = createDaySync(server.transport, store, events, { now, ...options });
   pages.push(page);
   page.refresh();
   return page;
@@ -324,5 +357,170 @@ describe("Today with an answer the page can't read", () => {
   it("shows the server's count in the end", async () => {
     const { page } = await answersLostTwice();
     await vi.waitFor(() => expect(page.state().answer?.bottles).toBe(1), soon);
+  });
+});
+
+describe("the cheer for a count whose answer was lost", () => {
+  const FOURTH: Cheer = { kind: "fourth-bottle" };
+  const SIX_FULL_DAYS = Object.fromEntries([4, 5, 6, 7, 8, 9].map((day) => [`2027-03-0${day}`, 4]));
+
+  /** A page on a day with some bottles drunk, and the cheers it was told to play. */
+  async function pageWith(drunk: Record<string, number>, store = browser()) {
+    const server = heldServer(drunk);
+    const cheers: Cheer[] = [];
+    const onWritten = ({ cheer }: DayWriteResult) => void (cheer !== null && cheers.push(cheer));
+    const open = (answers?: AnswerStore) => openPage(server, store, { answers }, { onWritten });
+    const page = open();
+    await server.next().isAnswered();
+    /** Sends what waits again, as the page does by itself after 30 seconds. */
+    const again = (from = page) => {
+      from.refresh();
+      return server.next();
+    };
+    return { server, page, cheers, open, again };
+  }
+
+  /** The three ways in which the server took the count and the page didn't hear of it. */
+  const LOST: [string, (request: HeldRequest) => Promise<void>][] = [
+    ["was cut off", (request) => request.isCutOff()],
+    ["never came", (request) => request.losesTheNetwork()],
+    ["was a 502", (request) => request.failsWith(502)],
+  ];
+
+  it.each(LOST)("comes once, when the fourth bottle's answer %s", async (_, lose) => {
+    const { server, page, cheers, again } = await pageWith({ [TODAY]: 3 });
+    page.set(TODAY, 4);
+    const first = server.next();
+    first.reachesTheServer();
+    await lose(first);
+    expect(cheers).toEqual([]);
+
+    const second = again();
+    expect(second.what).toBe("PUT 4");
+    await second.isAnswered();
+    expect(cheers).toEqual([FOURTH]);
+    await server.next().isAnswered();
+    await again().isAnswered();
+    expect(cheers).toEqual([FOURTH]);
+  });
+
+  it("is the streak's, for the bottle that finishes seven days in a row", async () => {
+    const { server, page, cheers, again } = await pageWith({ ...SIX_FULL_DAYS, [TODAY]: 3 });
+    page.set(TODAY, 4);
+    const first = server.next();
+    first.reachesTheServer();
+    await first.isCutOff();
+    await again().isAnswered();
+    expect(cheers).toEqual([{ kind: "streak", streak: 7 }]);
+  });
+
+  it("is the server's own when the first answer came", async () => {
+    const { server, page, cheers } = await pageWith({ [TODAY]: 3 });
+    page.set(TODAY, 4);
+    await server.next().isAnswered();
+    expect(cheers).toEqual([FOURTH]);
+  });
+
+  it("is the server's own, once, when the count never reached it", async () => {
+    const { server, page, cheers, again } = await pageWith({ [TODAY]: 3 });
+    page.set(TODAY, 4);
+    await server.next().losesTheNetwork();
+    await again().isAnswered();
+    expect(cheers).toEqual([FOURTH]);
+  });
+
+  it("comes after two lost answers too", async () => {
+    const { server, page, cheers, again } = await pageWith({ [TODAY]: 3 });
+    page.set(TODAY, 4);
+    const first = server.next();
+    first.reachesTheServer();
+    await first.isCutOff();
+    await again().failsWith(429);
+    await again().losesTheNetwork();
+    await again().isAnswered();
+    expect(cheers).toEqual([FOURTH]);
+  });
+
+  it("isn't there for the third bottle", async () => {
+    const { server, page, cheers, again } = await pageWith({ [TODAY]: 2 });
+    page.set(TODAY, 3);
+    const first = server.next();
+    first.reachesTheServer();
+    await first.isCutOff();
+    await again().isAnswered();
+    expect(server.count()).toBe(3);
+    expect(cheers).toEqual([]);
+  });
+
+  it("isn't there for a fourth bottle whose first answer said so", async () => {
+    const { server, page, cheers } = await pageWith({ [TODAY]: 3 });
+    server.hearsOf(4, dayStart(TODAY) + 1);
+    page.set(TODAY, 4);
+    await server.next().isAnswered();
+    expect(cheers).toEqual([]);
+  });
+
+  /** The fourth bottle is tapped, its request ends without the server having it, and another device's fourth comes first. */
+  async function filledElsewhereMeanwhile(end: (request: HeldRequest) => Promise<void>) {
+    const { server, page, cheers, again } = await pageWith({ [TODAY]: 3 });
+    page.set(TODAY, 4);
+    await end(server.next());
+    server.hearsOf(4, dayStart(TODAY) + 1);
+    await again().isAnswered();
+    return cheers;
+  }
+
+  it("comes though another device filled the day in between", async () => {
+    expect(await filledElsewhereMeanwhile((request) => request.losesTheNetwork())).toEqual([FOURTH]);
+  });
+
+  it("is left to the server after a 429, which says that nothing was done", async () => {
+    expect(await filledElsewhereMeanwhile((request) => request.failsWith(429))).toEqual([]);
+  });
+
+  it("isn't given to a newer count that took the lost one's place", async () => {
+    const { server, page, cheers } = await pageWith({ [TODAY]: 3 });
+    page.set(TODAY, 4);
+    const first = server.next();
+    first.reachesTheServer();
+    await first.losesTheNetwork();
+    page.set(TODAY, 3);
+    const undone = server.next();
+    await undone.failsWith(429);
+    page.set(TODAY, 4);
+    const newer = server.next();
+    expect([undone.what, newer.what]).toEqual(["PUT 3", "PUT 4"]);
+    await newer.isAnswered();
+    expect(cheers).toEqual([]);
+  });
+
+  it("isn't given to another tab's count that took the lost one's place", async () => {
+    const store = browser();
+    const { server, page, cheers, again } = await pageWith({ [TODAY]: 3 }, store);
+    page.set(TODAY, 4);
+    const first = server.next();
+    first.reachesTheServer();
+    await first.losesTheNetwork();
+    store.save({ [TODAY]: { bottles: 4, setAt: now() } });
+    await again().isAnswered();
+    expect(cheers).toEqual([]);
+  });
+
+  it("isn't there after a reload, though the first try of the new page was lost too", async () => {
+    const { server, page, cheers, open, again } = await pageWith({ [TODAY]: 3 });
+    const kept = page.state().answer as Today;
+    page.set(TODAY, 4);
+    const first = server.next();
+    first.reachesTheServer();
+    await first.isCutOff();
+    page.stop();
+
+    const reloaded = open({ load: () => ({ askedOn: TODAY, answer: kept }), save: () => undefined });
+    await server.next().losesTheNetwork();
+    await again(reloaded).losesTheNetwork();
+    const last = again(reloaded);
+    expect(last.what).toBe("PUT 4");
+    await last.isAnswered();
+    expect(cheers).toEqual([]);
   });
 });

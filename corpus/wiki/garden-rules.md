@@ -1,6 +1,6 @@
 ---
 summary: The rules Orangery's code follows, settled 2026-12-12 in the owner's grill and the controller's calls the same night. Bottles and boxes (four a day, undo on the last one, only today changes), the Bucharest day, full days and the streak, coins (day n of a streak pays n, at most 10, taken back on undo, a balance that can dip below zero), growth (the plant on the sill when the fourth bottle lands gets the day; sprout after 3 full days, full after 7 more), the three moods, when the plant cheers, the six plants and their prices, and the evening reminder. Read before touching the tracker, the coins or the plants.
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # Garden rules
@@ -40,6 +40,8 @@ words are defined in [glossary.md](glossary.md).
 - The coins land the moment the fourth bottle does. Taking that bottle back takes them back.
 - The balance is everything earned minus everything spent. An undo after spending can push it
   below zero; the shop then waits until it climbs back _(call)_.
+- A purchase whose answer was lost is looked up on the shelf before Orangery says how it went, and is never sent a second
+  time by itself. Putting a plant on the sill goes the same way.
 
 ## Growth
 
@@ -61,7 +63,8 @@ words are defined in [glossary.md](glossary.md).
 | content | otherwise: today under way after a full day, or the very first day |
 
 The plant also cheers (a short animation, not a fourth mood) when the fourth bottle lands, when it
-reaches a new stage, and when the streak reaches 7, 30, 100 and every further 100 _(call)_.
+reaches a new stage, and when the streak reaches 7, 30, 100 and every further 100 _(call)_. It cheers too when the answer
+to that fourth bottle was lost and the page has sent it again, but not when the page was opened anew in between.
 
 ## The plants
 

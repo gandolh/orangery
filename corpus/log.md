@@ -201,3 +201,8 @@ replaced one at a time. All web only; 27 comes after 25.
 Today closes the evening reminder when the day is full or the reminder is from an earlier day; the worker writes down when
 it showed it. Each page saves the browser's subscription on the server again when it opens and when it comes back to the
 front.
+
+## [2026-12-24] done | Brief 26: Orangery looks before it says that something failed
+
+After a lost answer the Plants page loads the plants before it says anything: the plant is there, or it wasn't bought, or
+Orangery didn't hear back. A fourth bottle that is sent again after a lost answer gets its cheer, worked out on the page.

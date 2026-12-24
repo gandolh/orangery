@@ -92,3 +92,19 @@ The message when nobody knows, with the fern as the example:
 - `check-models.mjs run verify-day-sync` gives every config its recorded result, and the tests in `sync.test.ts` and
   `useToday.test.tsx` pass unchanged.
 - `npm run check` exits 0. Deploy step: `orangery deploy`, web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-24 in the commit ending in "(brief 26)". `usePlants.test.tsx` holds each request until the test says what
+becomes of it, and so does the server in `sync.replay.test.ts`, which now gives cheers as the real one does. Both browser
+tests failed on the code from before, and each rule was broken once and a test failed.
+
+- **The answer from before the write is taken when the count is first sent without hearing back,** and only for a count
+  tapped on that page. A page opened anew can have an answer from before the tap too (the kept one), and it gives no cheer.
+- **After a 429 the server's word counts,** for the cheer as for a purchase: nothing was done.
+- **After a clear refusal the page still loads the list anew,** as before, but only once the message is there.
+- **With two tabs open** the other one may send the lost count again first. The page that lost the answer then finds
+  nothing left to send, and no plant cheers.
+- **A request that ends after 15 seconds and still reaches the server later** would be done after the page has looked. The
+  page then says that the fern wasn't bought, and shows it on the next look.
+- The order of the sync's steps is the same; the checked model gave every config its recorded result.

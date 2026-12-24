@@ -2,9 +2,11 @@ import {
   BOTTLES_PER_DAY,
   addDays,
   buildCounts,
+  cheerFor,
   isFull,
   moodOf,
   payFor,
+  type Cheer,
   type Today,
   type TodayCounts,
 } from "@orangery/shared";
@@ -64,6 +66,15 @@ export function moveToDay(answer: Today, pending: Pending, day: string): Today {
     answer,
     buildCounts(day, answer.firstDay, (each) => stored.get(each) ?? 0, streakBefore),
   );
+}
+
+/**
+ * The cheer for a count of `day` whose first answer was lost, worked out as the server does it: from the answer before
+ * the count was sent and the one after it.
+ */
+export function missedCheer(before: Today, after: Today, day: string): Cheer | null {
+  const wasFull = isFull(lookupIn(before, {})(day));
+  return cheerFor(before, after, !wasFull && isFull(lookupIn(after, {})(day)));
 }
 
 /** What a tap on box `index` (from 0) sets today's count to, or null when that box does nothing. */

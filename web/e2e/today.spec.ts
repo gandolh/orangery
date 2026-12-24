@@ -56,6 +56,33 @@ test("a tap without a signal waits on the device and syncs when the signal is ba
   await expect(count(page)).toHaveText("1 of 4 bottles, 0.5 l");
 });
 
+test("the plant cheers for a fourth bottle whose answer was lost, once it was sent again", async ({ page }) => {
+  const morning = "2027-03-17T10:00:00+02:00";
+  await setServerClock(page, morning);
+  await page.clock.install({ time: new Date(morning) });
+  await page.reload();
+  for (const bottle of [1, 2, 3]) await box(page, `Bottle ${bottle} of 4, not drunk yet`).click();
+  await expect.poll(() => serverBottles(page)).toBe(3);
+
+  const answered: number[] = [];
+  await page.route("**/api/days/*", async (route) => {
+    const response = await route.fetch();
+    answered.push(response.status());
+    return answered.length === 1 ? route.abort("connectionreset") : route.fulfill({ response });
+  });
+  await box(page, "Bottle 4 of 4, not drunk yet").click();
+  await expect(page.getByText("Saved on this device, waiting to sync.")).toBeVisible();
+  expect(await serverBottles(page)).toBe(4);
+  const line = page.getByRole("region", { name: "Mint" }).getByRole("status");
+  await expect(line).toHaveText("The mint is happy: all four bottles today.");
+
+  // The page tries again by itself after 30 seconds.
+  await page.clock.runFor(30_000);
+  await expect(line).toHaveText("All four bottles. The mint is happy.");
+  await expect(page.getByText("Saved on this device, waiting to sync.")).toBeHidden();
+  expect(answered).toEqual([200, 200]);
+});
+
 test("a page left open empties its boxes at midnight", async ({ page }) => {
   const beforeMidnight = "2027-03-14T23:59:50+02:00";
   await setServerClock(page, beforeMidnight);

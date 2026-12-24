@@ -64,6 +64,31 @@ test("a 12-day streak pays for a fern, which goes on the sill", async ({ page },
   await page.screenshot({ path: testInfo.outputPath("today-phone.png"), fullPage: true });
 });
 
+test("a fern whose purchase was done but never answered is on the shelf, with the offer", async ({ page }) => {
+  await setServerClock(page, "2027-06-12T10:00:00+03:00");
+  await layHistory(page, { firstDay: "2027-05-01", days: days("2027-06-11", 12) });
+  await page.getByRole("link", { name: "Plants" }).click();
+  const answered: number[] = [];
+  await page.route("**/api/plants", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    answered.push((await route.fetch()).status());
+    return route.abort("connectionreset");
+  });
+
+  const shop = page.getByRole("region", { name: "The seed shop" });
+  await shop.getByRole("button", { name: "Buy the fern for 25 coins" }).click();
+  await shop.getByRole("button", { name: "Buy the fern", exact: true }).click();
+  const offer = shop.getByText("The fern is on the shelf, as a seed. It grows on the sill.");
+  await expect(offer).toBeFocused();
+  await expect(page.getByRole("main").locator("hgroup")).toContainText("50 coins");
+  await expect(
+    page.getByRole("region", { name: "The shelf" }).getByRole("listitem").filter({ hasText: "Fern" }),
+  ).toBeVisible();
+  await expect(page.getByText("The fern wasn't bought")).toHaveCount(0);
+  await expect(page.getByText("Orangery didn't hear back")).toHaveCount(0);
+  expect(answered).toEqual([201]);
+});
+
 test("a missed day leaves the plant thirsty, at its stage", async ({ page }, testInfo) => {
   await setServerClock(page, "2027-06-12T10:00:00+03:00");
   await layHistory(page, {

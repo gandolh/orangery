@@ -1,7 +1,17 @@
 import { fullDaysEndingOn } from "@orangery/shared";
 import { todayAnswer } from "../../testing/today";
 import { describe, expect, it } from "vitest";
-import { boxLabel, longDay, moveToDay, streakText, tapResult, weekDayLabel, withPending, type Count } from "./model";
+import {
+  boxLabel,
+  longDay,
+  missedCheer,
+  moveToDay,
+  streakText,
+  tapResult,
+  weekDayLabel,
+  withPending,
+  type Count,
+} from "./model";
 
 const TODAY = "2027-03-10";
 
@@ -83,5 +93,39 @@ describe("the garden while writes wait", () => {
     expect(full.garden.sill.mood).toBe("happy");
     expect(full.garden.coins).toBe(40);
     expect(full.garden.nextPay).toBe(2);
+  });
+});
+
+describe("missedCheer", () => {
+  const FULL_WEEK = Object.fromEntries([4, 5, 6, 7, 8, 9].map((day) => [`2027-03-0${day}`, 4]));
+
+  it("is there only when the write made its day full", () => {
+    const three = answer({ [TODAY]: 3 });
+    const four = answer({ [TODAY]: 4 });
+    expect(missedCheer(three, four, TODAY)).toEqual({ kind: "fourth-bottle" });
+    expect(missedCheer(answer({ [TODAY]: 2 }), three, TODAY)).toBeNull();
+    expect(missedCheer(four, four, TODAY)).toBeNull();
+    expect(missedCheer(four, three, TODAY)).toBeNull();
+    expect(missedCheer(three, four, "2027-03-09")).toBeNull();
+  });
+
+  it("is for yesterday when its last bottle was heard of after midnight", () => {
+    const evening = answer({ ...FULL_WEEK, [TODAY]: 3 });
+    const bottlesOn = (day: string) => ({ ...FULL_WEEK, [TODAY]: 4 })[day] ?? 0;
+    const morning = todayAnswer("2027-03-11", "2027-02-01", bottlesOn, fullDaysEndingOn("2027-03-09", bottlesOn));
+    expect(evening.streak).toBe(6);
+    expect(morning.streak).toBe(7);
+    expect(missedCheer(evening, morning, TODAY)).toEqual({ kind: "streak", streak: 7 });
+    expect(missedCheer(evening, morning, "2027-03-11")).toBeNull();
+  });
+
+  it("is the plant's new stage when the day made it grow", () => {
+    const sprouting = (bottles: number, stage: "seed" | "sprout", fullDays: number) =>
+      todayAnswer(TODAY, "2027-03-01", (day) => (day === TODAY ? bottles : 0), 0, { sill: { stage, fullDays } });
+    expect(missedCheer(sprouting(3, "seed", 2), sprouting(4, "sprout", 3), TODAY)).toEqual({
+      kind: "new-stage",
+      plant: "mint",
+      stage: "sprout",
+    });
   });
 });

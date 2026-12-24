@@ -1,7 +1,7 @@
 import { addDays, dayOf, dayStart, dayWriteSchema, isDay, type DayWriteResult, type Today } from "@orangery/shared";
 import { ApiError, isApiError } from "../../lib/api";
 import type { KeptToday } from "../auth";
-import { daysBetween, moveToDay, type Count, type Pending } from "./model";
+import { daysBetween, missedCheer, moveToDay, type Count, type Pending } from "./model";
 
 /**
  * Where the counts waiting to be sent are kept, so they outlive a closed page. It is the one copy, shared by every tab
@@ -76,7 +76,10 @@ export interface SyncState {
 export interface SyncEvents {
   /** A write the server refused; its count has been dropped and the page asks again. */
   onRefused?(day: string, error: ApiError): void;
-  /** A write the server took, with its answer. */
+  /**
+   * A write the server took, with its answer. When the answer to an earlier try of it was lost, the cheer that went with
+   * that one is in this one.
+   */
   onWritten?(result: DayWriteResult): void;
 }
 
@@ -169,6 +172,11 @@ export function createDaySync(
   /** How long to wait before the next question while midnight has passed here and not on the server. */
   let serverBehindMs = SERVER_BEHIND_MS;
   const listeners = new Set<() => void>();
+  /**
+   * The count last tapped on this page for each day, by its set time. `before` is the answer that was here when the count
+   * was first sent and the page didn't hear whether the server took it; until then it is null.
+   */
+  const tapped = new Map<string, { setAt: number; before: Today | null }>();
 
   function update(patch: Partial<SyncState>): void {
     const next = { ...state, ...patch };
@@ -261,16 +269,22 @@ export function createDaySync(
    */
   async function sendOne(day: string, count: Count): Promise<boolean> {
     const askedAt = now();
+    const last = tapped.get(day);
+    const tap = last?.setAt === count.setAt ? last : undefined;
+    const before = state.answer;
     try {
       const result = await transport.sendDay(day, count);
       if (stopped) return false;
       show(result.today, askedAt, takeOff(day, count).pending);
-      events.onWritten?.(result);
+      const missed = tap?.before ? missedCheer(tap.before, result.today, day) : null;
+      events.onWritten?.({ ...result, cheer: result.cheer ?? missed });
       return true;
     } catch (error) {
       if (stopped) return false;
       const failure = asApiError(error);
       if (isRetryable(failure)) {
+        // A 429 says that nothing was done, so the next answer is the first one.
+        if (tap !== undefined && failure.status !== 429) tap.before ??= before;
         wentOffline(failure);
         return false;
       }
@@ -368,7 +382,9 @@ export function createDaySync(
         return;
       }
       const known = store.load();
-      const pending = { ...known, [day]: { bottles, setAt: setTimeFor(day, known) } };
+      const setAt = setTimeFor(day, known);
+      const pending = { ...known, [day]: { bottles, setAt } };
+      tapped.set(day, { setAt, before: null });
       store.save(pending);
       update({ pending });
       void run();
