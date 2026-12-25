@@ -300,3 +300,8 @@ Each request of the page names the person it is drawn for, in the header `X-Oran
 for its owner, and goes up when they sign in again. A request without the header goes by the session alone.
 Plants reads its list again when the session has been checked, and not when it is in doubt. The checked model of the day sync
 has two people in one browser now, and `web/e2e/two-people.spec.ts` walks them.
+
+## [2026-12-25] maintenance | ward-auth 1.4.0
+
+`server/vendor/ward/` and `web/vendor/ward/` hold ward-auth 1.4.0, byte for byte the libraries repository's copy. No
+code of Orangery changed: its one public route is named by its pattern. It deploys with the next change.
