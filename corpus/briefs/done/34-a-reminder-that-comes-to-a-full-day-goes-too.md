@@ -63,3 +63,17 @@ All settled. None is open.
 - In `web/e2e/reminder.spec.ts` the test "the reminder of 20:00 is gone once two taps fill the day" passes unchanged,
   in the real browser with the real worker (`npm run test:e2e`).
 - `npm run check` exits 0.
+
+## Outcome
+
+Built on 2026-12-25 in the commit ending in "(brief 34)". The effect in `web/src/features/today/TodayPage.tsx` runs with
+every new `today` the sync gives the page, where it ran only when the day or "full" changed.
+
+- **Three tests failed on the old code:** a reminder that comes to a day filled without a network, to one filled with the
+  server there, and to a hidden page that is shown later. The fourth, a day with three bottles where the reminder is
+  still there ten minutes later, passed before and after.
+- **Each rule was then broken once,** and a test failed: it looks with every answer, a short day keeps the reminder, and a
+  reminder from an earlier day goes on a short day too.
+- **In the real browser with the real worker,** "the reminder of 20:00 is gone once two taps fill the day" passes
+  unchanged. A reminder that comes to a day filled without a network was tried there once by hand: the sync's next try,
+  which failed as the first had, took it away. On the old code the same failed try left it.

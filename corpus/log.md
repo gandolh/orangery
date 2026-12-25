@@ -251,7 +251,7 @@ code before it became a brief. Nothing was built.
 - [Task 33](briefs/done/33-a-purchase-without-an-answer-in-time-is-not-called-a-failure.md), A purchase without an
   answer in time is not called a failure: a purchase whose 15 seconds ran out is unknown, not failed, when the plant
   isn't on the shelf yet
-- [Task 34](briefs/todo/34-a-reminder-that-comes-to-a-full-day-goes-too.md), A reminder that comes to a full day goes
+- [Task 34](briefs/done/34-a-reminder-that-comes-to-a-full-day-goes-too.md), A reminder that comes to a full day goes
   too: Today looks for a reminder that is no longer true with every answer, so one that comes to a full day goes
   within a minute
 
@@ -271,3 +271,8 @@ The count stays on the device and is sent again as before.
 When the page's 15 seconds run out and the plant isn't on the shelf yet, Orangery says that it didn't hear back, for the
 server may still do it. The same goes for the sill. `wiki/status.md` was full, so its days up to 2026-12-22 moved to
 [a page of their own](wiki/status-to-2026-12-22.md).
+
+## [2026-12-25] done | Brief 34: a reminder that comes to a full day goes too
+
+Today looks for a reminder that is no longer true each time the sync has something new, not only when the day or "full"
+changes. One that comes while the fourth bottle is still unsent goes within a minute.

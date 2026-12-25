@@ -1,6 +1,6 @@
 ---
 summary: How Orangery's evening reminder works, as built on 2026-12-16. VAPID keys in .env from a key script (all three or none), a device's subscription saved per owner, a tick once a minute that from 20:00 Bucharest time claims a short day and then sends one high-urgency push per device, living until midnight, tried again for a while when the push service fails, the message for 1 to 4 bottles left, the Account page's card and its states, what signing out does, what the page does with the reminder when Orangery opens (it takes away one that is no longer true and saves the device again), the service worker's push and tap handlers, and what was tried on which browser (desktop Chromium with a stand-in push service; the Android phone is the owner's step). Read before changing the reminder, its time or its words.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # The evening reminder
@@ -113,10 +113,12 @@ but neither turn it nor send a test ([ui-sdk-trial.md](ui-sdk-trial.md)).
 Two calls in `web/src/features/reminder/opening.ts`. Neither says anything, whether it worked or not.
 
 - **Today takes the reminder away** (`closeReminder`) when the day it shows is full, with the taps that wait to be sent
-  counted in, or when the reminder is from an earlier day. It looks when it opens and each time the day or "full"
-  changes: at the fourth tap, within a minute of a day filled on another device, and at midnight on a page left open.
-  The day of the reminder is `dayOf` the `at` its worker wrote down. One without `at`, from a worker before 2026-12-24,
-  goes only on a full day. The test push stays until it is pressed.
+  counted in, or when the reminder is from an earlier day. It looks when it opens and each time the sync has something
+  new: at the fourth tap, within a minute of a day filled on another device, and at midnight on a page left open. An open
+  page asks every minute, with or without a network, so a reminder that comes to a day that is full already (the fourth
+  bottle not sent yet) goes within a minute, or as soon as Orangery is in front. The look asks the browser, not the
+  server. The day of the reminder is `dayOf` the `at` its worker wrote down. One without `at`, from a worker before
+  2026-12-24, goes only on a full day. The test push stays until it is pressed.
 - **The shell saves the device again** (`renewReminder`, through the library's `readPushState`), for a device the server has
   forgotten: the oldest one when a sixth turned the reminder on, or one lost with the server's data. It runs once the
   server has said who is signed in, and each time the page comes back to the front. Without the permission it asks the

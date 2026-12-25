@@ -69,11 +69,10 @@ export function TodayPage() {
     document.title = "Today · Orangery";
   }, []);
 
-  const day = today?.today;
-  const full = today !== null && isFull(today.bottles);
+  // Each time the sync has something new, not only when the day changes or fills: a reminder can also come to a full day.
   useEffect(() => {
-    if (day !== undefined) void closeReminder(day, full);
-  }, [day, full]);
+    if (today !== null) void closeReminder(today.today, isFull(today.bottles));
+  }, [today]);
 
   if (today === null) {
     if (loadError === null) {

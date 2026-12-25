@@ -156,6 +156,41 @@ describe("the reminder among the notifications", () => {
     expect(notifications.size).toBe(0);
   });
 
+  it.each([
+    ["without a network", false],
+    ["with the server there", true],
+  ])("goes within a minute when it comes to a day filled %s", async (_, up) => {
+    await open();
+    server.up = up;
+    await tapNextBox();
+    await tapNextBox();
+    shows(4);
+    notifications.set(REMINDER, { url: "/", at: Date.now() });
+    await pass(MINUTE);
+    expect(notifications.size).toBe(0);
+  });
+
+  it("goes when a page with a full day that was hidden is shown", async () => {
+    await open();
+    await tapNextBox();
+    await tapNextBox();
+    await turn("hidden");
+    notifications.set(REMINDER, { url: "/", at: Date.now() });
+    await pass(10 * MINUTE);
+    expect(notifications.size).toBe(1);
+    await turn("visible");
+    expect(notifications.size).toBe(0);
+  });
+
+  it("is still there ten minutes after it came to a day with three bottles", async () => {
+    await open();
+    await tapNextBox();
+    shows(3);
+    notifications.set(REMINDER, { url: "/", at: Date.now() });
+    await pass(10 * MINUTE);
+    expect([...notifications.keys()]).toEqual([REMINDER]);
+  });
+
   it("goes the next morning, with nothing drunk yet", async () => {
     notifications.set(REMINDER, { url: "/", at: EIGHT - DAY });
     server.bottles.set("2027-03-10", 0);
