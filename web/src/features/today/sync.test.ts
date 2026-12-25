@@ -430,6 +430,48 @@ describe("createDaySync", () => {
     await vi.waitFor(() => expect(server.writes).toEqual([[TODAY, 1]]));
   });
 
+  describe("while the session is somebody else's", () => {
+    const refused = answeredWith(errorBody(409, "other_account"));
+
+    it("keeps the count and tries again later, without a word about it", async () => {
+      vi.useFakeTimers({ now: NINE });
+      const server = fakeServer();
+      const { sendDay } = server.transport;
+      const store = memoryStore();
+      const said: string[] = [];
+      const sync = createDaySync(server.transport, store, { onRefused: (day) => said.push(day) });
+      syncs.push(sync);
+      sync.refresh();
+      await vi.advanceTimersByTimeAsync(0);
+      server.transport.sendDay = refused;
+      sync.set(TODAY, 1);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(sync.state()).toMatchObject({ waiting: true, pending: { [TODAY]: { bottles: 1 } } });
+      expect(store.saved).toEqual({ [TODAY]: atNine(1) });
+
+      server.transport.sendDay = sendDay;
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(server.writes).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(server.writes).toEqual([[TODAY, 1]]);
+      expect(sync.state().waiting).toBe(false);
+      expect(said).toEqual([]);
+    });
+
+    it("has nothing to say on a page that has no boxes yet", async () => {
+      vi.useFakeTimers({ now: NINE });
+      const server = fakeServer();
+      const { fetchToday } = server.transport;
+      server.transport.fetchToday = refused;
+      const sync = start(server.transport, memoryStore());
+      await vi.advanceTimersByTimeAsync(0);
+      expect(sync.state()).toMatchObject({ answer: null, loadError: null });
+      server.transport.fetchToday = fetchToday;
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(sync.state().answer?.today).toBe(TODAY);
+    });
+  });
+
   it("doesn't ask for Today again once the session has ended", async () => {
     let asked = 0;
     const fetchToday = () => {

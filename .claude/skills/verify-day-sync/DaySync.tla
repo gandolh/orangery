@@ -18,6 +18,7 @@ CONSTANTS
   BadAnswers,    \* TRUE: an answer can be one the page can't use: cut off on its way, a 5xx, or a GET refused
   Stragglers,    \* TRUE: a request its page gave up on can still reach the server later
   FailsOn,       \* the days whose writes the server may answer with a 500 of its own
+  TwoPeople,     \* TRUE: the session of a device can become somebody else's at any step, and its owner's again
 
   \* The code today has all of these fixes TRUE.
   AcceptKeepsNewer,   \* an accepted count leaves the map only if no newer tap replaced it
@@ -33,7 +34,9 @@ CONSTANTS
                       \* on the old day's boxes counts nothing
   Remembers,          \* a page that has no answer yet and can't ask starts from the last one a page of
                       \* this device was given
-  SetsAside           \* a count the server failed on is set aside for this run of the loop, and the others go on
+  SetsAside,          \* a count the server failed on is set aside for this run of the loop, and the others go on
+  NamesOwner          \* a request names the person its page is drawn for. The server refuses it when the session is
+                      \* somebody else's, and the page keeps the count and tries again later
 
 VARIABLES
   today,    \* the server's Bucharest day
@@ -283,6 +286,18 @@ FetchFailed(p) ==
           ELSE [pg EXCEPT !.req = NoRequest]]
      /\ UNCHANGED <<today, server, stored, taps, adrift, kept, rules>>
 
+(* sendOne() or fetchOne(), refused because the session is somebody else's: the page goes on as without a network. *)
+(* disown() has forgotten the kept answer by then. The session's answer comes after it: the page is closed when it   *)
+(* becomes the other person's (ClosePage), or asks again when it is its owner's after all (PageWakes).               *)
+RefusedAsTheirs(p) ==
+  LET pg == page[p]
+  IN /\ pg.req.kind # "none"
+     /\ pg.req.reply = "theirs"
+     /\ page' = [page EXCEPT ![p] =
+          IF pg.life = "stopped" THEN Closed ELSE [WentOffline(p, pg) EXCEPT !.answer = MoveOn(pg).answer]]
+     /\ kept' = [kept EXCEPT ![Device(p)] = NoAnswer]
+     /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
+
 Leaves(p) ==
   IF Stragglers /\ page[p].req.kind = "send" /\ page[p].req.at = "going"
   THEN adrift \cup {[day |-> page[p].req.day, n |-> page[p].req.n, b |-> page[p].req.b]}
@@ -326,6 +341,19 @@ Takes(writer, r) ==
   /\ taken' = taken \cup StillLast({r.n})
 
 Today(table) == [day |-> today, b |-> [d \in AllDays |-> table[d].b]]
+
+(* The page guard, for a request that finds the session somebody else's. The session can change at any step, so this *)
+(* can be any request. NamesOwner is FALSE only to test the model: the session alone then says whose answer it is.   *)
+ArrivesAsTheirs(p) ==
+  LET r == page[p].req
+      counts == [d \in AllDays |-> IF d = r.day THEN r.b ELSE 0]
+  IN /\ TwoPeople
+     /\ r.kind # "none"
+     /\ r.at = "going"
+     /\ page' = [page EXCEPT ![p].req.at = "back",
+                             ![p].req.reply = IF NamesOwner THEN "theirs" ELSE "ok",
+                             ![p].req.answer = IF NamesOwner THEN NoAnswer ELSE [day |-> today, b |-> counts]]
+     /\ UNCHANGED <<today, server, stored, taps, adrift, kept, rules>>
 
 (* PUT /api/days/:day *)
 PutDay(p) ==
@@ -401,9 +429,11 @@ Next ==
   \/ \E p \in Pages : SendFailed(p)
   \/ \E p \in Pages : FetchAnswered(p)
   \/ \E p \in Pages : FetchFailed(p)
+  \/ \E p \in Pages : RefusedAsTheirs(p)
   \/ \E p \in Pages : NetworkFails(p)
   \/ \E p \in Pages : LeaveToday(p)
   \/ \E p \in Pages : ClosePage(p)
+  \/ \E p \in Pages : ArrivesAsTheirs(p)
   \/ \E p \in Pages : PutDay(p)
   \/ \E p \in Pages : PutFails(p)
   \/ \E p \in Pages : GetToday(p)

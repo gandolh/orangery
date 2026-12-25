@@ -40,12 +40,16 @@ const bottles = (count: number): Answer => {
 /** What the server answers to each request, and the requests it was sent. */
 let server: { session: Answer; today: Answer; write: Answer; asked: string[] };
 
+/** What a request waits for on its way back, or null when nothing holds it. */
+let onItsWay: Promise<void> | null;
+
 // The first import compiles the whole page, which can take longer than a test may.
 beforeAll(() => import("../../App"), 60_000);
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NINE });
   server = { session: noNetwork, today: noNetwork, write: noNetwork, asked: [] };
+  onItsWay = null;
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const { method = "GET" } = init;
     server.asked.push(`${method} ${url.replace("/orangery-api", "")}`);
@@ -438,5 +442,236 @@ describe("another tab of this browser", () => {
     await changedElsewhere("orangery.today");
     shows(3);
     expect(screen.queryByText(WAITS)).toBeNull();
+  });
+});
+
+describe("a session that is somebody else's", () => {
+  /** Who has the browser's session, and the bottles each of them has. */
+  let session: string;
+  let drunk: Record<string, number>;
+  const ofToday = (who: string) => todayAnswer(TODAY, "2027-03-01", (day) => (day === TODAY ? (drunk[who] ?? 0) : 4));
+
+  /** The API's rule for the name on a request, and its answers for whoever has the session when the request arrives. */
+  const forSession =
+    (answer: (who: string, init: RequestInit) => Response): Answer =>
+    async (init) => {
+      const who = session;
+      const named = new Headers(init.headers).get("x-orangery-owner");
+      const refused = named !== null && decodeURIComponent(named) !== who;
+      const response = refused
+        ? Response.json({ error: { code: "other_account", message: "Not theirs." } }, { status: 409 })
+        : answer(who, init);
+      await onItsWay;
+      return response;
+    };
+
+  /** Holds every answer that is asked for from now on; what comes back lets them through. */
+  function hold(): () => Promise<void> {
+    let letGo = () => {};
+    onItsWay = new Promise((resolve) => (letGo = resolve));
+    return async () => {
+      onItsWay = null;
+      letGo();
+      await pass(0);
+    };
+  }
+
+  /** Ana's page with one bottle, and the session Bogdan's from then on. He has two. */
+  async function takenOver(): Promise<void> {
+    session = "ana";
+    drunk = { ana: 1, bogdan: 2 };
+    server.session = (init) => signedIn(session)(init);
+    server.today = forSession((who) => Response.json(ofToday(who)));
+    server.write = forSession((who, { body }) => {
+      drunk[who] = (JSON.parse(body as string) as { bottles: number }).bottles;
+      return Response.json({ today: ofToday(who), cheer: null });
+    });
+    await open();
+    shows(1);
+    session = "bogdan";
+    server.asked = [];
+  }
+
+  it("gets no count of this page's, which becomes that person's and keeps the count for its owner", async () => {
+    await takenOver();
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    server.session = async (init) => {
+      await held;
+      return signedIn(session)(init);
+    };
+    await tapNextBox();
+    expect(server.asked).toEqual([`PUT /api/days/${TODAY}`, "GET /auth/session"]);
+    shows(2);
+    expect(screen.getByText(WAITS)).toBeDefined();
+    expect(screen.queryByText("A bottle wasn't saved")).toBeNull();
+
+    // A minute later nobody has answered yet: the page asks for nothing, and a tap waits with the first.
+    await tapNextBox();
+    await pass(10_000);
+    shows(3);
+    expect(server.asked).toEqual([`PUT /api/days/${TODAY}`, "GET /auth/session"]);
+
+    drunk.bogdan = 1;
+    answer();
+    await pass(0);
+    shows(1);
+    expect(screen.queryByText(WAITS)).toBeNull();
+    expect(drunk).toEqual({ ana: 1, bogdan: 1 });
+    expect(waiting("ana")).toMatchObject({ [TODAY]: { bottles: 3 } });
+
+    session = "ana";
+    await open();
+    shows(3);
+    expect(drunk).toEqual({ ana: 3, bogdan: 1 });
+    expect(waiting("ana")).toEqual({});
+  });
+
+  it("keeps a tap made while the refusal is on its way", async () => {
+    await takenOver();
+    const arrives = hold();
+    await tapNextBox();
+    await tapNextBox();
+    shows(3);
+    await arrives();
+    shows(2);
+    expect(drunk).toEqual({ ana: 1, bogdan: 2 });
+    expect(waiting("ana")).toMatchObject({ [TODAY]: { bottles: 3 } });
+  });
+
+  it("is asked for again, and the count goes up at once when it is the owner's after all", async () => {
+    await takenOver();
+    const arrives = hold();
+    await tapNextBox();
+    const box = screen.getByRole("button", { name: "Bottle 3 of 4, not drunk yet" });
+    // The owner has signed in again by the time the refusal is here.
+    session = "ana";
+    await arrives();
+    await pass(0);
+    shows(2);
+    expect(screen.getByRole("button", { name: "Bottle 3 of 4, not drunk yet" })).toBe(box);
+    expect(screen.queryByText(WAITS)).toBeNull();
+    expect(drunk).toEqual({ ana: 2, bogdan: 2 });
+    expect(waiting("ana")).toEqual({});
+  });
+
+  it("leaves nothing on the screen but the counts that wait when it can't be asked again", async () => {
+    await takenOver();
+    server.session = noNetwork;
+    await tapNextBox();
+    expect(screen.getByRole("alert").textContent).toBe(UNREACHABLE);
+    expect(remembers()).toEqual([]);
+    expect(waiting("ana")).toMatchObject({ [TODAY]: { bottles: 2 } });
+
+    session = "ana";
+    server.session = signedIn("ana");
+    await pass(30_000);
+    shows(2);
+    expect(waiting("ana")).toEqual({});
+  });
+
+  it("keeps what another tab remembers of that person", async () => {
+    await takenOver();
+    const arrives = hold();
+    await tapNextBox();
+    localStorage.setItem("orangery.owner", JSON.stringify("bogdan"));
+    server.session = noNetwork;
+    await arrives();
+    expect(localStorage.getItem("orangery.owner")).toBe(JSON.stringify("bogdan"));
+  });
+
+  const noRoomForNames = () => {
+    const write = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === "orangery.owner") throw new DOMException("full", "QuotaExceededError");
+      write.call(this, key, value);
+    });
+  };
+
+  it("is found out in a browser that has no room for a name", async () => {
+    noRoomForNames();
+    await takenOver();
+    await tapNextBox();
+    shows(2);
+    expect(drunk).toEqual({ ana: 1, bogdan: 2 });
+    expect(waiting("ana")).toMatchObject({ [TODAY]: { bottles: 2 } });
+    // This is his page now, and a tap on it is his.
+    await tapNextBox();
+    expect(drunk).toEqual({ ana: 1, bogdan: 3 });
+  });
+
+  it("is found out by a page whose own answer about the session came late", async () => {
+    await takenOver();
+    localStorage.setItem("orangery.pending.ana", JSON.stringify({ [TODAY]: { bottles: 3, setAt: NINE } }));
+    let asked = 0;
+    server.session = (init) => signedIn((asked += 1) === 1 ? "ana" : session)(init);
+    await open();
+    shows(2);
+    expect(asked).toBe(2);
+    expect(drunk).toEqual({ ana: 1, bogdan: 2 });
+    expect(waiting("ana")).toMatchObject({ [TODAY]: { bottles: 3 } });
+    expect(localStorage.getItem("orangery.owner")).toBe(JSON.stringify("bogdan"));
+  });
+
+  it("is asked for at once by a remembered page that the server refuses", async () => {
+    await takenOver();
+    server.session = noNetwork;
+    await open();
+    shows(1);
+    server.session = signedIn("bogdan");
+    server.today = forSession((who) => Response.json(plantsAnswer(who === "ana" ? 17 : 40)));
+    server.asked = [];
+    fireEvent.click(screen.getAllByRole("link", { name: "Plants" })[0] as HTMLElement);
+    await pass(0);
+    expect(server.asked).toEqual(["GET /api/plants", "GET /auth/session", "GET /api/plants"]);
+    expect(screen.getByText("40 coins")).toBeDefined();
+  });
+
+  it("shows none of that person's plants on this page, which reads them again once it knows whose it is", async () => {
+    await takenOver();
+    session = "ana";
+    window.history.replaceState(null, "", "/plants");
+    server.today = forSession((who) => Response.json(plantsAnswer(who === "ana" ? 17 : 40)));
+    await open();
+    expect(screen.getByText("17 coins")).toBeDefined();
+
+    // Bogdan has signed in in another tab.
+    session = "bogdan";
+    server.asked = [];
+    const arrives = hold();
+    server.session = async (init) => {
+      await onItsWay;
+      return signedIn(session)(init);
+    };
+    localStorage.setItem("orangery.owner", JSON.stringify("bogdan"));
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "orangery.owner" })));
+    await pass(0);
+    expect(server.asked).toEqual(["GET /auth/session"]);
+    expect(screen.getByText("17 coins")).toBeDefined();
+    await arrives();
+    expect(screen.getByText("40 coins")).toBeDefined();
+  });
+
+  it.each([
+    ["it is the owner's again", () => undefined],
+    ["it is the owner's again in a browser that has no room for a name", noRoomForNames],
+  ])("holds the plants up only until %s", async (_, before) => {
+    before();
+    await takenOver();
+    server.today = forSession((who) => Response.json(plantsAnswer(who === "ana" ? 17 : 40)));
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    server.session = async (init) => {
+      await held;
+      return signedIn(session)(init);
+    };
+    fireEvent.click(screen.getAllByRole("link", { name: "Plants" })[0] as HTMLElement);
+    await pass(0);
+    expect(server.asked).toEqual(["GET /api/plants", "GET /auth/session"]);
+    expect(screen.getByText("Loading the plants…")).toBeDefined();
+    session = "ana";
+    answer();
+    await pass(0);
+    expect(screen.getByText("17 coins")).toBeDefined();
   });
 });

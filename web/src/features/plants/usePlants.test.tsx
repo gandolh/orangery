@@ -28,6 +28,8 @@ let garden: { owned: PlantId[]; coins: number };
 let held: HeldRequest[];
 let holding: boolean;
 let sessionEnds: boolean;
+/** Whose the session is, when it hasn't ended. */
+let whose: string;
 
 async function pass(ms: number): Promise<void> {
   await act(() => vi.advanceTimersByTimeAsync(ms));
@@ -94,10 +96,11 @@ beforeEach(() => {
   held = [];
   holding = false;
   sessionEnds = false;
+  whose = "ana";
   vi.stubGlobal("fetch", async (url: string, { method = "GET", body, signal }: RequestInit) => {
     const what = `${method} ${url.replace("/orangery-api", "")}`;
     if (what === "GET /auth/session") {
-      const user = sessionEnds ? null : { id: "ana", username: "ana", role: "admin", hasPassword: true };
+      const user = sessionEnds ? null : { id: whose, username: whose, role: "admin", hasPassword: true };
       const session = sessionEnds ? null : { origin: "local", expiresAt: NINE + 86_400_000 };
       return Response.json({ user, session, ward: { enabled: false, linked: false } });
     }
@@ -281,6 +284,29 @@ describe.each([
     await next("GET /api/plants").isAnsweredWith(new Response("", { status: 401 }));
     expect(screen.getByLabelText("Username")).toBeDefined();
     expect(messages()).toEqual([]);
+  });
+
+  it.each([
+    ["at once", async (request: HeldRequest) => request],
+    [
+      "at the look",
+      async (request: HeldRequest) => {
+        await request.isLost();
+        return next("GET /api/plants");
+      },
+    ],
+  ])("says nothing when the session is found %s to be somebody else's, whose plants come next", async (__, until) => {
+    const request = await until(await change.start());
+    whose = "bogdan";
+    const before = garden;
+    await request.isAnsweredWith(refusal(409, "other_account", "Not theirs."));
+    expect(messages()).toEqual([]);
+    expect(screen.queryByText("Not theirs.")).toBeNull();
+    expect(garden).toBe(before);
+    garden = { owned: ["mint"], coins: 7 };
+    await next("GET /api/plants").isAnswered();
+    expect(screen.getByText("7 coins")).toBeDefined();
+    expect(held).toEqual([]);
   });
 });
 

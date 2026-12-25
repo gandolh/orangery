@@ -3,7 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
-import { BUILT_PORT, USERNAME } from "./e2e/scratch";
+import { BUILT_PORT, NEIGHBOUR, USERNAME } from "./e2e/scratch";
 
 const WEB_PORT = Number(process.env.E2E_PORT ?? 5184);
 const API_PORT = Number(process.env.E2E_API_PORT ?? 8817);
@@ -34,7 +34,7 @@ export default defineConfig({
     {
       name: "api",
       cwd: "..",
-      command: "npx tsc -b shared && npx tsx server/src/seed.ts && npx tsx server/src/testing/browserServer.ts",
+      command: `npx tsc -b shared && npx tsx server/src/seed.ts && SEED_USERNAME=${NEIGHBOUR} npx tsx server/src/seed.ts && npx tsx server/src/testing/browserServer.ts`,
       url: `http://127.0.0.1:${API_PORT}/api/health`,
       env: {
         PORT: String(API_PORT),

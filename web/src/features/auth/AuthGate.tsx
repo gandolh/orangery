@@ -1,6 +1,7 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, type ReactNode } from "react";
 import { useSession, type AuthError } from "../../../vendor/ward/ward-auth-react.js";
 import { Button } from "../../components/ui/Button";
+import { setPageOwner } from "../../lib/api";
 import { navigate, useMatchedRoute } from "../../router";
 import { GATE_CLASS } from "./looks";
 import { LoginPage } from "./LoginPage";
@@ -54,7 +55,8 @@ function useAskOnChange(changed: boolean, refresh: () => Promise<void>): void {
 /**
  * Lets the signed-in owner through. While the server can't be asked who that is, the owner this browser remembers gets
  * the pages with `checked` false: Today then shows only what this browser was given before, and sends nothing. The same
- * goes for an owner whom another tab has signed out or replaced, until the session says who it is.
+ * goes for an owner whom another tab has signed out or replaced, or whose request the server has refused because the
+ * session is somebody else's, until the session says who it is.
  */
 export function AuthGate({ children }: { children: ReactNode }) {
   const session = useSession();
@@ -76,7 +78,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   // The key gives another person pages of their own, when the check finds someone else signed in.
   return (
     <OwnerContext key={owner.username} value={owner}>
-      <SignedIn>{children}</SignedIn>
+      <SignedIn username={owner.username}>{children}</SignedIn>
     </OwnerContext>
   );
 }
@@ -91,8 +93,10 @@ function SignedOut() {
   return <LoginPage />;
 }
 
-function SignedIn({ children }: { children: ReactNode }) {
+function SignedIn({ username, children }: { username: string; children: ReactNode }) {
   const atLogin = useMatchedRoute() === "login";
+  // Before any effect of the pages inside, which is where they ask for what they show.
+  useLayoutEffect(() => setPageOwner(username), [username]);
   useEffect(() => {
     if (atLogin) navigate(afterSignIn(), { replace: true });
     else forgetReturnPath();

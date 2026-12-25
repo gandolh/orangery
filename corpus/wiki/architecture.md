@@ -60,6 +60,12 @@ The page's sign-in gate (`web/src/features/auth/AuthGate.tsx`) asks the server w
 owner (`useOwner`). When the server can't be asked, it hands them the owner this browser remembers, marked as not checked,
 and asks again by itself. What such a page may show and send: [tracker.md](tracker.md), "Opening without a signal".
 
+**A request says whose page it comes from** (2026-12-25). `apiRequest` puts the name the gate has drawn the page for into
+the header `X-Orangery-Owner`, percent-encoded. When the session is somebody else's, the page guard
+(`server/src/plugins/auth/guard.ts`) answers 409 `other_account` before a route reads or writes anything. A request
+without the header goes by the session alone, and the auth routes don't look at it: they are how the page finds out who
+is signed in. The service worker neither adds nor drops it, since it leaves requests for the API to the browser.
+
 ## Where the data lives
 
 One SQLite file, `orangery.db`, in `DATA_DIR` (`./data` by default, `/data` in the container,

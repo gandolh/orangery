@@ -10,6 +10,7 @@ import {
   type SignedInTestApp,
   type TestApp,
 } from "../../testing/testApp.js";
+import { vapidEnv } from "../../testing/vapid.js";
 import { currentUserId } from "./guard.js";
 
 let t: TestApp | undefined;
@@ -326,6 +327,86 @@ describe("cross-origin writes", () => {
     });
     expect(res.statusCode).toBe(403);
     expect(res.json()).toEqual({ error: "cross_site" });
+  });
+});
+
+describe("the name on a request", () => {
+  const TODAY = "2027-03-10";
+  const count = { bottles: 1, setAt: Date.parse("2027-03-10T07:00:00Z") };
+  const device = { endpoint: "https://push.example.com/1", keys: { p256dh: "p", auth: "a" } };
+  const as = (username: string) => ({ "x-orangery-owner": encodeURIComponent(username) });
+
+  async function twoPeople(username = "bogdan") {
+    t = await startTestApp(vapidEnv("mailto:tests@example.com"), { now: () => new Date("2027-03-10T08:00:00Z") });
+    return t.signInAs(username);
+  }
+
+  /** How many rows each table has, but for the accounts and their sessions. */
+  function rows(): Record<string, number> {
+    const db = openDb(databasePath((t as TestApp).config.dataDir));
+    try {
+      const count = (table: string) => db.prepare<[], number>(`SELECT count(*) FROM ${table}`).pluck().get() ?? 0;
+      return Object.fromEntries(
+        ["owners", "days", "owned_plants", "push_subscriptions"].map((name) => [name, count(name)]),
+      );
+    } finally {
+      db.close();
+    }
+  }
+
+  it.each([
+    ["GET", "/api/today", undefined],
+    ["PUT", `/api/days/${TODAY}`, count],
+    ["GET", "/api/plants", undefined],
+    ["POST", "/api/plants", { plant: "fern" }],
+    ["PUT", "/api/sill", { plant: "mint" }],
+    ["GET", "/api/push/key", undefined],
+    ["PUT", "/api/push/subscriptions", device],
+    ["DELETE", "/api/push/subscriptions", { endpoint: device.endpoint }],
+    ["POST", "/api/push/test", undefined],
+  ] as const)("is asked of %s %s: somebody else's gets a 409 and changes nothing", async (method, url, payload) => {
+    const bogdan = await twoPeople();
+    const before = rows();
+    const res = await bogdan.inject({ method, url, headers: as("ana"), ...(payload && { payload }) });
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ error: { code: "other_account" } });
+    expect(rows()).toEqual(before);
+  });
+
+  it.each([["bogdan"], ["Ștefan cel Mare"], ["50% apă"]])("lets %s through with their own", async (username) => {
+    const person = await twoPeople(username);
+    const res = await person.inject({
+      method: "PUT",
+      url: `/api/days/${TODAY}`,
+      headers: as(username),
+      payload: count,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ today: { bottles: 1 } });
+  });
+
+  it("can be left out: the request then goes by the session", async () => {
+    const bogdan = await twoPeople();
+    const res = await bogdan.inject({ method: "PUT", url: `/api/days/${TODAY}`, payload: count });
+    expect(res.json()).toMatchObject({ today: { bottles: 1 } });
+  });
+
+  it.each([[""], ["%E0%A4%A"], ["Bogdan"], ["bogdan, ana"]])("is nobody's when it is %j", async (name) => {
+    const bogdan = await twoPeople();
+    const res = await bogdan.inject({ method: "GET", url: "/api/today", headers: { "x-orangery-owner": name } });
+    expect(res.statusCode).toBe(409);
+  });
+
+  it("comes after the session: a request without one is a 401", async () => {
+    await twoPeople();
+    const res = await (t as TestApp).app.inject({ method: "GET", url: "/api/today", headers: as("ana") });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("isn't asked by the auth routes, which say who is signed in", async () => {
+    const bogdan = await twoPeople();
+    const res = await bogdan.inject({ method: "GET", url: "/auth/session", headers: as("ana") });
+    expect(res.json()).toMatchObject({ user: { username: "bogdan" } });
   });
 });
 

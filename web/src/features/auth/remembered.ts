@@ -59,10 +59,28 @@ export function rememberOwner(username: string): void {
   unkept = write(OWNER_KEY, username) ? null : username;
 }
 
-/** Whether no tab of this browser has signed `username` out, or someone else in, since that name was remembered. */
+/**
+ * Whether no tab of this browser has signed `username` out, or someone else in, since that name was remembered, and the
+ * server hasn't said so either.
+ */
 export function isStillOwner(username: string): boolean {
   const stored = read(OWNER_KEY);
   return stored === username || (stored === null && unkept === username);
+}
+
+/** Those of this page to tell when it learns itself that its owner is gone: the `storage` event goes to other tabs only. */
+const hereListeners = new Set<() => void>();
+
+/**
+ * The server has said that the session here isn't `username`'s. The pages then ask who it is, as they do when another tab
+ * has changed the name. What is remembered of whoever has signed in meanwhile stays.
+ */
+export function disown(username: string): void {
+  if (isStillOwner(username)) {
+    unkept = null;
+    forgetRemembered();
+  }
+  for (const listener of hereListeners) listener();
 }
 
 /** Remembers what `username` was shown, unless another tab has signed that person out since this page asked. */
@@ -89,9 +107,11 @@ function rememberedOwner(): string | null {
 
 function subscribe(onChange: () => void): () => void {
   // Another tab may sign out, or sign someone else in. A page the browser had frozen looks again when it is shown.
+  hereListeners.add(onChange);
   window.addEventListener("storage", onChange);
   document.addEventListener("visibilitychange", onChange);
   return () => {
+    hereListeners.delete(onChange);
     window.removeEventListener("storage", onChange);
     document.removeEventListener("visibilitychange", onChange);
   };

@@ -1,6 +1,6 @@
 ---
 name: verify-day-sync
-description: Model-checks the day sync, which carries a bottle count from a tap to the server without losing it or putting an older one in its place. Use before and after a change to web/src/features/today/sync.ts, useToday.ts or server/src/features/days/, and when check-models.mjs says verify-day-sync failed.
+description: Model-checks the day sync, which carries a bottle count from a tap to the server without losing it or putting an older one in its place. Use before and after a change to web/src/features/today/sync.ts, useToday.ts, server/src/features/days/ or the page guard in server/src/plugins/auth/guard.ts, and when check-models.mjs says verify-day-sync failed.
 ---
 
 # Verify the day sync
@@ -27,6 +27,13 @@ One page that stays open keeps the first seven rules, over three days and with t
 going at any moment (`today-one-page`), and all eight over two days with a server that fails on either
 (`today-failing-day`). `no-check` takes out the check that `sendOne` makes before it drops an accepted
 count, and breaks the first rule, so the model can see it.
+
+**Two people in one browser** (`TwoPeople`): the session of a device can become somebody else's at any step, and its
+owner's again, so any request can find it so (`ArrivesAsTheirs`). A request names the person its page is drawn for
+(`NamesOwner`). The server refuses it when the session is somebody else's, and the count waits for its owner.
+`today-two-people` holds with a page that is left, closed and opened again, and `today-two-people-tabs` with two tabs,
+for the first five rules. `no-name` and `no-name-boxes` test the model itself: they set `NamesOwner` to `FALSE`, and a
+rule has to break.
 
 The code broke each of the first six rules in some order. Each path is a test in
 `web/src/features/today/sync.replay.test.ts`, which was marked `it.fails` until its brief was built. None is left.
@@ -143,7 +150,8 @@ The first needs Java 11 or later and takes one to three minutes. It downloads TL
 ## What it covers, and what it doesn't
 
 - One page, two tabs of one browser, or two devices; not two tabs and a second device at once. Three taps in all, two
-  in `fixed-devices`, `today-tabs`, `today-tabs-order` and `own-copies`. Days have one or two boxes instead of four, and
+  in `fixed-devices`, `today-tabs`, `today-two-people-tabs`, `today-tabs-order` and `own-copies`. Days have one or two
+  boxes instead of four, and
   there is one day or three. Two tabs with two boxes and three taps hold too, but take over a minute, so a busy machine
   passes the 120 seconds a config may run.
 - A server that fails on a day has one page, over two days. That the page says "waiting to sync" for as long as a count is
@@ -156,7 +164,8 @@ The first needs Java 11 or later and takes one to three minutes. It downloads TL
 - The set time is the true order of the taps: every device's clock is right. `sync.test.ts` has a clock that runs an
   hour behind and `routes.test.ts` one that runs ahead. A count set without a network on a device that runs ahead can
   still replace a newer one.
-- Whether the session is checked is left out. A page that doesn't know yet whose session it has, or finds another name
+- Whether the session is checked is left out, also after a refusal for a session that is somebody else's: the page then
+  asks who it is, and becomes that person's (`ClosePage`) or goes on (`PageWakes`). A page that doesn't know yet whose session it has, or finds another name
   than its own (or none) stored as the owner, sends nothing (`mayAsk`, read before each request), which the model sees as a network that fails each request at once, and the check that lets it go on is
   `PageWakes`. Such a page also reads the kept answer again each time, so it follows another tab; in the model only a page
   without an answer reads it. The tests are in `web/src/features/auth/AuthGate.test.tsx`.
@@ -170,5 +179,7 @@ The first needs Java 11 or later and takes one to three minutes. It downloads TL
   and until then a tap on it counts from an old number; so does a tap on remembered boxes with no network. No rule here
   speaks of that. In the model those two askings are `PageWakes`, which may come at any step. The minute doesn't move the
   page to a new day first (`MidnightTimer` is the step that asks without moving); `sync.test.ts` has that difference.
-- Left out: a session that ends (the count stays, the page asks no more, and the next page sends it), a full or blocked `localStorage`, two
-  accounts in one browser (`AuthGate.test.tsx` has the page of one that becomes the other's), a day before the first day, and what the server works out from the counts.
+- With two people the model has the pages and the counts of one of them. `AuthGate.test.tsx` has the page of one that
+  becomes the other's, and `web/e2e/two-people.spec.ts` has both in one browser, against the real server.
+- Left out: a session that ends (the count stays, the page asks no more, and the next page sends it), a full or blocked `localStorage`, a
+  day before the first day, and what the server works out from the counts.

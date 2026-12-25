@@ -12,9 +12,16 @@ export const ERROR_CODES = [
   "already_owned",
   "not_enough_coins",
   "not_owned",
+  "other_account",
   "rate_limited",
   "internal",
 ] as const;
+
+/**
+ * The header in which a page names the person it is drawn for, percent-encoded. When the session is somebody else's, the
+ * server answers `other_account` and does nothing. A request without it goes by the session alone.
+ */
+export const OWNER_HEADER = "x-orangery-owner";
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
 

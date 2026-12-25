@@ -292,3 +292,11 @@ taken back and a later count bring none.
 ## [2026-12-25] todo | What briefs 31 and 32 left
 
 Three small things about reminders, cheers and the model. See [the todo](todos/what-briefs-31-and-32-left.md).
+
+## [2026-12-25] done | A request says whose page it comes from
+
+Each request of the page names the person it is drawn for, in the header `X-Orangery-Owner`. The server answers
+`other_account` when somebody else is signed in, and does nothing. The page then asks who that is. A waiting count stays
+for its owner, and goes up when they sign in again. A request without the header goes by the session alone.
+Plants reads its list again when the session has been checked, and not when it is in doubt. The checked model of the day sync
+has two people in one browser now, and `web/e2e/two-people.spec.ts` walks them.

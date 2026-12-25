@@ -1,4 +1,4 @@
-import { errorBodySchema } from "@orangery/shared";
+import { errorBodySchema, OWNER_HEADER } from "@orangery/shared";
 import { API_BASE } from "./base";
 
 export type ApiErrorCode =
@@ -12,6 +12,7 @@ export type ApiErrorCode =
   | "already_owned"
   | "not_enough_coins"
   | "not_owned"
+  | "other_account"
   | "rate_limited"
   | "internal"
   | "signed_out"
@@ -61,6 +62,26 @@ export function onSignedOut(listener: () => void): () => void {
   signedOutListeners.add(listener);
   return () => {
     signedOutListeners.delete(listener);
+  };
+}
+
+let pageOwner: string | null = null;
+
+/**
+ * Says whose page is on the screen. Every request names that person from now on, and the server refuses one that the
+ * session of somebody else would answer. The sign-in page doesn't change it: what a page left behind keeps its name.
+ */
+export function setPageOwner(username: string): void {
+  pageOwner = username;
+}
+
+const otherAccountListeners = new Set<(username: string) => void>();
+
+/** Calls with the name on a request that was refused because the session is somebody else's. */
+export function onOtherAccount(listener: (username: string) => void): () => void {
+  otherAccountListeners.add(listener);
+  return () => {
+    otherAccountListeners.delete(listener);
   };
 }
 
@@ -114,7 +135,9 @@ export async function apiRequest<T>(
   options: RequestOptions & { schema?: ResponseSchema<T> } = {},
 ): Promise<T | void> {
   const { method = "GET", body, signal, schema } = options;
+  const owner = pageOwner;
   const headers: Record<string, string> = { accept: "application/json" };
+  if (owner !== null) headers[OWNER_HEADER] = encodeURIComponent(owner);
   const init: RequestInit = { method, headers, credentials: "same-origin", signal };
   if (body !== undefined) {
     headers["content-type"] = "application/json";
@@ -127,7 +150,13 @@ export async function apiRequest<T>(
     for (const listener of signedOutListeners) listener();
     throw new ApiError(401, "signed_out", "Your session ended. Sign in again.");
   }
-  if (!response.ok) throw await failure(response);
+  if (!response.ok) {
+    const error = await failure(response);
+    if (error.code === "other_account" && owner !== null) {
+      for (const listener of otherAccountListeners) listener(owner);
+    }
+    throw error;
+  }
   if (!schema) return;
 
   const data: unknown = await response.json().catch(() => undefined);

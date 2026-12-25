@@ -13,6 +13,7 @@ export const ERROR_STATUS = {
   already_owned: 409,
   not_enough_coins: 409,
   not_owned: 409,
+  other_account: 409,
   rate_limited: 429,
   internal: 500,
 } as const satisfies Record<ErrorCode, number>;

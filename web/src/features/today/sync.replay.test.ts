@@ -41,6 +41,8 @@ interface HeldRequest {
   failsWith(status: number): Promise<void>;
   /** The page gets the server's own 500, whatever the server did. */
   failsInside(): Promise<void>;
+  /** The server refuses it, whatever it is, because the session is somebody else's. */
+  isSomebodyElses(): Promise<void>;
   /** The page loses the network before the answer. */
   losesTheNetwork(): Promise<void>;
 }
@@ -92,6 +94,7 @@ function heldServer(drunk: Record<string, number> = {}) {
         isCutOff: () => fail(new ApiError(200, "bad_response", "cut off")),
         failsWith: (status) => fail(new ApiError(status, "bad_response", "not now")),
         failsInside: () => fail(new ApiError(500, "internal", "Something went wrong on the server.")),
+        isSomebodyElses: () => fail(new ApiError(409, "other_account", "Not theirs.")),
         losesTheNetwork: () => fail(new ApiError(0, "network", "offline")),
       });
     });
@@ -477,8 +480,11 @@ describe("the cheer for a count whose answer was lost", () => {
     expect(await filledElsewhereMeanwhile((request) => request.losesTheNetwork())).toEqual([FOURTH]);
   });
 
-  it("is left to the server after a 429, which says that nothing was done", async () => {
-    expect(await filledElsewhereMeanwhile((request) => request.failsWith(429))).toEqual([]);
+  it.each<[string, (request: HeldRequest) => Promise<void>]>([
+    ["a 429", (request) => request.failsWith(429)],
+    ["a refusal for a session that is somebody else's", (request) => request.isSomebodyElses()],
+  ])("is left to the server after %s, which says that nothing was done", async (_, end) => {
+    expect(await filledElsewhereMeanwhile(end)).toEqual([]);
   });
 
   it("isn't given to a newer count that took the lost one's place", async () => {

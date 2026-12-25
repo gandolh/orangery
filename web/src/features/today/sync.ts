@@ -99,11 +99,11 @@ function dayAskedOn(askedAt: number, serverDay: string): string {
 }
 
 /**
- * Whether a failed write says nothing about the count: the server wasn't reached, is down or busy, or did the work
- * and sent an answer this page can't read. Sending the same count again is harmless.
+ * Whether a failed write says nothing about the count: the server wasn't reached, is down or busy, did the work and sent
+ * an answer this page can't read, or has somebody else's session. Sending the same count again is harmless.
  */
 function isRetryable(failure: ApiError): boolean {
-  return mayBeDone(failure) || failure.status === 429;
+  return mayBeDone(failure) || failure.status === 429 || failure.code === "other_account";
 }
 
 /** Whether the server itself failed on a write. It may do so for one day only; the other failures would meet every day. */
@@ -220,7 +220,7 @@ export function createDaySync(
 
   function wentOffline(failure: ApiError): void {
     goOnAlone(failure.code === "unknown_answer" ? failure : null);
-    if (state.answer === null) update({ loadError: failure });
+    if (state.answer === null && failure.code !== "other_account") update({ loadError: failure });
     clearTimeout(retryTimer);
     retryTimer = setTimeout(refresh, retryMs);
   }
@@ -259,8 +259,8 @@ export function createDaySync(
       if (stopped) return false;
       const failure = asApiError(error);
       if (isRetryable(failure)) {
-        // A 429 says that nothing was done, so the next answer is the first one.
-        if (tap !== undefined && failure.status !== 429) tap.before ??= before;
+        // Otherwise nothing was done, so the next answer is the first one.
+        if (tap !== undefined && mayBeDone(failure)) tap.before ??= before;
         if (failedInside(failure)) {
           aside.set(day, { setAt: count.setAt, failure });
           offline = true;

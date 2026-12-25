@@ -105,6 +105,8 @@ never overwrites a newer one:
 4. A refused write (a count queued two days ago, now `day_closed`, or one another device has
    replaced, `older_count`) leaves the map, a toast says so, and the loop asks for Today again, which puts the boxes back. If a newer tap changed
    the day's count meanwhile, nothing leaves and nothing is said; that count goes next.
+   A 409 `other_account` (since 2026-12-25) is no refusal of the count: the session is somebody else's. The count stays
+   for its owner, nothing is said, and the page asks who is signed in ("Opening without a signal", below).
 5. Opening Plants or Account stops the loop but not the request on its way. The stopped page does
    nothing with the answer: what waits stays stored, and the next Today page sends it again and says
    what became of it.
@@ -141,9 +143,13 @@ soon as the session is checked.
 whatever it was), on a 401 and on an answer that nobody is signed in. The waiting counts stay.
 
 **Another tab of the same browser** that was open under that name reads `orangery.owner` before each request of the day
-sync. When the name there is another one, or gone, it sends nothing more and asks who is signed in; a request that was
-already on its way can't be called back. The sign-in gate asks as soon as the `storage` event reaches it. A name that
-couldn't be written (storage full or blocked) doesn't count as gone, and a write that fails removes the older entry.
+sync. When the name there is another one, or gone, it sends nothing more and asks who is signed in. The sign-in gate asks
+as soon as the `storage` event reaches it. A name that couldn't be written (storage full or blocked) doesn't count as
+gone, and a write that fails removes the older entry.
+
+**The server has the last word on whose a request is** (2026-12-25): each one names the person its page is drawn for
+([architecture.md](architecture.md), "Sign-in"). On `other_account` the page forgets that name (`disown`) and asks who is
+signed in: it becomes that person's, or goes on at once when it is its owner's after all.
 
 **The check comes again by itself**: when the network is back, when the page is shown again, and every 30 seconds while it
 is on the screen. A hidden page has no timer for it.
@@ -186,7 +192,8 @@ minute can still count its first tap in the morning for yesterday.
 ## The browser tests
 
 `web/e2e/today.spec.ts` walks the boxes, a reload, offline and back, and midnight. `offline.spec.ts` opens the
-built page without a network, taps, and finds the count on the server once the network is back. The API they run
+built page without a network, taps, and finds the count on the server once the network is back. `two-people.spec.ts` has
+two people take turns in one browser, in two tabs. The API they run
 against is `server/src/testing/browserServer.ts`: the real app on a scratch database with two extra
 routes: `PUT /testing/clock`, which sets the server's clock so it crosses midnight with the page's
 fake clock, and `PUT /testing/history`, which starts the signed-in owner again from a given first

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiRequest, asApiError, mayBeDone, ranOutOfTime } from "./api";
+import { apiRequest, asApiError, mayBeDone, onOtherAccount, ranOutOfTime, setPageOwner } from "./api";
 
 const word = { safeParse: (data: unknown) => ({ success: true as const, data }) };
 const count = {
@@ -151,5 +151,44 @@ describe("a failed request", () => {
     const error = asApiError(fault);
     expect(error).toMatchObject({ message: "Something went wrong on this page. Reload it.", cause: fault });
     expect(mayBeDone(error)).toBe(false);
+  });
+});
+
+describe("whose page a request comes from", () => {
+  /** The name on each request that reaches the server, which refuses all of them. */
+  const names: (string | null)[] = [];
+  const refuses = async (_url: string, { headers }: RequestInit) => {
+    names.push(new Headers(headers).get("x-orangery-owner"));
+    return refusal(409, "other_account")();
+  };
+  const refused = () => apiRequest("/api/today", { schema: word }).catch((error: unknown) => error);
+
+  it("is said on every request once a page is drawn, percent-encoded", async () => {
+    vi.stubGlobal("fetch", refuses);
+    names.length = 0;
+    await refused();
+    setPageOwner("Ștefan 50%");
+    await refused();
+    setPageOwner("ana");
+    await refused();
+    expect(names).toEqual([null, "%C8%98tefan%2050%25", "ana"]);
+  });
+
+  it("is told with the refusal, by the name on the request and not the page's by then", async () => {
+    const told: string[] = [];
+    const stop = onOtherAccount((username) => told.push(username));
+    let answer: (response: Response) => void = () => undefined;
+    vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (answer = resolve)));
+    setPageOwner("ana");
+    const first = refused();
+    setPageOwner("bogdan");
+    answer(await refusal(409, "other_account")());
+    expect(await first).toMatchObject({ status: 409, code: "other_account" });
+    expect(told).toEqual(["ana"]);
+
+    vi.stubGlobal("fetch", refusal(409, "day_closed"));
+    await refused();
+    expect(told).toEqual(["ana"]);
+    stop();
   });
 });

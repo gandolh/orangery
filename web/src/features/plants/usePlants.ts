@@ -37,8 +37,14 @@ export function usePlants(): PlantsHandle {
   const [plants, setPlants] = useState<Plants | null>(null);
   const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
-  // False while the server couldn't be asked who is signed in; the list is read again once it can.
+  // False while nobody knows whether the owner is still signed in. The list is read again once that is known, and not
+  // before.
   const { checked } = useOwner();
+  const [wasChecked, setWasChecked] = useState(checked);
+  if (checked !== wasChecked) {
+    setWasChecked(checked);
+    if (checked) setAttempt((count) => count + 1);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -48,11 +54,12 @@ export function usePlants(): PlantsHandle {
         setLoadError(null);
       },
       (error: unknown) => {
-        if (!controller.signal.aborted) setLoadError(asApiError(error));
+        if (controller.signal.aborted || isApiError(error, "other_account")) return;
+        setLoadError(asApiError(error));
       },
     );
     return () => controller.abort();
-  }, [attempt, checked]);
+  }, [attempt]);
 
   /** Makes a change; true when it was done. An answer that leaves it open is settled by the list of the plants. */
   const change = useCallback(async ({ request, isDone, failed, unknown }: Change): Promise<boolean> => {
@@ -63,6 +70,7 @@ export function usePlants(): PlantsHandle {
     } catch (error) {
       failure = asApiError(error);
     }
+    if (failure.code === "other_account") return false;
     if (!mayBeDone(failure)) {
       if (failure.code !== "signed_out") sayFailed(failed, failure.message);
       setAttempt((count) => count + 1);
@@ -77,7 +85,7 @@ export function usePlants(): PlantsHandle {
       if (ranOutOfTime(failure)) sayUnknown();
       else sayFailed(failed, failure.message);
     } catch (error) {
-      if (!isApiError(error, "signed_out")) sayUnknown();
+      if (!isApiError(error, "signed_out") && !isApiError(error, "other_account")) sayUnknown();
     }
     return false;
   }, []);

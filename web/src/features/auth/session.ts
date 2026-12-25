@@ -4,10 +4,10 @@ import {
   type AuthClient,
   type SessionState,
 } from "../../../vendor/ward/ward-auth-react.js";
-import { fetchInTime, onSignedOut } from "../../lib/api";
+import { fetchInTime, onOtherAccount, onSignedOut } from "../../lib/api";
 import { API_BASE, appBase } from "../../lib/base";
 import { matchRoute, pathFor, type RouteName } from "../../router";
-import { forgetRemembered, rememberOwner } from "./remembered";
+import { disown, forgetRemembered, rememberOwner } from "./remembered";
 
 export const AUTH_BASE_PATH = `${API_BASE}/auth`;
 
@@ -42,11 +42,20 @@ authClient().subscribe(() => {
   else if (isSignedOut(state)) forgetRemembered();
 });
 
-onSignedOut(() => {
-  forgetRemembered();
+function askWhoItIs(): void {
   void authClient()
     .refresh()
     .catch(() => undefined);
+}
+
+onSignedOut(() => {
+  forgetRemembered();
+  askWhoItIs();
+});
+
+onOtherAccount((username) => {
+  disown(username);
+  askWhoItIs();
 });
 
 let returnRoute: RouteName | null = null;
