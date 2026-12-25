@@ -1,6 +1,6 @@
 ---
 summary: How Orangery's plants and coins work in code, as built on 2026-12-16. Migration 2 stores only what can't be worked out later (the owned plants, the purchases, the plant on the sill, and on each full day the plant it was credited to); coins, each plant's full days, its stage and the mood are derived on every read, so a late write to yesterday reprices today and an undo takes coins and growth back. The Today answer's garden, GET and POST /api/plants, PUT /api/sill, the three cheer kinds, and PlantPicture as the one place a drawing is picked (every plant's own pixel-art strips since 2026-12-17). Read before touching coins, growth, the shop, the sill or the plant drawings.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Plants and coins
@@ -88,7 +88,9 @@ nothing points back.
   put it on the sill. A purchase the balance can't cover stays disabled, with how many coins to go.
 - **A lost answer** (no network, 15 seconds of silence, a 5xx, a 2xx the page can't read) says nothing about a purchase or
   a move to the sill, so `usePlants.ts` loads the plants first. The plant is there: it goes on as after any purchase. It
-  isn't: "The fern wasn't bought". The list can't be loaded either: "Orangery didn't hear back".
+  isn't: "The fern wasn't bought". The list can't be loaded either: "Orangery didn't hear back". It says that too when the
+  15 seconds ran out (`ranOutOfTime` in `web/src/lib/api.ts`) and the plant isn't there, since the server may still be at
+  work on the request and do it a moment later. The page doesn't look a second time by itself, and never buys again.
 - **A cheer whose answer was lost** is worked out on the page when the count is sent again (`missedCheer` in the today
   feature's `model.ts`), from the answer that was there before the first try. A 429 says that nothing was done, so after
   it the server's word counts.

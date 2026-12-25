@@ -50,6 +50,11 @@ export function mayBeDone({ code, status }: ApiError): boolean {
   return (code === "bad_response" || code === "unknown_answer") && status >= 200 && status < 300;
 }
 
+/** Whether the page stopped waiting for the answer. The server may still be at work on what was asked then. */
+export function ranOutOfTime({ cause }: ApiError): boolean {
+  return cause instanceof DOMException && cause.name === "TimeoutError";
+}
+
 const signedOutListeners = new Set<() => void>();
 
 export function onSignedOut(listener: () => void): () => void {
@@ -93,6 +98,9 @@ export async function fetchInTime(input: RequestInfo | URL, init: RequestInit = 
     const response = await fetch(input, { ...init, signal: limit.signal });
     const body = await response.arrayBuffer();
     return new Response(body.byteLength === 0 ? null : body, response);
+  } catch (error) {
+    // A browser ends a body that was cut off with an AbortError of its own, which doesn't say why.
+    throw limit.signal.aborted ? limit.signal.reason : error;
   } finally {
     clearTimeout(timer);
     theirs?.removeEventListener("abort", stop);

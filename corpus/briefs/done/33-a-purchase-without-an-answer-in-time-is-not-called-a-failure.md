@@ -69,3 +69,23 @@ All settled. None is open.
 - In a browser, on the real server (`npm run test:e2e`): the test holds the purchase for 16 seconds and then lets it
   through. The message says that Orangery didn't hear back, and the fern is on the shelf when Plants is opened again.
 - `npm run check` exits 0.
+
+## Outcome
+
+Built on 2026-12-25 in the commit ending in "(brief 33)". `ranOutOfTime` in `web/src/lib/api.ts` says whether the page's
+own 15 seconds ended a request. When they did and the look finds nothing, `change` in
+`web/src/features/plants/usePlants.ts` says "Orangery didn't hear back" with the sentence it already had for a failed look.
+
+- **Six unit tests and the browser test failed on the old code,** where the page said "The fern wasn't bought". Each rule
+  was then broken once, and a test failed: a plant that is there still counts as bought, a lost network and a 500 still
+  mean that it wasn't, and the page neither looks nor buys a second time by itself.
+- **One thing the brief had wrong.** When the time runs out in the middle of an answer, Chromium and Firefox throw an
+  `AbortError` of their own, not the limit's `TimeoutError`. `fetchInTime` now throws the limit's reason in both cases, and
+  the stand-in for such an answer in `web/src/lib/api.test.ts` fails as the browsers do.
+- **In the browser on the real server** (`web/e2e/plants.spec.ts`), the purchase was held while the page's clock ran 16
+  seconds. The message was there, the focus was on the button, and the fern was on the shelf when Plants was opened again.
+- **`corpus/wiki/status.md` was split:** its days up to 2026-12-22 are in
+  [status-to-2026-12-22.md](../../wiki/status-to-2026-12-22.md).
+- **A browser test can fail by itself.** In one full run of the browser tests, the reminder test found no notification
+  after a push was handed to the worker. The page has no part in that step. The same step passed 25 times of 25 with this
+  change and 25 of 25 without it.

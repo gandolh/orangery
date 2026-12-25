@@ -248,7 +248,7 @@ code before it became a brief. Nothing was built.
 - [Task 32](briefs/todo/32-the-plant-cheers-when-another-tab-sent-the-lost-count.md), The plant cheers when another
   tab has sent the lost count: the plant cheers for a fourth bottle whose answer was lost, also when another tab sent
   it again
-- [Task 33](briefs/todo/33-a-purchase-without-an-answer-in-time-is-not-called-a-failure.md), A purchase without an
+- [Task 33](briefs/done/33-a-purchase-without-an-answer-in-time-is-not-called-a-failure.md), A purchase without an
   answer in time is not called a failure: a purchase whose 15 seconds ran out is unknown, not failed, when the plant
   isn't on the shelf yet
 - [Task 34](briefs/todo/34-a-reminder-that-comes-to-a-full-day-goes-too.md), A reminder that comes to a full day goes
@@ -265,3 +265,9 @@ the Plants page both use it, and `asApiError` moved there too. Nothing behaves d
 An answer that is JSON and doesn't fit the page's schema has a code of its own, `unknown_answer`. While a count waits for
 that reason, Today says "Orangery sent an answer this page doesn't understand. Reload it." where the waiting line stands.
 The count stays on the device and is sent again as before.
+
+## [2026-12-25] done | Brief 33: a purchase without an answer in time is not called a failure
+
+When the page's 15 seconds run out and the plant isn't on the shelf yet, Orangery says that it didn't hear back, for the
+server may still do it. The same goes for the sill. `wiki/status.md` was full, so its days up to 2026-12-22 moved to
+[a page of their own](wiki/status-to-2026-12-22.md).

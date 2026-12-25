@@ -1,7 +1,7 @@
 import { plantsSchema, type PlantId, type Plants } from "@orangery/shared";
 import { useCallback, useEffect, useState } from "react";
 import { notify } from "../../components/ui/Overlays";
-import { apiRequest, asApiError, isApiError, mayBeDone, type ApiError } from "../../lib/api";
+import { apiRequest, asApiError, isApiError, mayBeDone, ranOutOfTime, type ApiError } from "../../lib/api";
 import { useOwner } from "../auth";
 import { plantName } from "./words";
 
@@ -68,13 +68,16 @@ export function usePlants(): PlantsHandle {
       setAttempt((count) => count + 1);
       return false;
     }
+    const sayUnknown = () => sayFailed("Orangery didn't hear back", unknown);
     try {
       const found = await loadPlants();
       setPlants(found);
       if (isDone(found)) return true;
-      sayFailed(failed, failure.message);
+      // The server may still do what the page stopped waiting for.
+      if (ranOutOfTime(failure)) sayUnknown();
+      else sayFailed(failed, failure.message);
     } catch (error) {
-      if (!isApiError(error, "signed_out")) sayFailed("Orangery didn't hear back", unknown);
+      if (!isApiError(error, "signed_out")) sayUnknown();
     }
     return false;
   }, []);

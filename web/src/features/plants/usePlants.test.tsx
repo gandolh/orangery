@@ -242,6 +242,22 @@ describe.each([
     expect(outcome()).toEqual(worked);
   });
 
+  it("is unknown after 15 seconds when the look finds nothing, for the server may do it a moment later", async () => {
+    const request = await change.start();
+    await pass(15_000);
+    await next("GET /api/plants").isAnswered();
+    const before = garden.owned;
+    request.reachesTheServer();
+    expect(garden.owned).not.toEqual(before);
+    expect(outcome()).toEqual({
+      messages: ["Orangery didn't hear back", change.unknown],
+      said: "",
+      focused: change.button,
+    });
+    await pass(10 * 60_000);
+    expect(held).toEqual([]);
+  });
+
   it.each([
     ["a 500 before it was done", 500, false],
     ["a 502 after it was done", 502, true],

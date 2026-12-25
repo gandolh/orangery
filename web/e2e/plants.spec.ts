@@ -89,6 +89,39 @@ test("a fern whose purchase was done but never answered is on the shelf, with th
   expect(answered).toEqual([201]);
 });
 
+test("a purchase the server does after the page stopped waiting is not called a failure", async ({ page }) => {
+  await setServerClock(page, "2027-06-12T10:00:00+03:00");
+  await layHistory(page, { firstDay: "2027-05-01", days: days("2027-06-11", 12) });
+  await page.clock.install({ time: new Date("2027-06-12T10:00:00+03:00") });
+  await page.getByRole("link", { name: "Plants" }).click();
+  let letThrough = () => {};
+  const held = new Promise<void>((resolve) => (letThrough = resolve));
+  const answered: number[] = [];
+  await page.route("**/api/plants", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await held;
+    answered.push((await route.fetch()).status());
+  });
+
+  const buy = page.getByRole("button", { name: "Buy the fern for 25 coins" });
+  await buy.click();
+  await page.getByRole("button", { name: "Buy the fern", exact: true }).click();
+  await page.clock.runFor(16_000);
+  await expect(page.getByText("Orangery didn't hear back").first()).toBeVisible();
+  await expect(
+    page.getByText("The fern may be on the shelf already. Open Plants again in a moment to see.").first(),
+  ).toBeVisible();
+  await expect(page.getByText("The fern wasn't bought")).toHaveCount(0);
+  await expect(buy).toBeFocused();
+
+  letThrough();
+  await expect.poll(() => answered).toEqual([201]);
+  await page.getByRole("link", { name: "Today", exact: true }).click();
+  await page.getByRole("link", { name: "Plants", exact: true }).click();
+  const shelf = page.getByRole("region", { name: "The shelf" });
+  await expect(shelf.getByRole("listitem").filter({ hasText: "Fern" })).toBeVisible();
+});
+
 test("a missed day leaves the plant thirsty, at its stage", async ({ page }, testInfo) => {
   await setServerClock(page, "2027-06-12T10:00:00+03:00");
   await layHistory(page, {

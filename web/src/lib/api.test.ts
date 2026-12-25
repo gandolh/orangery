@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiRequest, asApiError, mayBeDone } from "./api";
+import { apiRequest, asApiError, mayBeDone, ranOutOfTime } from "./api";
 
 const word = { safeParse: (data: unknown) => ({ success: true as const, data }) };
 const count = {
@@ -13,8 +13,11 @@ const ended = (signal: AbortSignal, reject: (reason: unknown) => void) =>
 const noAnswer = (_url: string, { signal }: RequestInit) =>
   new Promise<Response>((_, reject) => ended(signal as AbortSignal, reject));
 
-const noBody = async (_url: string, { signal }: RequestInit) =>
-  new Response(new ReadableStream({ start: (body) => ended(signal as AbortSignal, (why) => body.error(why)) }));
+/** An answer that stops after its headers. Browsers end its body with an error of their own, not the signal's reason. */
+const noBody = async (_url: string, { signal }: RequestInit) => {
+  const stopped = new DOMException("The user aborted a request.", "AbortError");
+  return new Response(new ReadableStream({ start: (body) => ended(signal as AbortSignal, () => body.error(stopped)) }));
+};
 
 /** Starts a request and notes how it ended, when it has. */
 function request(signal?: AbortSignal) {
@@ -88,6 +91,20 @@ const failureOf = (server: () => Promise<Response>): Promise<unknown> => {
   vi.stubGlobal("fetch", server);
   return apiRequest("/api/days/2027-03-10", { method: "PUT", schema: count }).catch((error: unknown) => error);
 };
+
+describe("whether a request ran out of time", () => {
+  it.each([
+    ["after 15 seconds without an answer", noAnswer, true],
+    ["after 15 seconds in the middle of one", noBody, true],
+    ["when the network goes", async () => Promise.reject(new TypeError("offline")), false],
+    ["on a 504 from something that waited itself", html(504), false],
+  ])("%s", async (_, server, late) => {
+    vi.stubGlobal("fetch", server);
+    const outcome = request();
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(ranOutOfTime(asApiError(outcome.error))).toBe(late);
+  });
+});
 
 describe("an answer the page can't read", () => {
   it.each([
