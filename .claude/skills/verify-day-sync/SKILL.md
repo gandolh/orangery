@@ -19,11 +19,13 @@ midnight.
 | `StoppedPageIsSilent` | A page that was closed or replaced never writes to the waiting counts again | A newer count is wiped from the device |
 | `TapCountsForItsDay` | A tap counts for the day it is made on | A tap in the morning takes a bottle back from yesterday, and the streak and coins go with it |
 | `OpensWithoutASignal` | A page that can't ask the server has boxes to tap, once this device was given an answer | A bottle drunk without a signal can't be counted |
+| `OneDayHoldsUpNoOther` | A page that stops because the server failed on one day has tried every count that waits | Today's bottles stay on the phone behind a day that never goes through, and the 20:00 reminder counts them as not drunk |
 
 ## What it found
 
-One page that stays open keeps all seven rules, over three days and with the network
-going at any moment (`today-one-page`). `no-check` takes out the check that `sendOne` makes before it drops an accepted
+One page that stays open keeps the first seven rules, over three days and with the network
+going at any moment (`today-one-page`), and all eight over two days with a server that fails on either
+(`today-failing-day`). `no-check` takes out the check that `sendOne` makes before it drops an accepted
 count, and breaks the first rule, so the model can see it.
 
 The code broke each of the first six rules in some order. Each path is a test in
@@ -97,6 +99,15 @@ It stays as a config that breaks `OpensWithoutASignal`:
 |---|---|
 | `no-boxes` | Orangery was opened again without a network, and there was nothing to tap |
 
+A count the server itself failed on (a 500 with the code `internal`) is set aside for this run of the loop, and the other
+days go up (`SetsAside`, [brief 31](../../../corpus/briefs/done/31-a-day-that-fails-no-longer-holds-up-the-other-days.md)).
+`FailsOn` has the days whose writes the server may fail on, before or after it stored the count. `today-failing-day` holds.
+The old code stays as a config that breaks `OneDayHoldsUpNoOther`, and its tests are in `sync.test.ts`:
+
+| Config | What happened |
+|---|---|
+| `held-up` | A count was set while an older one was on its way. The server failed on the older one, and the loop stopped without trying the other |
+
 What the runs of the fixes said:
 
 - Fixes 13, 14 and 15 each hold alone (`fix-refused`, `fix-left`, `fix-asks`).
@@ -135,6 +146,8 @@ The first needs Java 11 or later and takes one to three minutes. It downloads TL
   in `fixed-devices`, `today-tabs`, `today-tabs-order` and `own-copies`. Days have one or two boxes instead of four, and
   there is one day or three. Two tabs with two boxes and three taps hold too, but take over a minute, so a busy machine
   passes the 120 seconds a config may run.
+- A server that fails on a day has one page, over two days. That the page says "waiting to sync" for as long as a count is
+  set aside is left out; `sync.test.ts` has it.
 - Two tabs over midnight aren't among the configs, since two days take them past the 120 seconds. They held too, with two
   taps, in a run without the limit. `sync.test.ts` has a tab with yesterday's boxes next to a count for today.
 - The device's day is the server's day, and midnight comes to both at once. The model tells the day on the page from that

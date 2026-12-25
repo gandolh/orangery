@@ -4,10 +4,11 @@ import { resetServerClock, setServerClock, signIn } from "./scratch";
 const box = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const count = (page: Page) => page.getByText(/^\d of 4 bottles/);
 
-/** What the server holds for today, read past the page. */
-async function serverBottles(page: Page): Promise<number> {
+/** What the server holds for today, or for another day of the week strip, read past the page. */
+async function serverBottles(page: Page, day?: string): Promise<number | undefined> {
   const response = await page.request.get(new URL("/orangery-api/api/today", page.url()).href);
-  return ((await response.json()) as { bottles: number }).bottles;
+  const { bottles, week } = (await response.json()) as { bottles: number; week: { day: string; bottles: number }[] };
+  return day === undefined ? bottles : week.find((entry) => entry.day === day)?.bottles;
 }
 
 test.beforeEach(async ({ page }) => {
@@ -108,6 +109,48 @@ test("a page that can't read the server's answers says to reload it, and a reloa
   await expect(reload).toBeHidden();
   await expect(waits).toBeHidden();
   expect(await serverBottles(page)).toBe(1);
+});
+
+test("a day the server fails on holds up no other day, and its bottle goes up later", async ({ page }) => {
+  const evening = "2027-03-22T23:50:00+02:00";
+  await setServerClock(page, evening);
+  await page.clock.install({ time: new Date(evening) });
+  await page.reload();
+  await expect(count(page)).toHaveText("0 of 4 bottles, 0 l");
+
+  // One bottle before midnight and two in the morning, all without a signal.
+  await page.context().setOffline(true);
+  await box(page, "Bottle 1 of 4, not drunk yet").click();
+  await expect(count(page)).toHaveText("1 of 4 bottles, 0.5 l");
+  await page.clock.fastForward("08:00:00");
+  await expect(page.getByText("Tuesday 23 March")).toBeVisible();
+  await box(page, "Bottle 1 of 4, not drunk yet").click();
+  await box(page, "Bottle 2 of 4, not drunk yet").click();
+  await setServerClock(page, "2027-03-23T07:50:00+02:00");
+
+  const tried: string[] = [];
+  await page.route("**/api/days/2027-03-22", (route) => {
+    tried.push("yesterday");
+    return route.fulfill({
+      status: 500,
+      json: { error: { code: "internal", message: "Something went wrong on the server." } },
+    });
+  });
+  const waits = page.getByText("Saved on this device, waiting to sync.");
+  await page.context().setOffline(false);
+  await expect.poll(() => serverBottles(page)).toBe(2);
+  await expect(waits).toBeVisible();
+  await expect(count(page)).toHaveText("2 of 4 bottles, 1 l");
+  expect(await serverBottles(page, "2027-03-22")).toBe(0);
+  expect(tried.length).toBeGreaterThan(0);
+
+  await page.unroute("**/api/days/2027-03-22");
+  await expect(waits).toBeVisible();
+  await page.clock.runFor(30_000);
+  await expect.poll(() => serverBottles(page, "2027-03-22")).toBe(1);
+  await expect(waits).toBeHidden();
+  expect(await serverBottles(page)).toBe(2);
+  await expect(count(page)).toHaveText("2 of 4 bottles, 1 l");
 });
 
 test("a page left open empties its boxes at midnight", async ({ page }) => {

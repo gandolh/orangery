@@ -3,7 +3,14 @@ import { todayAnswer } from "../../testing/today";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, apiRequest } from "../../lib/api";
 import type { Count, Pending } from "./model";
-import { createDaySync, storedPending, type AnswerStore, type DaySync, type PendingStore } from "./sync";
+import {
+  createDaySync,
+  storedPending,
+  type AnswerStore,
+  type DaySync,
+  type PendingStore,
+  type SyncState,
+} from "./sync";
 
 const TODAY = "2027-03-10";
 
@@ -456,6 +463,112 @@ describe("createDaySync", () => {
     const sync = start(server.transport, memoryStore());
     await vi.waitFor(() => expect(sync.state().loadError?.code).toBe("network"));
     expect(sync.state().answer).toBeNull();
+  });
+});
+
+describe("a day the server fails on", () => {
+  const YESTERDAY = addDays(TODAY, -1);
+  const lastNight: Count = { bottles: 4, setAt: dayStart(TODAY) - 3_600_000 };
+  const failsInside = () => Promise.reject(new ApiError(500, "internal", "Something went wrong on the server."));
+  const RETRY_MS = 30_000;
+
+  /**
+   * A page opened at nine with these counts waiting, on a server that fails on every write of `failingDay` until it is
+   * `well`. `tried` has the day of every write, and `states` what the page was given.
+   */
+  function pageOnFailingServer(failingDay: string, waiting: Pending, fail: () => Promise<never> = failsInside) {
+    vi.useFakeTimers({ now: NINE });
+    const server = { ...fakeServer(), well: false };
+    const store = memoryStore(waiting);
+    const tried: string[] = [];
+    const states: SyncState[] = [];
+    const { sendDay } = server.transport;
+    server.transport.sendDay = (day, count) => {
+      tried.push(day);
+      return day === failingDay && !server.well ? fail() : sendDay(day, count);
+    };
+    const sync = start(server.transport, store, {}, { retryMs: RETRY_MS });
+    sync.subscribe(() => states.push(sync.state()));
+    return { server, store, sync, tried, states };
+  }
+
+  it("holds up no other day, and its count goes up once the server is well", async () => {
+    const { server, store, sync, tried, states } = pageOnFailingServer(YESTERDAY, {
+      [YESTERDAY]: lastNight,
+      [TODAY]: atNine(2),
+    });
+    const afterEachTry: unknown[] = [];
+    const look = () => afterEachTry.push({ tries: tried.length, sent: server.counts.get(TODAY), waits: store.saved });
+    await vi.advanceTimersByTimeAsync(0);
+    look();
+    states.length = 0;
+    await vi.advanceTimersByTimeAsync(RETRY_MS);
+    look();
+    await vi.advanceTimersByTimeAsync(RETRY_MS);
+    look();
+    const waits = { [YESTERDAY]: lastNight };
+    expect(afterEachTry).toEqual([
+      { tries: 2, sent: atNine(2), waits },
+      { tries: 3, sent: atNine(2), waits },
+      { tries: 4, sent: atNine(2), waits },
+    ]);
+    expect(tried).toEqual([YESTERDAY, TODAY, YESTERDAY, YESTERDAY]);
+    expect(states.length).toBeGreaterThan(0);
+    expect(states.filter(({ waiting }) => !waiting)).toEqual([]);
+    expect(sync.state()).toMatchObject({ answer: { today: TODAY, bottles: 2 }, pending: waits, loadError: null });
+
+    server.well = true;
+    await vi.advanceTimersByTimeAsync(RETRY_MS);
+    expect(server.counts.get(YESTERDAY)).toEqual(lastNight);
+    expect(store.saved).toEqual({});
+    expect(sync.state()).toMatchObject({ waiting: false, pending: {} });
+  });
+
+  it.each([
+    ["no network", () => Promise.reject(new ApiError(0, "network", "offline"))],
+    ["a 502 page", answeredWith(() => new Response("<html>Bad gateway</html>", { status: 502 }))],
+    ["a 500 page that isn't the server's", answeredWith(() => new Response("<html>Error</html>", { status: 500 }))],
+    ["a 429", answeredWith(errorBody(429, "rate_limited"))],
+    ["an answer cut off", answeredWith(cutOff)],
+    ["an answer that lacks a field", answeredWith(lacksAField)],
+  ])("is the only one tried after %s", async (_, fail) => {
+    const { store, sync, tried } = pageOnFailingServer(YESTERDAY, { [YESTERDAY]: lastNight, [TODAY]: atNine(2) }, fail);
+    await vi.advanceTimersByTimeAsync(RETRY_MS - 1);
+    expect(sync.state().waiting).toBe(true);
+    expect(tried).toEqual([YESTERDAY]);
+    expect(store.saved).toEqual({ [YESTERDAY]: lastNight, [TODAY]: atNine(2) });
+  });
+
+  it("gets a newer tap at once, in the same run", async () => {
+    const { server, store, sync, tried } = pageOnFailingServer(TODAY, { [TODAY]: atNine(1) });
+    const { fetchToday } = server.transport;
+    server.transport.fetchToday = async () => {
+      server.transport.fetchToday = fetchToday;
+      const answer = await fetchToday();
+      server.well = true;
+      sync.set(TODAY, 2);
+      return answer;
+    };
+    await vi.advanceTimersByTimeAsync(0);
+    expect(tried).toEqual([TODAY, TODAY]);
+    expect(server.writes).toEqual([[TODAY, 2]]);
+    expect(store.saved).toEqual({});
+    expect(sync.state()).toMatchObject({ waiting: false, pending: {} });
+  });
+
+  it("no longer counts as waiting once another tab has sent its count", async () => {
+    const { server, store, sync, tried } = pageOnFailingServer(YESTERDAY, { [YESTERDAY]: lastNight });
+    const { fetchToday } = server.transport;
+    server.transport.fetchToday = () => {
+      store.save({});
+      return fetchToday();
+    };
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sync.state()).toMatchObject({ pending: {}, answer: { today: TODAY } });
+    await vi.advanceTimersByTimeAsync(2 * RETRY_MS);
+    expect(tried).toEqual([YESTERDAY]);
+    sync.set(TODAY, 1);
+    expect(sync.state()).toMatchObject({ waiting: false, pending: { [TODAY]: { bottles: 1 } } });
   });
 });
 

@@ -87,3 +87,31 @@ All settled. None is open.
 - The tests that are in `web/src/features/today/sync.test.ts`, `web/src/features/today/sync.replay.test.ts` and
   `web/src/features/today/useToday.test.tsx` today pass unchanged.
 - `npm run check` exits 0.
+
+## Outcome
+
+Built on 2026-12-25 in the commit ending in "(brief 31)". When the server answers a write with its own 500 (`internal`),
+`sendOne` in `web/src/features/today/sync.ts` notes the count in `aside`, by its day and set time, and the loop goes on.
+At the end of the run a count that was set aside and still waits is a failure as before: the 30 seconds start.
+
+- **The fault was forced first.** With a count for yesterday and one for today, and a server that fails on yesterday, the
+  old code had tried yesterday three times and sent nothing for today. The browser test fails on the old code too.
+- **Each rule was then broken once,** and a test in `sync.test.ts` failed: only the server's own 500 sets a count aside
+  (not a 500 page of something else), the waiting stays through the other days' good answers, a newer tap for the same
+  day goes in the same run, the timer starts at the end, the next run starts with every count, a count that another tab
+  has sent no longer counts as waiting, and a count that was set aside stays stored.
+- **Trying to lose a bottle.** 6,000 random orders of steps on the real sync, not kept in the repo: two tabs, taps while
+  the loop runs, reloads and closed tabs, a server that fails on either day or both (before or after it stored the count),
+  lost and unreadable answers, 15 seconds without one, midnight. After every step each last count was on the device or
+  on the server, and once the server was well the open pages had sent all of them by themselves.
+- **The model** has a constant for the fix (`SetsAside`), a server that fails on a day (`FailsOn`) and the rule
+  `OneDayHoldsUpNoOther`. `today-failing-day` keeps all eight rules in under 5 seconds, with one page and two days, and
+  `held-up` is the old code. The shortest path TLC finds there is a newer count of the same day that isn't tried. In a
+  copy of the model without the timer at the end, `WhatWaitsIsSent` breaks.
+- **One file more than the brief lists.** `sync.ts` was over the 400 lines that `check-structure` warns about, so the
+  stored counts moved unchanged to `web/src/features/today/pending.ts`. `sync.ts` passes them on, and `model.json` covers
+  the new file.
+- **One request more while a day fails:** each try also asks for Today, as after any run. Before, it stopped at the
+  failed day.
+
+**Not tried:** a real server that fails on one day, a phone, the image build.

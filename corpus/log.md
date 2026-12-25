@@ -242,7 +242,7 @@ code before it became a brief. Nothing was built.
 - [Task 30](briefs/done/30-a-page-that-cant-read-the-answers-says-reload-it.md), A page that can't read the server's
   answers says to reload it: a page from before a deploy that can't read the server's answers says to reload it
   instead of waiting to sync
-- [Task 31](briefs/todo/31-a-day-that-fails-no-longer-holds-up-the-other-days.md), A day the server fails on no longer
+- [Task 31](briefs/done/31-a-day-that-fails-no-longer-holds-up-the-other-days.md), A day the server fails on no longer
   holds up the other days: a count the server fails on is set aside for that try, and the counts of the other days go
   up
 - [Task 32](briefs/todo/32-the-plant-cheers-when-another-tab-sent-the-lost-count.md), The plant cheers when another
@@ -276,3 +276,9 @@ server may still do it. The same goes for the sill. `wiki/status.md` was full, s
 
 Today looks for a reminder that is no longer true each time the sync has something new, not only when the day or "full"
 changes. One that comes while the fourth bottle is still unsent goes within a minute.
+
+## [2026-12-25] done | Brief 31: a day the server fails on no longer holds up the other days
+
+A count that the server answers with its own 500 is set aside for that try, and the counts of the other days go up. It
+stays on the device with its set time, the waiting line stays, and the next try starts with it again. The checked model
+has the new rule. The stored counts have a file of their own, `web/src/features/today/pending.ts`.

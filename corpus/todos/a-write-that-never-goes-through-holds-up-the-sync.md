@@ -7,7 +7,7 @@ status: promoted
 # A write that never goes through holds up the sync without a word
 
 Promoted on 2026-12-24 to [task 30](../briefs/done/30-a-page-that-cant-read-the-answers-says-reload-it.md) and [task
-31](../briefs/todo/31-a-day-that-fails-no-longer-holds-up-the-other-days.md).
+31](../briefs/done/31-a-day-that-fails-no-longer-holds-up-the-other-days.md).
 
 context: brief 11 ([done](../briefs/done/11-a-bottle-waits-when-the-server-is-restarting.md)) made one rule for "keep
 the count and try again": `isRetryable` in `web/src/features/today/sync.ts`. It is right for a restart that ends. Two

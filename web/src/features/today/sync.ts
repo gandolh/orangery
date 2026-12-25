@@ -1,50 +1,10 @@
-import { addDays, dayOf, dayStart, dayWriteSchema, isDay, type DayWriteResult, type Today } from "@orangery/shared";
+import { addDays, dayOf, dayStart, type DayWriteResult, type Today } from "@orangery/shared";
 import { asApiError, mayBeDone, type ApiError } from "../../lib/api";
 import type { KeptToday } from "../auth";
 import { daysBetween, missedCheer, moveToDay, type Count, type Pending } from "./model";
+import type { PendingStore } from "./pending";
 
-/**
- * Where the counts waiting to be sent are kept, so they outlive a closed page. It is the one copy, shared by every tab
- * of the browser: a page reads it again before it sends or changes anything.
- */
-export interface PendingStore {
-  load(): Pending;
-  save(pending: Pending): void;
-}
-
-/**
- * One stored entry as a count, or null when it isn't one. Pages from before the set times stored a plain number, which
- * counts as set when its day began.
- */
-function storedCount(day: string, value: unknown): Count | null {
-  const entry = dayWriteSchema.safeParse(typeof value === "number" ? { bottles: value } : value);
-  if (!isDay(day) || !entry.success) return null;
-  return { bottles: entry.data.bottles, setAt: entry.data.setAt ?? dayStart(day) };
-}
-
-/** A pending store in localStorage under one key; a broken or missing entry reads as nothing waiting. */
-export function storedPending(key: string, storage: Storage): PendingStore {
-  return {
-    load() {
-      try {
-        const value: unknown = JSON.parse(storage.getItem(key) ?? "{}");
-        if (typeof value !== "object" || value === null) return {};
-        const pending: Record<string, Count> = {};
-        for (const [day, entry] of Object.entries(value)) {
-          const count = storedCount(day, entry);
-          if (count !== null) pending[day] = count;
-        }
-        return pending;
-      } catch {
-        return {};
-      }
-    },
-    save(pending) {
-      if (Object.keys(pending).length === 0) storage.removeItem(key);
-      else storage.setItem(key, JSON.stringify(pending));
-    },
-  };
-}
+export { storedPending, type PendingStore } from "./pending";
 
 /** Where the last answer is kept for a page that opens without the server. */
 export interface AnswerStore {
@@ -145,6 +105,11 @@ function isRetryable(failure: ApiError): boolean {
   return mayBeDone(failure) || failure.status === 429;
 }
 
+/** Whether the server itself failed on a write. It may do so for one day only; the other failures would meet every day. */
+function failedInside({ status, code }: ApiError): boolean {
+  return status === 500 && code === "internal";
+}
+
 /**
  * Keeps Today in step with the server. One loop sends the waiting counts, oldest day first, and then asks for Today,
  * one request at a time, so a late answer never overwrites a newer one. A count is set rather than added, so sending
@@ -173,6 +138,11 @@ export function createDaySync(
    * was first sent and the page didn't hear whether the server took it; until then it is null.
    */
   const tapped = new Map<string, { setAt: number; before: Today | null }>();
+  /**
+   * The counts the server failed on in this run of the loop, one for a day, by set time. They stay stored; the run goes
+   * on without them, and the next one starts with them again.
+   */
+  const aside = new Map<string, { setAt: number; failure: ApiError }>();
 
   function update(patch: Partial<SyncState>): void {
     const next = { ...state, ...patch };
@@ -194,6 +164,17 @@ export function createDaySync(
       store.save(pending);
     }
     return { pending, dropped };
+  }
+
+  function isAside(day: string, pending: Pending): boolean {
+    const count = pending[day];
+    return count !== undefined && aside.get(day)?.setAt === count.setAt;
+  }
+
+  /** Why a count that was set aside still waits, or undefined when none does. */
+  function asideFor(pending: Pending): ApiError | undefined {
+    const day = Object.keys(pending).find((each) => isAside(each, pending));
+    return day === undefined ? undefined : aside.get(day)?.failure;
   }
 
   function scheduleMidnight(): void {
@@ -246,21 +227,22 @@ export function createDaySync(
     retryTimer = setTimeout(refresh, retryMs);
   }
 
-  function cameOnline(): void {
-    if (!offline) return;
+  /** The server answered. While a count that was set aside is in `pending`, the page still waits and its timer runs on. */
+  function cameOnline(pending: Pending): void {
+    if (!offline || asideFor(pending) !== undefined) return;
     offline = false;
     clearTimeout(retryTimer);
   }
 
   function show(answer: Today, askedAt: number, pending: Pending): void {
-    cameOnline();
+    cameOnline(pending);
     askedOn = dayAskedOn(askedAt, answer.today);
     update({ answer, pending, loadError: null, unreadable: null });
     answers.save({ askedOn, answer });
   }
 
   /**
-   * Sends the oldest waiting count; false when the loop should stop. A page that was left while the count was on its way
+   * Sends a waiting count; false when the loop should stop. A page that was left while the count was on its way
    * does nothing with the answer: the next page has loaded what waits, may have changed it, and sends the count again.
    */
   async function sendOne(day: string, count: Count): Promise<boolean> {
@@ -281,6 +263,12 @@ export function createDaySync(
       if (isRetryable(failure)) {
         // A 429 says that nothing was done, so the next answer is the first one.
         if (tap !== undefined && failure.status !== 429) tap.before ??= before;
+        if (failedInside(failure)) {
+          aside.set(day, { setAt: count.setAt, failure });
+          offline = true;
+          update({ pending: store.load() });
+          return true;
+        }
         wentOffline(failure);
         return false;
       }
@@ -316,6 +304,7 @@ export function createDaySync(
   async function run(): Promise<void> {
     if (running || stopped) return;
     running = true;
+    aside.clear();
     try {
       for (;;) {
         if (stopped) return;
@@ -324,13 +313,17 @@ export function createDaySync(
           goOnAlone();
           return;
         }
-        const day = Object.keys(state.pending).sort()[0];
+        const day = Object.keys(state.pending)
+          .filter((each) => !isAside(each, state.pending))
+          .sort()[0];
         const count = day === undefined ? undefined : state.pending[day];
         if (day !== undefined && count !== undefined) {
           if (!(await sendOne(day, count))) return;
         } else if (refreshWanted) {
           if (!(await fetchOne())) return;
         } else {
+          const failure = asideFor(state.pending);
+          if (failure !== undefined) wentOffline(failure);
           return;
         }
       }
