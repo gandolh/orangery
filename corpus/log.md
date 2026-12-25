@@ -288,3 +288,7 @@ has the new rule. The stored counts have a file of their own, `web/src/features/
 The answer to a question for Today is now looked at for a missed cheer too. When another tab has sent the fourth bottle
 whose answer was lost, the page it was tapped on cheers once, with its next answer. A third bottle, a fourth that was
 taken back and a later count bring none.
+
+## [2026-12-25] todo | What briefs 31 and 32 left
+
+Three small things about reminders, cheers and the model. See [the todo](todos/what-briefs-31-and-32-left.md).

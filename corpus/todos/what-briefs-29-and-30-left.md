@@ -1,7 +1,7 @@
 ---
 title: What briefs 29 and 30 left
 created: 2026-12-25
-status: open
+status: done
 tags: [web, docs]
 ---
 
