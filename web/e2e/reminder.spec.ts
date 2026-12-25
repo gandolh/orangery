@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Worker } from "@playwright/test";
 import { clearHistory, layHistory, resetServerClock, setServerClock, signIn } from "./scratch";
 
 /**
@@ -67,8 +67,38 @@ async function forgetPushes(page: Page): Promise<void> {
   expect(response.status()).toBe(204);
 }
 
-/** Hands a push to the page's service worker, as the push service would. */
+function workerOf(page: Page): Worker {
+  const [worker] = page.context().serviceWorkers();
+  if (worker === undefined) throw new Error("No service worker is running.");
+  return worker;
+}
+
+interface ShowingWorker {
+  registration: ServiceWorkerRegistration;
+  /** Settles once the worker has shown the next notification. */
+  hasShown: Promise<void>;
+}
+
+/**
+ * Hands a push to the page's service worker, as the push service would, and waits until the worker has shown it.
+ * Chromium now and then drops a notification when `getNotifications()` is asked while it is still being shown.
+ */
 async function deliver(page: Page, payload: SentPush["payload"]): Promise<void> {
+  const worker = workerOf(page);
+  await worker.evaluate(() => {
+    const scope = self as unknown as ShowingWorker;
+    const { registration } = scope;
+    const show = registration.showNotification;
+    scope.hasShown = new Promise((resolve, reject) => {
+      registration.showNotification = (...notification) => {
+        registration.showNotification = show;
+        const showing = show.apply(registration, notification);
+        showing.then(resolve, reject);
+        return showing;
+      };
+    });
+  });
+
   const cdp = await page.context().newCDPSession(page);
   const scope = new URL(".", page.url()).href.replace(/[^/]*$/, "");
   const registered = new Promise<string>((resolve) => {
@@ -84,6 +114,7 @@ async function deliver(page: Page, payload: SentPush["payload"]): Promise<void> 
     data: JSON.stringify(payload),
   });
   await cdp.detach();
+  await worker.evaluate(() => (self as unknown as ShowingWorker).hasShown);
 }
 
 /** The notifications the service worker is showing. */
@@ -100,9 +131,7 @@ function shown(page: Page) {
  * trusted event, so the browser lets the handler move the open window but not focus it.
  */
 async function tap(page: Page, tag: string): Promise<void> {
-  const [worker] = page.context().serviceWorkers();
-  if (worker === undefined) throw new Error("No service worker is running.");
-  await worker.evaluate(async (wanted) => {
+  await workerOf(page).evaluate(async (wanted) => {
     type Click = new (type: string, init: { notification: Notification }) => Event;
     const scope = self as unknown as { registration: ServiceWorkerRegistration; NotificationEvent: Click };
     const [notification] = await scope.registration.getNotifications({ tag: wanted });
@@ -113,9 +142,7 @@ async function tap(page: Page, tag: string): Promise<void> {
 
 /** Stops the worker's clock at an instant: `setServerClock` moves only the API's, and a page's clock isn't the worker's. */
 async function setWorkerClock(page: Page, instant: string): Promise<void> {
-  const [worker] = page.context().serviceWorkers();
-  if (worker === undefined) throw new Error("No service worker is running.");
-  await worker.evaluate((at) => {
+  await workerOf(page).evaluate((at) => {
     Date.now = () => at;
   }, Date.parse(instant));
 }
@@ -179,6 +206,7 @@ test("the reminder turns on, its test shows, and a tap opens Today; at 20:00 a s
   });
   await page.screenshot({ path: testInfo.outputPath("reminder-desktop.png") });
 
+  await setWorkerClock(page, "2027-09-15T10:00:00+03:00");
   await deliver(page, testPush.payload);
   await expect.poll(() => shown(page)).toContainEqual(expect.objectContaining({ title: "The evening reminder is on" }));
 
@@ -206,6 +234,7 @@ test("the reminder turns on, its test shows, and a tap opens Today; at 20:00 a s
   expect(reminder.ttlSeconds).toBeGreaterThan(4 * 3600 - 60);
   expect(reminder.ttlSeconds).toBeLessThanOrEqual(4 * 3600);
 
+  await setWorkerClock(page, "2027-09-15T20:00:00+03:00");
   await deliver(page, reminder.payload);
   await expect.poll(() => shown(page)).toContainEqual(expect.objectContaining({ title: "2 bottles left today" }));
 
