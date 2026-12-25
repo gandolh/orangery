@@ -46,7 +46,7 @@
   },
   "confirmed": {
     "code": {
-      "web/src/features/today/sync.ts": "24d0d06c3df821fedce49ef167633916924bb915",
+      "web/src/features/today/sync.ts": "44ca43cbcdfbd549a1a5f52d173c2517bae2a10b",
       "web/src/features/today/pending.ts": "c04f552076e05bd2e18bae8080b2d3df6aedcecc",
       "web/src/features/today/useToday.ts": "00225911e5d37e23b49583b262bd996c86323b2d",
       "server/src/features/days/routes.ts": "2c4da9e984e12074bec66f2fbb0e50e583314962",

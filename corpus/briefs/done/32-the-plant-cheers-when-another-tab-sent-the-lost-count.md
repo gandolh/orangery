@@ -78,3 +78,26 @@ All settled. None is open.
   lost and its next tries are held back, and the second tab sends the bottle. The line under the first tab's sill
   reads "All four bottles. The mint is happy."
 - `npm run check` exits 0.
+
+## Outcome
+
+Built on 2026-12-25 in the commit ending in "(brief 32)". With each answer for Today the page looks at the counts tapped on
+it that no longer wait (`cheersSentElsewhere` in `web/src/features/today/lostCheers.ts`), and hands a missed cheer over
+with `onWritten`. A count the server has answered leaves `tapped`, whichever request settled it.
+
+- **The fault was forced first.** With two pages on one store, four tests failed on the old code: the count taken at the
+  first try, the count that never arrived, a server whose clock is behind, and an answer older than the other tab's count.
+  The browser test with two tabs fails on the old code too.
+- **Each rule was then broken once,** and a test in `sync.replay.test.ts` failed: the kept answer serves once, a later set
+  time or a newer count that waits is another count, an earlier stored time is still this one, a count that waits is left
+  for the next answer, and a 429 is no lost answer.
+- **One rule the brief doesn't name.** A count that still waited when the page asked for Today isn't judged by that answer,
+  which may be older than the other tab's try. Since brief 31 a page can ask with a count set aside, so this can happen,
+  and the cheer would be lost for good. It comes with the next answer.
+- **A newer count of that day that still waits means no cheer,** for the boxes on the page already show that one.
+- **No cheer** for a third bottle, a fourth that the other tab took back, or a day another device filled with a later count.
+- **One file more than the brief lists,** `lostCheers.ts`: `sync.ts` would have passed the 400 lines that
+  `check-structure` warns about.
+- **The model didn't change:** it doesn't speak of cheers. Its run gives every config the recorded result.
+
+**Not tried:** a phone, two real windows side by side, the image build.

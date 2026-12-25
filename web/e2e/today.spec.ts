@@ -84,6 +84,36 @@ test("the plant cheers for a fourth bottle whose answer was lost, once it was se
   expect(answered).toEqual([200, 200]);
 });
 
+test("the plant cheers for a fourth bottle whose answer was lost, when another tab sends it", async ({ page }) => {
+  const morning = "2027-03-25T10:00:00+02:00";
+  await setServerClock(page, morning);
+  await page.context().clock.install({ time: new Date(morning) });
+  await page.reload();
+  for (const bottle of [1, 2, 3]) await box(page, `Bottle ${bottle} of 4, not drunk yet`).click();
+  await expect.poll(() => serverBottles(page)).toBe(3);
+
+  // The first try reaches the server and its answer is lost. This tab's later tries go nowhere.
+  let tries = 0;
+  await page.route("**/api/days/*", async (route) => {
+    tries += 1;
+    if (tries === 1) await route.fetch();
+    await route.abort("connectionreset");
+  });
+  await box(page, "Bottle 4 of 4, not drunk yet").click();
+  const waits = page.getByText("Saved on this device, waiting to sync.");
+  await expect(waits).toBeVisible();
+  const line = page.getByRole("region", { name: "Mint" }).getByRole("status");
+  await expect(line).toHaveText("The mint is happy: all four bottles today.");
+
+  const otherTab = await page.context().newPage();
+  const sent = otherTab.waitForResponse((response) => response.request().method() === "PUT");
+  await otherTab.goto("./");
+  expect((await sent).status()).toBe(200);
+  await expect(line).toHaveText("All four bottles. The mint is happy.");
+  await expect(waits).toBeHidden();
+  await otherTab.close();
+});
+
 test("a page that can't read the server's answers says to reload it, and a reload has the bottle", async ({ page }) => {
   await setServerClock(page, "2027-03-19T10:00:00+02:00");
   await page.reload();

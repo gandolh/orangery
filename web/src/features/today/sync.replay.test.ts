@@ -39,6 +39,8 @@ interface HeldRequest {
   isCutOff(): Promise<void>;
   /** The page gets an error with this status, whatever the server did. */
   failsWith(status: number): Promise<void>;
+  /** The page gets the server's own 500, whatever the server did. */
+  failsInside(): Promise<void>;
   /** The page loses the network before the answer. */
   losesTheNetwork(): Promise<void>;
 }
@@ -89,6 +91,7 @@ function heldServer(drunk: Record<string, number> = {}) {
         },
         isCutOff: () => fail(new ApiError(200, "bad_response", "cut off")),
         failsWith: (status) => fail(new ApiError(status, "bad_response", "not now")),
+        failsInside: () => fail(new ApiError(500, "internal", "Something went wrong on the server.")),
         losesTheNetwork: () => fail(new ApiError(0, "network", "offline")),
       });
     });
@@ -522,5 +525,151 @@ describe("the cheer for a count whose answer was lost", () => {
     expect(last.what).toBe("PUT 4");
     await last.isAnswered();
     expect(cheers).toEqual([]);
+  });
+
+  it("comes for a tap made while Today was asked for", async () => {
+    const { server, page, cheers, again } = await pageWith({ [TODAY]: 3 });
+    page.refresh();
+    const question = server.next();
+    page.set(TODAY, 4);
+    await question.isAnswered();
+    const first = server.next();
+    first.reachesTheServer();
+    await first.losesTheNetwork();
+    await again().isAnswered();
+    expect(cheers).toEqual([FOURTH]);
+  });
+
+  describe("with a second tab that sends it", () => {
+    /** The page of `pageWith` and another tab on its store, each with its own cheers. */
+    async function twoTabs(bottles: number) {
+      const store = browser();
+      const first = await pageWith({ [TODAY]: bottles }, store);
+      const cheersThere: Cheer[] = [];
+      const onWritten = ({ cheer }: DayWriteResult) => void (cheer !== null && cheersThere.push(cheer));
+      const otherTab = openPage(first.server, store, {}, { onWritten });
+      await first.server.next().isAnswered();
+      /** The other tab sends what waits, is answered, and asks for Today. */
+      const otherTabSends = async () => {
+        otherTab.refresh();
+        const request = first.server.next();
+        await request.isAnswered();
+        await first.server.next().isAnswered();
+        return request.what;
+      };
+      /** The page asks for Today, with nothing left to send. */
+      const asks = () => {
+        const question = first.again();
+        expect(question.what).toBe("GET");
+        return question;
+      };
+      return { ...first, store, otherTab, cheersThere, otherTabSends, asks };
+    }
+
+    it.each([
+      ["the server took it at the first try", true, []],
+      ["the first try never reached the server", false, [FOURTH]],
+    ])("comes once, though %s", async (_, taken, there) => {
+      const { server, page, cheers, cheersThere, otherTabSends, asks } = await twoTabs(3);
+      page.set(TODAY, 4);
+      const first = server.next();
+      if (taken) first.reachesTheServer();
+      await first.losesTheNetwork();
+      expect(await otherTabSends()).toBe("PUT 4");
+      expect(cheersThere).toEqual(there);
+      expect(cheers).toEqual([]);
+
+      await asks().isAnswered();
+      expect(cheers).toEqual([FOURTH]);
+      for (let more = 0; more < 3; more += 1) await asks().isAnswered();
+      expect(cheers).toEqual([FOURTH]);
+    });
+
+    it("comes when the server's clock is behind, and it stored the count with an earlier time", async () => {
+      const { server, page, cheers, otherTabSends, asks } = await twoTabs(3);
+      page.set(TODAY, 4);
+      await server.next().losesTheNetwork();
+      await otherTabSends();
+      server.hearsOf(4, dayStart(TODAY) + 1);
+      await asks().isAnswered();
+      expect(cheers).toEqual([FOURTH]);
+    });
+
+    it("comes with the next answer, when the one on its way is older than the other tab's count", async () => {
+      const { server, page, cheers, otherTabSends, again, asks } = await twoTabs(3);
+      page.set(TODAY, 4);
+      await server.next().failsInside();
+      await again().failsInside();
+      const early = server.next();
+      expect(early.what).toBe("GET");
+      early.reachesTheServer();
+      await otherTabSends();
+      await early.isAnswered();
+      expect(cheers).toEqual([]);
+      await asks().isAnswered();
+      expect(cheers).toEqual([FOURTH]);
+    });
+
+    it("is the other tab's alone after a 429, which says that nothing was done", async () => {
+      const { server, page, cheers, cheersThere, otherTabSends, asks } = await twoTabs(3);
+      page.set(TODAY, 4);
+      await server.next().failsWith(429);
+      await otherTabSends();
+      await asks().isAnswered();
+      expect(cheersThere).toEqual([FOURTH]);
+      expect(cheers).toEqual([]);
+    });
+
+    it("isn't there for the third bottle", async () => {
+      const { server, page, cheers, otherTabSends, asks } = await twoTabs(2);
+      page.set(TODAY, 3);
+      await server.next().losesTheNetwork();
+      expect(await otherTabSends()).toBe("PUT 3");
+      await asks().isAnswered();
+      server.hearsOf(4, now());
+      await asks().isAnswered();
+      expect(cheers).toEqual([]);
+    });
+
+    it("isn't there for a fourth bottle that the other tab has taken back", async () => {
+      const { server, page, cheers, otherTab, otherTabSends, asks } = await twoTabs(3);
+      page.set(TODAY, 4);
+      await server.next().losesTheNetwork();
+      await otherTabSends();
+      otherTab.set(TODAY, 3);
+      await server.next().isAnswered();
+      await asks().isAnswered();
+      expect(server.count()).toBe(3);
+      expect(cheers).toEqual([]);
+    });
+
+    it("isn't there while the other tab's newer count waits, nor once it is taken", async () => {
+      const { server, page, cheers, otherTab, otherTabSends, asks } = await twoTabs(3);
+      page.set(TODAY, 4);
+      await server.next().losesTheNetwork();
+      await otherTabSends();
+      const question = asks();
+      question.reachesTheServer();
+      otherTab.set(TODAY, 3);
+      const takenBack = server.next();
+      await question.isAnswered();
+      expect(cheers).toEqual([]);
+      await takenBack.isAnswered();
+      await server.next().isAnswered();
+      expect(server.count()).toBe(3);
+      expect(cheers).toEqual([]);
+    });
+
+    it("isn't there when another device has a newer count, though that one fills the day too", async () => {
+      const { server, page, cheers, otherTab, asks } = await twoTabs(3);
+      page.set(TODAY, 4);
+      await server.next().losesTheNetwork();
+      server.hearsOf(4, now());
+      otherTab.refresh();
+      await server.next().isAnswered();
+      await server.next().isAnswered();
+      await asks().isAnswered();
+      expect(cheers).toEqual([]);
+    });
   });
 });

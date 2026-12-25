@@ -93,7 +93,10 @@ nothing points back.
   work on the request and do it a moment later. The page doesn't look a second time by itself, and never buys again.
 - **A cheer whose answer was lost** is worked out on the page when the count is sent again (`missedCheer` in the today
   feature's `model.ts`), from the answer that was there before the first try. A 429 says that nothing was done, so after
-  it the server's word counts.
+  it the server's word counts. Another tab may have sent the count first: then the page works the cheer out from its next
+  answer for Today (`cheersSentElsewhere` in `lostCheers.ts`, since 2026-12-25), unless a later count has come for that
+  day. The other tab cheers as well when the count reaches the server through it for the first time. Each count cheers
+  once at most on a page.
 - **Navigation**: a tab bar at the bottom on a phone and the same three pages in the top bar from
   768 px (Today, Plants, Account).
 

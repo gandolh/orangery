@@ -245,7 +245,7 @@ code before it became a brief. Nothing was built.
 - [Task 31](briefs/done/31-a-day-that-fails-no-longer-holds-up-the-other-days.md), A day the server fails on no longer
   holds up the other days: a count the server fails on is set aside for that try, and the counts of the other days go
   up
-- [Task 32](briefs/todo/32-the-plant-cheers-when-another-tab-sent-the-lost-count.md), The plant cheers when another
+- [Task 32](briefs/done/32-the-plant-cheers-when-another-tab-sent-the-lost-count.md), The plant cheers when another
   tab has sent the lost count: the plant cheers for a fourth bottle whose answer was lost, also when another tab sent
   it again
 - [Task 33](briefs/done/33-a-purchase-without-an-answer-in-time-is-not-called-a-failure.md), A purchase without an
@@ -282,3 +282,9 @@ changes. One that comes while the fourth bottle is still unsent goes within a mi
 A count that the server answers with its own 500 is set aside for that try, and the counts of the other days go up. It
 stays on the device with its set time, the waiting line stays, and the next try starts with it again. The checked model
 has the new rule. The stored counts have a file of their own, `web/src/features/today/pending.ts`.
+
+## [2026-12-25] done | Brief 32: the plant cheers when another tab has sent the lost count
+
+The answer to a question for Today is now looked at for a missed cheer too. When another tab has sent the fourth bottle
+whose answer was lost, the page it was tapped on cheers once, with its next answer. A third bottle, a fourth that was
+taken back and a later count bring none.

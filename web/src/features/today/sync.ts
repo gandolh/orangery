@@ -1,6 +1,7 @@
 import { addDays, dayOf, dayStart, type DayWriteResult, type Today } from "@orangery/shared";
 import { asApiError, mayBeDone, type ApiError } from "../../lib/api";
 import type { KeptToday } from "../auth";
+import { cheersSentElsewhere, type Taps } from "./lostCheers";
 import { daysBetween, missedCheer, moveToDay, type Count, type Pending } from "./model";
 import type { PendingStore } from "./pending";
 
@@ -40,7 +41,7 @@ export interface SyncEvents {
   onRefused?(day: string, error: ApiError): void;
   /**
    * A write the server took, with its answer. When the answer to an earlier try of it was lost, the cheer that went with
-   * that one is in this one.
+   * that one is in this one. Another tab may have made the later try: then this comes with the next answer for Today.
    */
   onWritten?(result: DayWriteResult): void;
 }
@@ -133,11 +134,7 @@ export function createDaySync(
   /** How long to wait before the next question while midnight has passed here and not on the server. */
   let serverBehindMs = SERVER_BEHIND_MS;
   const listeners = new Set<() => void>();
-  /**
-   * The count last tapped on this page for each day, by its set time. `before` is the answer that was here when the count
-   * was first sent and the page didn't hear whether the server took it; until then it is null.
-   */
-  const tapped = new Map<string, { setAt: number; before: Today | null }>();
+  const tapped: Taps = new Map();
   /**
    * The counts the server failed on in this run of the loop, one for a day, by set time. They stay stored; the run goes
    * on without them, and the next one starts with them again.
@@ -153,10 +150,11 @@ export function createDaySync(
   }
 
   /**
-   * Takes a count the server has answered off what waits. A newer count for the day stays, and another tab may have
-   * taken this one off already: `dropped` is then false.
+   * Takes a count the server has answered off what waits, and out of `tapped`. A newer count for the day stays, and
+   * another tab may have taken this one off already: `dropped` is then false.
    */
   function takeOff(day: string, count: Count): { pending: Pending; dropped: boolean } {
+    if (tapped.get(day)?.setAt === count.setAt) tapped.delete(day);
     const pending = { ...store.load() };
     const dropped = pending[day]?.setAt === count.setAt;
     if (dropped) {
@@ -286,10 +284,14 @@ export function createDaySync(
   async function fetchOne(): Promise<boolean> {
     refreshWanted = false;
     const askedAt = now();
+    const asked = state.pending;
     try {
       const answer = await transport.fetchToday();
       if (stopped) return false;
-      show(answer, askedAt, store.load());
+      const pending = store.load();
+      show(answer, askedAt, pending);
+      const cheers = cheersSentElsewhere(tapped, answer, asked, pending);
+      for (const cheer of cheers) events.onWritten?.({ today: answer, cheer });
       return true;
     } catch (error) {
       if (stopped) return false;
