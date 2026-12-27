@@ -65,3 +65,29 @@ All settled. None is open.
   unchanged: a reminder still goes at midnight, the next morning, and within a minute of the day being filled on
   another device.
 - `npm run test:e2e` passes, and `npm run check` exits 0.
+
+## Outcome
+
+Built on 2026-12-27 in the commit ending in "(brief 35)". On a day that isn't full, Today looks through the notifications
+when it gets its first answer and when its day changes, and no more. On a full day it looks with every answer, as before.
+
+Lost reminders, of 240 each, in the Chromium of `web/e2e/reminder.spec.ts` with three bottles and the page open. The
+push wasn't waited for, and a `focus` event made the page ask for Today:
+
+| The question came | Before | After |
+|---|---|---|
+| in the moment of the push | 10 | 0 |
+| 1 to 12 ms after it | 2 | 0 |
+
+- **What "lost" means:** the worker had shown the reminder, and the browser's list didn't have it half a second later.
+  The page had closed none of them. Whether such a reminder is still on the screen can't be seen in a headless browser.
+- **Two unit tests in `opening.test.ts`, both seen to fail first.** Ten minutes with three bottles: 11 looks before, one
+  now. The tap that leaves the day short, and the one that takes the fourth bottle back, don't look either.
+- **Four rules were then broken once,** and a test failed for each: a full day looks with every answer, a new day is a
+  reason, taking the fourth bottle back is none, and a short day looks once.
+- **No race test is committed.** Rounds with a burst of questions around the push, four to nine looks each, lost 3 to 5 of
+  60, so a short run would pass on the old code too often.
+- `opening.ts` didn't change: the condition is in `TodayPage.tsx`.
+- The full check and the browser tests ran once for briefs 35 to 37. Brief 37's outcome has the result.
+
+**Not tried:** a phone, a real push service, the image build.

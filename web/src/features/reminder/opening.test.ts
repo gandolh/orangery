@@ -191,6 +191,44 @@ describe("the reminder among the notifications", () => {
     expect([...notifications.keys()]).toEqual([REMINDER]);
   });
 
+  /** Counts how often the page looks: Chromium can drop a reminder that is being shown when it is asked for its list. */
+  async function countLooks() {
+    const registration = (await navigator.serviceWorker.getRegistration()) as ServiceWorkerRegistration;
+    return vi.spyOn(registration, "getNotifications");
+  }
+
+  /** Ten minutes, one at a time: `pass` draws the page once however long it takes. */
+  async function tenMinutes(): Promise<void> {
+    for (let minute = 0; minute < 10; minute += 1) await pass(MINUTE);
+  }
+
+  it("is looked for once in ten minutes on a day with three bottles", async () => {
+    server.bottles.set("2027-03-10", 3);
+    const looks = await countLooks();
+    await open();
+    shows(3);
+    await tenMinutes();
+    expect(server.asked.filter((request) => request === "GET /api/today")).toHaveLength(11);
+    expect(looks).toHaveBeenCalledTimes(1);
+  });
+
+  it("isn't looked for by a tap that leaves the day short, nor by one that takes the fourth bottle back", async () => {
+    const looks = await countLooks();
+    await open();
+    await tapNextBox();
+    shows(3);
+    expect(looks).toHaveBeenCalledTimes(1);
+
+    await tapNextBox();
+    shows(4);
+    const whenFull = looks.mock.calls.length;
+    expect(whenFull).toBeGreaterThan(1);
+    fireEvent.click(screen.getByRole("button", { name: "Bottle 4 of 4, drunk" }));
+    await tenMinutes();
+    shows(3);
+    expect(looks).toHaveBeenCalledTimes(whenFull);
+  });
+
   it("goes the next morning, with nothing drunk yet", async () => {
     notifications.set(REMINDER, { url: "/", at: EIGHT - DAY });
     server.bottles.set("2027-03-10", 0);

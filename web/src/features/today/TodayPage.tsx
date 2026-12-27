@@ -1,5 +1,5 @@
 import { BOTTLES_PER_DAY, isFull, type Today } from "@orangery/shared";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Button } from "../../components/ui/Button";
 import { CloudOffIcon } from "../../components/ui/icons";
 import type { ApiError } from "../../lib/api";
@@ -69,9 +69,15 @@ export function TodayPage() {
     document.title = "Today · Orangery";
   }, []);
 
-  // Each time the sync has something new, not only when the day changes or fills: a reminder can also come to a full day.
+  // A full day looks with each answer, since a reminder can still come to it. A short one looks once: Chromium can drop a
+  // reminder that is being shown when the page asks for the list, and only one of an earlier day has to go from there.
+  const lookedOn = useRef<string | null>(null);
   useEffect(() => {
-    if (today !== null) void closeReminder(today.today, isFull(today.bottles));
+    if (today === null) return;
+    const full = isFull(today.bottles);
+    if (!full && lookedOn.current === today.today) return;
+    lookedOn.current = today.today;
+    void closeReminder(today.today, full);
   }, [today]);
 
   if (today === null) {
