@@ -1,8 +1,8 @@
 import { addDays, dayOf, dayStart, type DayWriteResult, type Today } from "@orangery/shared";
 import { asApiError, mayBeDone, type ApiError } from "../../lib/api";
 import type { KeptToday } from "../auth";
-import { cheersSentElsewhere, type Taps } from "./lostCheers";
-import { daysBetween, missedCheer, moveToDay, type Count, type Pending } from "./model";
+import { cheerSentHere, cheersSentElsewhere, type Taps } from "./lostCheers";
+import { daysBetween, moveToDay, type Count, type Pending } from "./model";
 import type { PendingStore } from "./pending";
 
 export { storedPending, type PendingStore } from "./pending";
@@ -252,8 +252,7 @@ export function createDaySync(
       const result = await transport.sendDay(day, count);
       if (stopped) return false;
       show(result.today, askedAt, takeOff(day, count).pending);
-      const missed = tap?.before ? missedCheer(tap.before, result.today, day) : null;
-      events.onWritten?.({ ...result, cheer: result.cheer ?? missed });
+      events.onWritten?.({ ...result, cheer: cheerSentHere(tapped, tap, result, day) });
       return true;
     } catch (error) {
       if (stopped) return false;
@@ -375,7 +374,7 @@ export function createDaySync(
       const known = store.load();
       const setAt = setTimeFor(day, known);
       const pending = { ...known, [day]: { bottles, setAt } };
-      tapped.set(day, { setAt, before: null });
+      tapped.set(day, { setAt, before: null, played: [] });
       store.save(pending);
       update({ pending });
       void run();

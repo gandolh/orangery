@@ -1,8 +1,10 @@
 import {
+  addDays,
   cheerFor,
   dayStart,
   fullDaysEndingOn,
   isFull,
+  stageOf,
   type Cheer,
   type DayWriteResult,
   type Today,
@@ -24,6 +26,7 @@ import {
 // broken rule is an `it.fails`: it turns red on the day its fix lands, and then loses the `.fails`.
 
 const TODAY = "2027-03-10";
+const TOMORROW = "2027-03-11";
 
 /** How long a test waits for a retry that the page starts by itself. */
 const soon = { timeout: 200, interval: 10 };
@@ -52,7 +55,8 @@ const settle = () => new Promise<void>((resolve) => setTimeout(resolve));
 
 /**
  * A stand-in for the API that holds each request until the test says what becomes of it. Like the real one, it refuses
- * a count that was set before the one it has, and a cheer comes only with the write that filled the day.
+ * a count that was set before the one it has, a cheer comes only with the write that filled the day, and the plant grows
+ * with the full days.
  */
 function heldServer(drunk: Record<string, number> = {}) {
   const counts = new Map(
@@ -60,9 +64,14 @@ function heldServer(drunk: Record<string, number> = {}) {
   );
   const held: HeldRequest[] = [];
   let holding = true;
+  let today = TODAY;
   const bottlesOn = (day: string) => counts.get(day)?.bottles ?? 0;
+  const sill = () => {
+    const fullDays = [...counts.values()].filter(({ bottles }) => isFull(bottles)).length;
+    return { fullDays, stage: stageOf(fullDays) };
+  };
   const answer = (): Today => ({
-    ...todayAnswer(TODAY, "2027-03-01", bottlesOn, fullDaysEndingOn("2027-03-08", bottlesOn)),
+    ...todayAnswer(today, "2027-03-01", bottlesOn, fullDaysEndingOn(addDays(today, -2), bottlesOn), { sill: sill() }),
     setAt: Object.fromEntries([...counts].map(([day, { setAt }]) => [day, setAt])),
   });
 
@@ -105,6 +114,10 @@ function heldServer(drunk: Record<string, number> = {}) {
     /** Another device's count, which was set at `setAt` and has only now reached the server. */
     hearsOf(bottles: number, setAt: number) {
       counts.set(TODAY, { bottles, setAt });
+    },
+    /** Midnight passes on the server. */
+    turnsToTomorrow() {
+      today = TOMORROW;
     },
     /** The oldest request the test hasn't taken yet. */
     next(): HeldRequest {
@@ -149,8 +162,12 @@ afterEach(() => {
 });
 
 /** Every device's clock, right to the millisecond: each look at it is later than the one before. */
-let clock = dayStart(TODAY) + 9 * 3_600_000;
+const NINE = dayStart(TODAY) + 9 * 3_600_000;
+let clock = NINE;
 const now = () => (clock += 1);
+afterEach(() => {
+  clock = NINE;
+});
 
 function openPage(
   server: ReturnType<typeof heldServer>,
@@ -418,6 +435,116 @@ describe("the cheer for a count whose answer was lost", () => {
     await first.isCutOff();
     await again().isAnswered();
     expect(cheers).toEqual([{ kind: "streak", streak: 7 }]);
+  });
+
+  it("is the streak's again for a fourth bottle that was taken back and drunk again", async () => {
+    const { server, page, cheers, again } = await pageWith({ ...SIX_FULL_DAYS, [TODAY]: 3 });
+    for (const bottles of [4, 3]) {
+      page.set(TODAY, bottles);
+      await server.next().isAnswered();
+    }
+    page.set(TODAY, 4);
+    const second = server.next();
+    second.reachesTheServer();
+    await second.isCutOff();
+    await again().isAnswered();
+    expect(cheers).toEqual([
+      { kind: "streak", streak: 7 },
+      { kind: "streak", streak: 7 },
+    ]);
+  });
+
+  describe("with the next day's fourth bottle in between", () => {
+    const STREAK: Cheer = { kind: "streak", streak: 7 };
+    const SPROUT: Cheer = { kind: "new-stage", plant: "mint", stage: "sprout" };
+    const { "2027-03-04": _, ...FIVE_FULL_DAYS } = SIX_FULL_DAYS;
+
+    /**
+     * The fourth bottle is tapped in the evening. The server stores it and fails, and fails on it again each time until
+     * the morning's fourth bottle has gone up.
+     */
+    async function overMidnight(drunk: Record<string, number>, store = browser()) {
+      const opened = await pageWith({ ...drunk, [TODAY]: 3 }, store);
+      const { server, page, cheers, again } = opened;
+      page.set(TODAY, 4);
+      const evening = server.next();
+      evening.reachesTheServer();
+      await evening.failsInside();
+
+      server.turnsToTomorrow();
+      clock += 24 * 3_600_000;
+      await again().failsInside();
+      await server.next().isAnswered();
+      expect(page.state().answer).toMatchObject({ today: TOMORROW, bottles: 0 });
+      page.set(TOMORROW, 4);
+      await server.next().failsInside();
+      expect(cheers).toEqual([]);
+      return { ...opened, morning: server.next() };
+    }
+
+    it.each([
+      ["streak", FIVE_FULL_DAYS, STREAK],
+      ["new stage", { "2027-03-07": 4 }, SPROUT],
+    ])("is the fourth bottle's once the %s has played", async (_name, drunk, big) => {
+      const { server, cheers, again, morning } = await overMidnight(drunk);
+      await morning.isAnswered();
+      expect(cheers).toEqual([big]);
+      await server.next().isAnswered();
+      const evening = again();
+      expect(evening.what).toBe("PUT 4");
+      await evening.isAnswered();
+      expect(cheers).toEqual([big, FOURTH]);
+    });
+
+    it("is the fourth bottle's for the second of two lost answers", async () => {
+      const { server, cheers, again, morning } = await overMidnight(FIVE_FULL_DAYS);
+      morning.reachesTheServer();
+      await morning.failsInside();
+      await server.next().isAnswered();
+      await again().isAnswered();
+      expect(cheers).toEqual([STREAK]);
+      await server.next().isAnswered();
+      expect(cheers).toEqual([STREAK, FOURTH]);
+    });
+
+    it("is the fourth bottle's when a second tab sends the evening's count", async () => {
+      const store = browser();
+      const { server, cheers, again, morning } = await overMidnight(FIVE_FULL_DAYS, store);
+      await morning.isAnswered();
+      await server.next().isAnswered();
+      const evening = (openPage(server, store), server.next());
+      expect(evening.what).toBe("PUT 4");
+      await evening.isAnswered();
+      expect(store.waiting).toEqual({});
+      await server.next().isAnswered();
+      expect(cheers).toEqual([STREAK]);
+      await again().isAnswered();
+      expect(cheers).toEqual([STREAK, FOURTH]);
+    });
+
+    it("is the new stage's when only the morning's fourth bottle has cheered", async () => {
+      const { server, cheers, again, morning } = await overMidnight({ "2027-03-07": 4, "2027-03-08": 4 });
+      await morning.isAnswered();
+      expect(cheers).toEqual([FOURTH]);
+      await server.next().isAnswered();
+      await again().isAnswered();
+      expect(cheers).toEqual([FOURTH, SPROUT]);
+    });
+
+    it("is the server's own each time, also when it repeats one that has played", async () => {
+      const { server, page, cheers, morning } = await overMidnight(FIVE_FULL_DAYS);
+      await morning.isAnswered();
+      await server.next().isAnswered();
+      for (const bottles of [3, 4]) {
+        page.set(TOMORROW, bottles);
+        await server.next().failsInside();
+        const put = server.next();
+        expect(put.what).toBe(`PUT ${bottles}`);
+        await put.isAnswered();
+        await server.next().isAnswered();
+      }
+      expect(cheers).toEqual([STREAK, STREAK]);
+    });
   });
 
   it("is the server's own when the first answer came", async () => {

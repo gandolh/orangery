@@ -1,6 +1,6 @@
 ---
 summary: How Orangery's plants and coins work in code, as built on 2026-12-16. Migration 2 stores only what can't be worked out later (the owned plants, the purchases, the plant on the sill, and on each full day the plant it was credited to); coins, each plant's full days, its stage and the mood are derived on every read, so a late write to yesterday reprices today and an undo takes coins and growth back. The Today answer's garden, GET and POST /api/plants, PUT /api/sill, the three cheer kinds, and PlantPicture as the one place a drawing is picked (every plant's own pixel-art strips since 2026-12-17). Read before touching coins, growth, the shop, the sill or the plant drawings.
-updated: 2026-12-25
+updated: 2026-12-27
 ---
 
 # Plants and coins
@@ -96,7 +96,9 @@ nothing points back.
   it the server's word counts. Another tab may have sent the count first: then the page works the cheer out from its next
   answer for Today (`cheersSentElsewhere` in `lostCheers.ts`, since 2026-12-25), unless a later count has come for that
   day. The other tab cheers as well when the count reaches the server through it for the first time. Each count cheers
-  once at most on a page.
+  once at most on a page. A streak or a new stage that has played since the count was first sent, for the next day's
+  fourth bottle say, doesn't play again: this count then gets the fourth bottle's cheer (since 2026-12-27). Only a cheer
+  that the page works out itself is compared, never the server's own, and one that another tab played isn't known.
 - **Navigation**: a tab bar at the bottom on a phone and the same three pages in the top bar from
   768 px (Today, Plants, Account).
 

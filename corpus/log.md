@@ -315,7 +315,7 @@ code before it became a brief. Nothing was built.
 - [Task 35](briefs/done/35-an-answer-for-today-no-longer-drops-a-reminder-being-shown.md), An answer for Today can't
   drop the evening reminder while it is being shown: on a short day the page looks among the notifications only when
   it opens and when its day changes.
-- [Task 36](briefs/todo/36-a-streak-or-a-new-stage-cheers-once.md), A streak or a new stage cheers once, also when an
+- [Task 36](briefs/done/36-a-streak-or-a-new-stage-cheers-once.md), A streak or a new stage cheers once, also when an
   earlier count is sent again: a cheer for a count whose answer was lost no longer repeats one that has played since.
 - [Task 37](briefs/todo/37-a-tab-that-could-not-ask-gets-its-boxes-from-the-other-tab.md), A tab that couldn't ask for
   Today gets its boxes as soon as another tab has an answer: a tab with no answer yet takes the one another tab was
@@ -326,3 +326,9 @@ code before it became a brief. Nothing was built.
 On a day that isn't full, Today looks among the notifications when it opens and when its day changes, no longer with every
 answer. In desktop Chromium 10 of 240 reminders were lost when the page asked in the moment of the push, and none with the
 change. A full day is looked at with every answer, as before.
+
+## [2026-12-27] done | Brief 36: a streak or a new stage cheers once
+
+When the server stores a fourth bottle and then fails, the page works its cheer out once the count was sent again. It
+could then repeat a streak or a new stage that the next day's fourth bottle had cheered for meanwhile. Now that count
+gets the fourth bottle's cheer.

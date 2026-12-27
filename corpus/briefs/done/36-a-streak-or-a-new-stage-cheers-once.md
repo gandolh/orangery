@@ -69,3 +69,25 @@ All settled. None is open.
 - On a throwaway database with invented counts, the rows after the path are the same on the old and the new page.
 - `check-models.mjs run verify-day-sync` gives every recorded result.
 - `npm run check` exits 0.
+
+## Outcome
+
+Built on 2026-12-27 in the commit ending in "(brief 36)". A count whose answer was lost keeps the cheers that the page
+played since. When the page then works out the same streak or the same new stage for it, it plays the fourth bottle's.
+
+- **The fault was made to happen first.** On the old code both tests saw the big cheer twice: the evening's fourth bottle
+  is stored and answered with a 500, the morning's fourth bottle cheers, and the evening's count goes up again.
+- **Four more tests in that group:** both answers lost, a second tab that sends the evening's count, a new stage that is
+  still to play when only a fourth bottle's cheer has, and the server's own cheer, which plays each time.
+  A fifth, one group up, has a fourth bottle that was taken back and drunk again.
+- **Six rules were then broken once,** and a test in `sync.replay.test.ts` failed for each: a cheer that has played is
+  compared, only the same one counts, the server's own never does, the look for another tab's count compares too, a cheer
+  the page worked out is written down as well, and what played before the first try doesn't count.
+- **The stand-in server of those tests** has a midnight and a plant that grows now. No test that was there changed.
+- `check-models.mjs sync verify-day-sync` gave every recorded result. A first run on a busy machine had two configs past
+  the 120 seconds. The model itself didn't change.
+- The full check, the browser tests and the comparison of the rows in the database ran once for briefs 35 to 37. Brief
+  37's outcome has the results.
+
+**Still so, read in the code and not tried:** when the evening's bottle made the new stage and the morning's the streak,
+the streak plays and the evening's count gets the fourth bottle's cheer. The new stage isn't cheered.

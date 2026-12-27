@@ -8,7 +8,7 @@ tags: [web]
 # What briefs 31 and 32 left
 
 Promoted on 2026-12-27 to [task 35](../briefs/done/35-an-answer-for-today-no-longer-drops-a-reminder-being-shown.md),
-[task 36](../briefs/todo/36-a-streak-or-a-new-stage-cheers-once.md) and [task
+[task 36](../briefs/done/36-a-streak-or-a-new-stage-cheers-once.md) and [task
 37](../briefs/todo/37-a-tab-that-could-not-ask-gets-its-boxes-from-the-other-tab.md).
 
 Read in the code or measured in a test, none of them seen in the app.
