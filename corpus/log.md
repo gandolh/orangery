@@ -305,3 +305,18 @@ has two people in one browser now, and `web/e2e/two-people.spec.ts` walks them.
 
 `server/vendor/ward/` and `web/vendor/ward/` hold ward-auth 1.4.0, byte for byte the libraries repository's copy. No
 code of Orangery changed: its one public route is named by its pattern. It deploys with the next change.
+
+## [2026-12-27] todo | Tasks 35 to 37 filed: the open todos become briefs
+
+The owner had the Backlog's open todos read on 2026-12-27 and asked for every item to be built, with two rules: stored
+data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
+code before it became a brief. Nothing was built.
+
+- [Task 35](briefs/todo/35-an-answer-for-today-no-longer-drops-a-reminder-being-shown.md), An answer for Today can't
+  drop the evening reminder while it is being shown: on a short day the page looks among the notifications only when
+  it opens and when its day changes.
+- [Task 36](briefs/todo/36-a-streak-or-a-new-stage-cheers-once.md), A streak or a new stage cheers once, also when an
+  earlier count is sent again: a cheer for a count whose answer was lost no longer repeats one that has played since.
+- [Task 37](briefs/todo/37-a-tab-that-could-not-ask-gets-its-boxes-from-the-other-tab.md), A tab that couldn't ask for
+  Today gets its boxes as soon as another tab has an answer: a tab with no answer yet takes the one another tab was
+  given, and the model has a config with two tabs for it.
