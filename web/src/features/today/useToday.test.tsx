@@ -110,6 +110,90 @@ it("doesn't ask again because another tab was given an answer", async () => {
   expect(asked).toBe(1);
 });
 
+describe("two tabs that open together", () => {
+  const MINUTE = 60_000;
+  /** What was drunk, how often the tabs have asked together, and what becomes of each question before it is answered. */
+  let server: { bottles: number; asked: number; before: (question: number) => Promise<void> };
+
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const shows = (name: string, text: string) =>
+    expect(within(screen.getByRole("region", { name })).getByText(text)).toBeDefined();
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NINE });
+    server = { bottles: 2, asked: 0, before: async () => undefined };
+    vi.stubGlobal("fetch", async () => {
+      server.asked += 1;
+      await server.before(server.asked);
+      return Response.json(todayAnswer(TODAY, "2027-03-01", () => server.bottles));
+    });
+    // A browser tells the other tabs of each change, a moment later. Here both share one window, so the tab that made it
+    // hears of it too.
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+      const changed = this.getItem(key) !== value;
+      setItem.call(this, key, value);
+      if (changed) setTimeout(() => window.dispatchEvent(new StorageEvent("storage", { key })), 1);
+    });
+  });
+
+  /** The path the model found: the second tab's question fails, and then the first tab's is answered. */
+  async function openWithTheSecondFailing() {
+    server.before = async (question) => {
+      if (question === 1) throw new TypeError("offline");
+    };
+    render(<Tab name="second" />);
+    await pass(0);
+    render(<Tab name="first" />);
+    await pass(0);
+    shows("first", "2 bottles");
+    shows("second", "Loading");
+  }
+
+  it("gives the one that couldn't ask its boxes at once, without another question", async () => {
+    await openWithTheSecondFailing();
+    await pass(1);
+    shows("second", "2 bottles");
+    expect(server.asked).toBe(2);
+  });
+
+  it("lets that one ask again after its 30 seconds", async () => {
+    await openWithTheSecondFailing();
+    server.bottles = 3;
+    await pass(29_000);
+    shows("second", "2 bottles");
+    await pass(1000);
+    shows("second", "3 bottles");
+    expect(server.asked).toBe(3);
+  });
+
+  it("asks 23 times in ten minutes: once a minute each, both at the start, and once after the failure", async () => {
+    await openWithTheSecondFailing();
+    await pass(10 * MINUTE);
+    expect(server.asked).toBe(23);
+  });
+
+  it("asks 22 times in ten minutes when the first answer finds the other question on its way", async () => {
+    const answers: (() => void)[] = [];
+    server.before = (question) => (question > 2 ? Promise.resolve() : new Promise((resolve) => answers.push(resolve)));
+    render(
+      <>
+        <Tab name="first" />
+        <Tab name="second" />
+      </>,
+    );
+    await pass(0);
+    answers[0]?.();
+    await pass(1);
+    shows("first", "2 bottles");
+    shows("second", "Loading");
+    answers[1]?.();
+    await pass(10 * MINUTE);
+    shows("second", "2 bottles");
+    expect(server.asked).toBe(22);
+  });
+});
+
 describe("a page left on the screen", () => {
   const MINUTE = 60_000;
   /** What another device has drunk, and how often this page has asked. */

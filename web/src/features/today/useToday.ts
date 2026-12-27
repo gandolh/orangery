@@ -62,8 +62,8 @@ export interface TodayHandle {
  * Today for the owner, kept in step with the server: counts set offline wait on this device (one per day)
  * and go up when the page is back online, is shown again or next opens; past midnight the page moves to the new day.
  * While it is on the screen it asks again every minute, and when its window gets the focus. Tabs share what waits: a tap
- * in one shows in the others. Until the session is checked nothing is sent, and the boxes
- * come from the last answer this browser was given.
+ * in one shows in the others, and one whose first question failed takes the answer another is given. Until the session is
+ * checked nothing is sent, and the boxes come from the last answer this browser was given.
  */
 export function useToday({ username, checked }: Owner): TodayHandle {
   const [state, setState] = useState<SyncState>(NOTHING_YET);
@@ -81,10 +81,11 @@ export function useToday({ username, checked }: Owner): TodayHandle {
       },
     };
     let asking = false;
+    let onlyLooking = false;
     // Another tab may have signed out, or signed someone else in, since this page was told whose it is. A request would
     // then go under that session, so none does until the session has been asked again.
     const stillMayAsk = () => {
-      if (!mayAsk.current) return false;
+      if (onlyLooking || !mayAsk.current) return false;
       if (isStillOwner(username)) return true;
       if (!asking) {
         asking = true;
@@ -117,10 +118,19 @@ export function useToday({ username, checked }: Owner): TodayHandle {
       keepTime();
       if (document.visibilityState === "visible") current.refresh();
     };
+    // A sync that may not ask shows the kept answer. For this one step that goes for a page that may, so no request
+    // leaves; its timer asks again later as it would have.
+    const lookAtKept = () => {
+      onlyLooking = true;
+      current.refresh();
+      onlyLooking = false;
+    };
     // The browser sends this to every other tab when one changes localStorage. The kept answer is for a page that may
-    // not ask: two that may would make each other ask without end.
+    // not ask, or whose question failed before it had an answer. That ends with the look, which gives it one. Two tabs
+    // that followed each other's answers by asking would make each other ask without end.
     const changedElsewhere = (event: StorageEvent) => {
-      if (event.key === key || (event.key === TODAY_KEY && !mayAsk.current)) current.refresh();
+      if (event.key === key) current.refresh();
+      else if (event.key === TODAY_KEY && (!mayAsk.current || current.state().loadError !== null)) lookAtKept();
     };
     window.addEventListener("online", current.refresh);
     window.addEventListener("storage", changedElsewhere);

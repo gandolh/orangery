@@ -317,7 +317,7 @@ code before it became a brief. Nothing was built.
   it opens and when its day changes.
 - [Task 36](briefs/done/36-a-streak-or-a-new-stage-cheers-once.md), A streak or a new stage cheers once, also when an
   earlier count is sent again: a cheer for a count whose answer was lost no longer repeats one that has played since.
-- [Task 37](briefs/todo/37-a-tab-that-could-not-ask-gets-its-boxes-from-the-other-tab.md), A tab that couldn't ask for
+- [Task 37](briefs/done/37-a-tab-that-could-not-ask-gets-its-boxes-from-the-other-tab.md), A tab that couldn't ask for
   Today gets its boxes as soon as another tab has an answer: a tab with no answer yet takes the one another tab was
   given, and the model has a config with two tabs for it.
 
@@ -332,3 +332,9 @@ change. A full day is looked at with every answer, as before.
 When the server stores a fourth bottle and then fails, the page works its cheer out once the count was sent again. It
 could then repeat a streak or a new stage that the next day's fourth bottle had cheered for meanwhile. Now that count
 gets the fourth bottle's cheer.
+
+## [2026-12-27] done | Brief 37: a tab that couldn't ask gets its boxes from the other tab
+
+A tab whose first question for Today failed shows the answer that another tab was given, as soon as the browser tells it,
+and asks nothing for that. Before, it had nothing to tap for up to half a minute. The checked model of the day sync has two
+more runs, with two tabs: `today-tabs-boxes` holds, and `no-boxes-tabs` keeps the old code and breaks.

@@ -16,6 +16,7 @@
     "DaySync.today-left-lost.cfg": "holds",
     "DaySync.today-tabs.cfg": "holds",
     "DaySync.today-tabs-order.cfg": "holds",
+    "DaySync.today-tabs-boxes.cfg": "holds",
     "DaySync.today-unsent.cfg": "holds",
     "DaySync.today-old-count.cfg": "holds",
     "DaySync.today-failing-day.cfg": "holds",
@@ -29,6 +30,7 @@
     "DaySync.refused-get.cfg": "WhatWaitsIsSent",
     "DaySync.yesterdays-boxes.cfg": "TapCountsForItsDay",
     "DaySync.no-boxes.cfg": "OpensWithoutASignal",
+    "DaySync.no-boxes-tabs.cfg": "OpensWithoutASignal",
     "DaySync.held-up.cfg": "OneDayHoldsUpNoOther",
     "DaySync.no-check.cfg": "NoCountIsLost",
     "DaySync.no-name.cfg": "NoCountIsLost",
@@ -53,12 +55,12 @@
     "code": {
       "web/src/features/today/sync.ts": "9917af67b2b36a1737f8a6b1eb9e1ba16cdc593b",
       "web/src/features/today/pending.ts": "c04f552076e05bd2e18bae8080b2d3df6aedcecc",
-      "web/src/features/today/useToday.ts": "00225911e5d37e23b49583b262bd996c86323b2d",
+      "web/src/features/today/useToday.ts": "22bd8a334fc5e395f81a3f24fd0e0369f7c48f53",
       "server/src/features/days/routes.ts": "2c4da9e984e12074bec66f2fbb0e50e583314962",
       "server/src/features/days/today.ts": "18b9897f8c32bab4fffad121dcbd55600121a397",
       "server/src/features/days/store.ts": "2494da0ed75e6580dd730d74a154a9e501e39ce1",
       "server/src/plugins/auth/guard.ts": "699810c01703f271ca6e4ecd057715a5971d9618"
     },
-    "model": "f6aefc484f2f525919a7a39b4dca2a0087399e84c2da051d1eb617906b85c32e"
+    "model": "5946ffeb3396f969711720aa234febf8fe542810465337cb5aba85a24326228e"
   }
 }

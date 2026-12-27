@@ -35,6 +35,8 @@ CONSTANTS
   Remembers,          \* a page that has no answer yet and can't ask starts from the last one a page of
                       \* this device was given
   SetsAside,          \* a count the server failed on is set aside for this run of the loop, and the others go on
+  HearsKept,          \* a page whose question failed before it had an answer takes the one another tab is given, when
+                      \* the browser tells it of it (the storage event)
   NamesOwner          \* a request names the person its page is drawn for. The server refuses it when the session is
                       \* somebody else's, and the page keeps the count and tries again later
 
@@ -42,8 +44,9 @@ VARIABLES
   today,    \* the server's Bucharest day
   server,   \* [day -> [n, b, by]]  the days table: b bottles, set by tap n; by is who sent it
   stored,   \* [device -> [day -> [n, b]]]  localStorage, "orangery.pending.<username>"
-  page,     \* [page -> its createDaySync: life, pend, answer, req, wanted, timer, event, aside], and gaveUp for
-            \* the rules: TRUE while its loop stands still because the server failed
+  page,     \* [page -> its createDaySync: life, pend, answer, req, wanted, timer, event, news, aside], and gaveUp for
+            \* the rules: TRUE while its loop stands still because the server failed. event and news are storage
+            \* events on their way, for what waits and for the kept answer
   taps,     \* how many taps so far: tap n is newer than tap n - 1
   adrift,   \* requests that no page waits for any more
   kept,     \* [device -> answer]  localStorage, "orangery.today": the last answer a page was given
@@ -67,7 +70,7 @@ NothingWaits == [d \in AllDays |-> NoCount]
 NoAnswer == [day |-> 0, b |-> [d \in AllDays |-> 0]]
 NoRequest == [kind |-> "none", day |-> 0, n |-> 0, b |-> 0, at |-> "", reply |-> "", answer |-> NoAnswer]
 Closed == [life |-> "closed", pend |-> NothingWaits, answer |-> NoAnswer, req |-> NoRequest,
-           wanted |-> FALSE, timer |-> FALSE, event |-> FALSE, aside |-> {}, gaveUp |-> FALSE]
+           wanted |-> FALSE, timer |-> FALSE, event |-> FALSE, news |-> FALSE, aside |-> {}, gaveUp |-> FALSE]
 
 (* The taps that are still the last on their device, of those given. *)
 StillLast(set) == {n \in set : \E v \in Devices, d \in AllDays : last[v][d].n = n}
@@ -105,14 +108,28 @@ Loop(p, pg) ==
   THEN [WentOffline(p, pg) EXCEPT !.gaveUp = TRUE]
   ELSE [pg EXCEPT !.req = NoRequest, !.aside = {}]
 
-(* A new run starts with every count again. *)
-Run(p, pg) == IF pg.req.kind # "none" THEN pg ELSE Loop(p, [pg EXCEPT !.aside = {}, !.gaveUp = FALSE])
+(* A new run starts with every count again. Whichever way its request ends, the page then has an answer, so a storage *)
+(* event for the kept one that is still on its way changes nothing any more.                                         *)
+Run(p, pg) == IF pg.req.kind # "none" THEN pg ELSE Loop(p, [pg EXCEPT !.aside = {}, !.gaveUp = FALSE, !.news = FALSE])
 
 (* show() and cameOnline(): the timer goes on while a count that was set aside waits. *)
 TimerAfter(pg) == pg.timer /\ Aside(pg) # {}
 
-(* show(): the answer is on the page, and is kept for the next one. *)
-Keep(p, answer) == kept' = [kept EXCEPT ![Device(p)] = answer]
+(* show(): the answer is on the page, and is kept for the next one. The pages go on as after. Another tab gets a  *)
+(* storage event. It is left out for a tab that does nothing with it, having an answer, and for one with a request *)
+(* out: that one may ask once more afterwards, which PageWakes does at any step.                                  *)
+Keep(p, answer, after) ==
+  /\ kept' = [kept EXCEPT ![Device(p)] = answer]
+  /\ page' = [q \in Pages |->
+       IF /\ HearsKept
+          /\ q # p
+          /\ after[q].life = "open"
+          /\ after[q].answer.day = 0
+          /\ after[q].req.kind = "none"
+          /\ Device(q) = Device(p)
+          /\ answer # kept[Device(p)]
+       THEN [after[q] EXCEPT !.news = TRUE]
+       ELSE after[q]]
 
 (* ask(): what waits is read again, and the loop runs up to a new Today. *)
 Ask(p, pg) == Run(p, [pg EXCEPT !.pend = Known(p), !.wanted = TRUE])
@@ -121,16 +138,19 @@ Ask(p, pg) == Run(p, [pg EXCEPT !.pend = Known(p), !.wanted = TRUE])
 Refresh(p, pg) == Ask(p, IF MovesFirst THEN MoveOn(pg) ELSE pg)
 
 (* store.save(map), then the page goes on as pg. Another tab gets a storage event. *)
+Saved(p, map, pg) ==
+  [q \in Pages |->
+    IF q = p THEN pg
+    ELSE IF /\ ReadsStoreFirst
+            /\ page[q].life = "open"
+            /\ Device(q) = Device(p)
+            /\ map # stored[Device(p)]
+    THEN [page[q] EXCEPT !.event = TRUE]
+    ELSE page[q]]
+
 Save(p, map, pg) ==
   /\ stored' = [stored EXCEPT ![Device(p)] = map]
-  /\ page' = [q \in Pages |->
-       IF q = p THEN pg
-       ELSE IF /\ ReadsStoreFirst
-               /\ page[q].life = "open"
-               /\ Device(q) = Device(p)
-               /\ map # stored[Device(p)]
-       THEN [page[q] EXCEPT !.event = TRUE]
-       ELSE page[q]]
+  /\ page' = Saved(p, map, pg)
 
 Init ==
   /\ today = 1
@@ -207,6 +227,13 @@ StorageEvent(p) ==
   /\ page' = [page EXCEPT ![p] = Refresh(p, [page[p] EXCEPT !.event = FALSE])]
   /\ UNCHANGED <<today, server, stored, taps, adrift, kept, rules>>
 
+(* changedElsewhere() for the kept answer: a page without one takes it and asks nothing, and its timer goes on. *)
+KeptEvent(p) ==
+  /\ page[p].life = "open"
+  /\ page[p].news
+  /\ page' = [page EXCEPT ![p] = MoveOn([@ EXCEPT !.news = FALSE, !.answer = kept[Device(p)], !.wanted = TRUE])]
+  /\ UNCHANGED <<today, server, stored, taps, adrift, kept, rules>>
+
 (* sendOne(), the server took the count. *)
 SendAccepted(p) ==
   LET pg == page[p]
@@ -220,10 +247,11 @@ SendAccepted(p) ==
      /\ r.reply = "ok"
      /\ IF stopped /\ StopIsFinal
         THEN page' = [page EXCEPT ![p] = Closed] /\ UNCHANGED <<stored, kept, taken, lateWrite>>
-        ELSE /\ Save(p, map, IF stopped THEN Closed
-                             ELSE Loop(p, [pg EXCEPT !.pend = map, !.answer = r.answer,
-                                                     !.timer = TimerAfter([pg EXCEPT !.pend = map])]))
-             /\ Keep(p, r.answer)
+        ELSE /\ stored' = [stored EXCEPT ![Device(p)] = map]
+             /\ Keep(p, r.answer, Saved(p, map,
+                  IF stopped THEN Closed
+                  ELSE Loop(p, [pg EXCEPT !.pend = map, !.answer = r.answer,
+                                          !.timer = TimerAfter([pg EXCEPT !.pend = map])])))
              \* A newer tap back to the same number of bottles is dropped too: fine while the server has them.
              /\ taken' = IF drops /\ known[r.day].b = r.b /\ server[r.day].b = r.b
                          THEN taken \cup StillLast({known[r.day].n}) ELSE taken
@@ -268,11 +296,11 @@ FetchAnswered(p) ==
   LET pg == page[p]
   IN /\ pg.req.kind = "fetch"
      /\ pg.req.reply = "ok"
-     /\ page' = [page EXCEPT ![p] =
-          IF pg.life = "stopped" THEN Closed
-          ELSE Loop(p, [pg EXCEPT !.pend = Known(p), !.answer = pg.req.answer,
-                                  !.timer = TimerAfter([pg EXCEPT !.pend = Known(p)])])]
-     /\ IF pg.life = "stopped" THEN UNCHANGED kept ELSE Keep(p, pg.req.answer)
+     /\ IF pg.life = "stopped"
+        THEN page' = [page EXCEPT ![p] = Closed] /\ UNCHANGED kept
+        ELSE Keep(p, pg.req.answer, [page EXCEPT ![p] =
+               Loop(p, [pg EXCEPT !.pend = Known(p), !.answer = pg.req.answer,
+                                  !.timer = TimerAfter([pg EXCEPT !.pend = Known(p)])])])
      /\ UNCHANGED <<today, server, stored, taps, adrift, rules>>
 
 (* fetchOne(), refused or with an answer the page can't use. Without AsksAgain nothing starts the loop again. *)
@@ -424,6 +452,7 @@ Next ==
   \/ \E p \in Pages : PageWakes(p)
   \/ \E p \in Pages : MidnightTimer(p)
   \/ \E p \in Pages : StorageEvent(p)
+  \/ \E p \in Pages : KeptEvent(p)
   \/ \E p \in Pages : SendAccepted(p)
   \/ \E p \in Pages : SendRefused(p)
   \/ \E p \in Pages : SendFailed(p)
@@ -485,10 +514,17 @@ StoppedPageIsSilent == ~lateWrite
 (* 5. A tap counts for the day it is made on. *)
 TapCountsForItsDay == ~strayTap
 
-(* 6. A page that can't ask the server has boxes to tap, if a page of this device was ever given an answer. *)
+(* 6. A page that can't ask the server has boxes to tap, if a page of this device was ever given an answer. A page *)
+(* with a request out is asking: whichever way that ends, it has boxes then.                                      *)
 OpensWithoutASignal ==
   \A p \in Pages :
-    page[p].life = "open" /\ page[p].timer /\ kept[Device(p)].day # 0 => page[p].answer.day # 0
+    LET pg == page[p]
+    IN /\ pg.life = "open"
+       /\ pg.timer
+       /\ pg.req.kind = "none"
+       /\ ~pg.news
+       /\ kept[Device(p)].day # 0
+       => pg.answer.day # 0
 
 (* 7. A page that stops because the server failed on one day has tried every count that waits. *)
 OneDayHoldsUpNoOther ==

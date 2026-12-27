@@ -66,3 +66,40 @@ All settled. None is open.
 - `check-models.mjs run verify-day-sync` gives every recorded result, the old ones unchanged.
 - Seen in a real browser with two tabs and a server on this machine that refuses the second tab's first question.
 - `npm run check` exits 0.
+
+## Outcome
+
+Built on 2026-12-27 in the commit ending in "(brief 37)". A page whose question failed before it had an answer shows the
+kept one as soon as the browser says that another tab was given it. It asks nothing for that, and its own next question
+comes after its 30 seconds as before.
+
+- **The model broke first.** `OpensWithoutASignal` with two tabs, on the code of the day before: both tabs open, the question
+  of one loses the network, the other's is answered and kept, and the first has nothing to tap. `no-boxes-tabs` keeps that
+  code (`HearsKept` is `FALSE`), and `today-tabs-boxes` holds. `check-models.mjs sync verify-day-sync` gave every recorded
+  result, the old ones unchanged.
+- **The rule leaves out one page more than the brief says:** besides one whose event is still to come, one with a request
+  out. TLC found it: a tab that is shown again asks at once, and the event comes while it asks. The page can't look then,
+  since `sync.ts` wasn't to change. It has boxes when that request ends, whichever way.
+- **The replay is in `useToday.test.tsx`,** not in `sync.replay.test.ts`: the fix is in `useToday.ts`, and a test of
+  `createDaySync` alone doesn't run it. It failed on the old code, and so did the one for the question after 30 seconds.
+- **The questions of two tabs in ten minutes** are 23 when the second one's first fails, and 22 when both ask at once. Both
+  numbers are the same on the old code.
+- **The look waits for the first question to fail.** Looking as soon as a page has no answer, as the brief has it, made a
+  tab that was still asking ask twice.
+- **Six rules were then broken once,** and a test failed for each: the page looks, it doesn't ask for it, it doesn't look
+  while its first question is out, a page with an answer doesn't follow, the page asks again later, and a page that may
+  not ask follows as before.
+
+**In a real browser** (Chromium, the built page, a throwaway database), on the old and the new code:
+
+| Walk | Old | New |
+|---|---|---|
+| Two tabs, the server refuses the second one's first question, then answers the first | "Try again" until its next question, 30 seconds after the refusal | boxes at once, and the same next question |
+| Brief 36: the evening's fourth bottle goes up again after the morning's | "7 full days in a row." twice | "7 full days in a row.", then "All four bottles. The mint is happy." |
+
+The rows in the database after the second walk are the same on both.
+
+**For briefs 35 to 37 together:** `npm run check` exits 0, and `npm run test:e2e` has 37 passed and the 2 picture tests
+skipped, as always without their setting.
+
+**Not tried:** a phone, two real windows side by side, the image build.

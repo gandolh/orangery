@@ -1,6 +1,6 @@
 ---
 summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only, refuses other days with day_closed and refuses a count set before the stored one with older_count; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move, by the server's answer or by the page itself when it wakes or is tapped on a day that is over; the page that opens without a signal on the last answer this browser was given, sends nothing until the session is checked and forgets everything but the waiting counts on a sign-out; and what the checked model of the sync found (five orders of steps that lost or replaced a count or left it unsent, all fixed). The Today answer also carries the garden (plants.md). Read before touching the boxes, the week strip, the streak or the sync.
-updated: 2026-12-25
+updated: 2026-12-27
 ---
 
 # The tracker
@@ -130,9 +130,9 @@ entries, read and written only by `web/src/features/auth/remembered.ts`:
 
 **When the session can't be checked** (no network, or a status of 500 and up), the sign-in gate gives the pages the
 remembered owner. Today starts from the remembered answer, moved to today by the same rule as at midnight (below), with
-the waiting counts on top. A page whose session is fine but whose first request fails starts from it too. A page that can
-ask waits for the server's answer instead of showing the old one first, so a tap right after opening doesn't count from
-an old number.
+the waiting counts on top. A page whose session is fine but whose first request fails starts from it too, or from the one
+another tab is given later (since 2026-12-27); it asks again after its 30 seconds. A page that can ask waits for the
+server's answer instead of showing the old one first, so a tap right after opening doesn't count from an old number.
 
 **Until the session is checked, Today sends nothing** (`mayAsk` in `sync.ts`). The counts wait, and go up when the check
 says that the same owner is still signed in. If it is someone else, the page becomes that person's, and the first one's

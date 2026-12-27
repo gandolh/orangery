@@ -35,8 +35,9 @@ owner's again, so any request can find it so (`ArrivesAsTheirs`). A request name
 for the first five rules. `no-name` and `no-name-boxes` test the model itself: they set `NamesOwner` to `FALSE`, and a
 rule has to break.
 
-The code broke each of the first six rules in some order. Each path is a test in
-`web/src/features/today/sync.replay.test.ts`, which was marked `it.fails` until its brief was built. None is left.
+The code broke each of the first seven rules in some order. Each path is a test in
+`web/src/features/today/sync.replay.test.ts`, which was marked `it.fails` until its brief was built. None is left. The
+path of `no-boxes-tabs` is in `useToday.test.tsx`, because its fix is in `useToday.ts`.
 
 ### Fixed
 
@@ -106,6 +107,16 @@ It stays as a config that breaks `OpensWithoutASignal`:
 |---|---|
 | `no-boxes` | Orangery was opened again without a network, and there was nothing to tap |
 
+A page whose question failed before it had an answer takes the one another tab is given, as soon as the browser tells it
+(`HearsKept`, [brief 37](../../../corpus/briefs/done/37-a-tab-that-could-not-ask-gets-its-boxes-from-the-other-tab.md)).
+It asks nothing for that. `today-tabs-boxes` holds: two tabs and the same rule. The rule leaves out a page whose event is
+still to come, and one with a request out, which is asking and has boxes whichever way that ends. The old code stays as a
+config that breaks it:
+
+| Config | What happened |
+|---|---|
+| `no-boxes-tabs` | Two tabs were opened. The question of one lost the network, and the other's was answered. The first had nothing to tap until its next try, half a minute later |
+
 A count the server itself failed on (a 500 with the code `internal`) is set aside for this run of the loop, and the other
 days go up (`SetsAside`, [brief 31](../../../corpus/briefs/done/31-a-day-that-fails-no-longer-holds-up-the-other-days.md)).
 `FailsOn` has the days whose writes the server may fail on, before or after it stored the count. `today-failing-day` holds.
@@ -150,7 +161,7 @@ The first needs Java 11 or later and takes one to three minutes. It downloads TL
 ## What it covers, and what it doesn't
 
 - One page, two tabs of one browser, or two devices; not two tabs and a second device at once. Three taps in all, two
-  in `fixed-devices`, `today-tabs`, `today-two-people-tabs`, `today-tabs-order` and `own-copies`. Days have one or two
+  in `fixed-devices`, `today-tabs`, `today-tabs-boxes`, `today-two-people-tabs`, `today-tabs-order` and `own-copies`. Days have one or two
   boxes instead of four, and
   there is one day or three. Two tabs with two boxes and three taps hold too, but take over a minute, so a busy machine
   passes the 120 seconds a config may run.
