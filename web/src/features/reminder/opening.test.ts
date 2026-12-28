@@ -17,7 +17,19 @@ const REMINDER = "orangery-reminder";
 const ENDPOINT = "https://push.example/this-phone";
 
 /** The server: how it answers about the session, what was drunk on each day, and what it was asked. */
-let server: { up: boolean; pushFails: boolean; bottles: Map<string, number>; asked: string[]; saved: unknown[] };
+let server: {
+  up: boolean;
+  pushFails: boolean;
+  bottles: Map<string, number>;
+  asked: string[];
+  saved: unknown[];
+  /** The name on each request that saved a device. */
+  savedFor: (string | null)[];
+  /** Whose the session is. */
+  user: string;
+  /** What an answer with the key waits for, or null. */
+  beforeKey: Promise<void> | null;
+};
 /** The browser: the tags among its notifications, with what the worker stored in each. */
 let notifications: Map<string, unknown>;
 
@@ -26,7 +38,7 @@ function answer(method: string, path: string, body: unknown): Response {
   const readToday = () => todayAnswer(today, "2027-03-01", (day) => server.bottles.get(day) ?? 0);
   if (path === "/auth/session") {
     return Response.json({
-      user: { id: "ana", username: "ana", role: "admin", hasPassword: true },
+      user: { id: server.user, username: server.user, role: "admin", hasPassword: true },
       session: { origin: "local", expiresAt: EIGHT + 30 * DAY },
       ward: { enabled: false, linked: false },
     });
@@ -83,12 +95,23 @@ beforeAll(() => import("../../App"), 60_000);
 
 beforeEach(() => {
   vi.useFakeTimers({ now: HALF_PAST });
-  server = { up: true, pushFails: false, bottles: new Map(), asked: [], saved: [] };
+  server = {
+    up: true,
+    pushFails: false,
+    bottles: new Map(),
+    asked: [],
+    saved: [],
+    savedFor: [],
+    user: "ana",
+    beforeKey: null,
+  };
   notifications = new Map();
-  vi.stubGlobal("fetch", async (url: string, { method = "GET", body }: RequestInit) => {
+  vi.stubGlobal("fetch", async (url: string, { method = "GET", body, headers }: RequestInit) => {
     const path = url.replace("/orangery-api", "");
     server.asked.push(`${method} ${path}`);
     if (!server.up) throw new TypeError("offline");
+    if (path === "/api/push/key") await server.beforeKey;
+    if (path === "/api/push/subscriptions") server.savedFor.push(new Headers(headers).get("x-orangery-owner"));
     return answer(method, path, typeof body === "string" ? JSON.parse(body) : undefined);
   });
 });
@@ -292,6 +315,25 @@ describe("this browser's place on the server's list", () => {
     server.up = true;
     await pass(MINUTE);
     expect(server.saved).toEqual([saved]);
+  });
+
+  it("is saved for the person whose page asked, though the page is somebody else's by then", async () => {
+    browser();
+    let keyComes = () => {};
+    server.beforeKey = new Promise((resolve) => (keyComes = resolve));
+    await open();
+    expect(server.saved).toEqual([]);
+
+    // Bogdan has signed in in another tab. His page asks for itself, and is answered first.
+    server.beforeKey = null;
+    server.user = "bogdan";
+    localStorage.setItem("orangery.owner", JSON.stringify("bogdan"));
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "orangery.owner" })));
+    await pass(0);
+    expect(server.savedFor).toEqual(["bogdan"]);
+    keyComes();
+    await pass(0);
+    expect(server.savedFor).toEqual(["bogdan", "ana"]);
   });
 
   it("isn't asked about in a browser that never allowed the reminder", async () => {

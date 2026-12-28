@@ -3,7 +3,7 @@ import { useWardResult, type AuthError } from "../../../vendor/ward/ward-auth-re
 import { apiRequest, currentPageOwner, isApiError } from "../../lib/api";
 import { accountMessage, authClient, forgetRemembered, isStillOwner } from "../auth";
 import { navigate, pathFor } from "../../router";
-import { push } from "../reminder";
+import { pushFor } from "../reminder";
 
 export class AccountActionError extends Error {
   readonly code: AuthError["code"];
@@ -22,13 +22,13 @@ export async function linkWard(currentPassword: string): Promise<void> {
 /** How long a sign-out waits to hear whose the session is. The removal of the device takes as long at most. */
 const ASK_MS = 2_000;
 
-/** Whether the server says that the session is somebody else's than the page's owner. No clear answer in time is a no. */
-async function isSomebodyElses(): Promise<boolean> {
+/** Whether the server says that the session is somebody else's than `owner`'s. No clear answer in time is a no. */
+async function isSomebodyElses(owner: string): Promise<boolean> {
   const limit = new AbortController();
   const timer = setTimeout(() => limit.abort(), ASK_MS);
   try {
-    // Every request names the page's owner, and this is the lightest one. What it answers isn't used.
-    await apiRequest("/api/push/key", { signal: limit.signal });
+    // Every request names a person, and this is the lightest one. What it answers isn't used.
+    await apiRequest("/api/push/key", { signal: limit.signal, owner });
     return false;
   } catch (error) {
     return isApiError(error, "other_account");
@@ -43,7 +43,7 @@ export async function signOut(): Promise<void> {
   // First, so that nothing is left if the page is closed now or an answer below is lost. What is remembered of somebody
   // else stays.
   if (owner === null || isStillOwner(owner)) forgetRemembered();
-  if (owner !== null && (await isSomebodyElses())) {
+  if (owner !== null && (await isSomebodyElses(owner))) {
     // The refusal has the gate ask who it is, and this waits for the same answer. That person starts at Today: here, a
     // second press would find their own "Sign out".
     const session = await authClient().refresh();
@@ -51,7 +51,7 @@ export async function signOut(): Promise<void> {
     return;
   }
   // Before logout(), because forgetting the device on the server needs the session.
-  await forgetPush(push);
+  await forgetPush(pushFor(owner));
   const result = await authClient().logout();
   // Again, whatever the answer: a tab opened in the meantime has remembered the owner.
   forgetRemembered();

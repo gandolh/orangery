@@ -13,6 +13,8 @@ const NOT_ANSWERING = "Orangery isn't answering right now. Try again in a moment
 interface HeldRequest {
   /** "GET /api/plants", say. */
   what: string;
+  /** Whose page it says it comes from. */
+  named: string | null;
   /** The server does the work; the answer is still on its way. */
   reachesTheServer(): void;
   /** The page gets the server's answer. */
@@ -53,15 +55,17 @@ function serve(what: string, plant?: PlantId): Response {
   return Response.json(plantsAnswer(garden.coins, garden.owned));
 }
 
-function hold(what: string, plant: PlantId | undefined, signal: AbortSignal | null | undefined): Promise<Response> {
+function hold(what: string, plant: PlantId | undefined, { signal, headers }: RequestInit): Promise<Response> {
   return new Promise((resolve, reject) => {
+    const named = new Headers(headers).get("x-orangery-owner");
     let answer: Response | undefined;
     const reachesTheServer = () => {
-      answer ??= serve(what, plant);
+      answer ??= named === whose ? serve(what, plant) : refusal(409, "other_account", "Not theirs.");
     };
     signal?.addEventListener("abort", () => reject(signal.reason as Error));
     held.push({
       what,
+      named,
       reachesTheServer,
       isAnswered() {
         reachesTheServer();
@@ -97,7 +101,8 @@ beforeEach(() => {
   holding = false;
   sessionEnds = false;
   whose = "ana";
-  vi.stubGlobal("fetch", async (url: string, { method = "GET", body, signal }: RequestInit) => {
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const { method = "GET", body } = init;
     const what = `${method} ${url.replace("/orangery-api", "")}`;
     if (what === "GET /auth/session") {
       const user = sessionEnds ? null : { id: whose, username: whose, role: "admin", hasPassword: true };
@@ -105,7 +110,7 @@ beforeEach(() => {
       return Response.json({ user, session, ward: { enabled: false, linked: false } });
     }
     const plant = typeof body === "string" ? (JSON.parse(body) as { plant: PlantId }).plant : undefined;
-    return holding ? hold(what, plant, signal) : serve(what, plant);
+    return holding ? hold(what, plant, init) : serve(what, plant);
   });
 });
 
@@ -308,6 +313,28 @@ describe.each([
     expect(screen.getByText("7 coins")).toBeDefined();
     expect(held).toEqual([]);
   });
+});
+
+it.each([
+  ["a purchase", buying],
+  ["putting a plant on the sill", puttingOnTheSill],
+])("looks up what became of %s for the person who pressed, whoever's page it is by then", async (_, change) => {
+  const request = await change.start();
+  expect(request.named).toBe("ana");
+  // Bogdan signs in in another tab, and has the page before the answer to Ana's press is lost.
+  whose = "bogdan";
+  localStorage.setItem("orangery.owner", JSON.stringify("bogdan"));
+  act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "orangery.owner" })));
+  await pass(0);
+  const theirs = next("GET /api/plants");
+  expect(theirs.named).toBe("bogdan");
+  await theirs.isAnswered();
+  await request.isLost();
+  const look = next("GET /api/plants");
+  expect(look.named).toBe("ana");
+  await look.isAnswered();
+  expect(messages()).toEqual([]);
+  expect(held).toEqual([]);
 });
 
 it("offers the sill for a fern whose purchase was only heard of by looking, with the coins it left", async () => {

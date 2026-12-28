@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { Switch } from "../../components/ui/Switch";
-import { isApiError } from "../../lib/api";
+import { currentPageOwner, isApiError } from "../../lib/api";
 import { disablePush, enablePush, isIos, readEnvironment, readPushState } from "../../../vendor/push/push.js";
 import { sendTestPush } from "./api";
-import { push } from "./push";
+import { pushFor } from "./push";
 
 export type ReminderView =
   | { kind: "loading" }
@@ -115,7 +115,7 @@ export function ReminderPanel({
 async function loadView(): Promise<ReminderView> {
   let state;
   try {
-    state = await readPushState(push);
+    state = await readPushState(pushFor(currentPageOwner()));
   } catch (error) {
     if (isApiError(error, "not_found")) return { kind: "server-off" };
     throw error;
@@ -124,6 +124,11 @@ async function loadView(): Promise<ReminderView> {
   // A save that failed still leaves the browser subscribed, and the next check saves it again.
   const on = state === "on" || state === "on-unsaved";
   return { kind: "ready", on, blocked: state === "blocked", ios: isIos(readEnvironment()) };
+}
+
+/** Whether the page is about to be another one: the session ended, or it is somebody else's. */
+function isLeaving(error: unknown): boolean {
+  return isApiError(error, "signed_out") || isApiError(error, "other_account");
 }
 
 function failureMessage(error: unknown, action: "on" | "off" | "test"): string {
@@ -186,6 +191,8 @@ export function EveningReminder() {
   };
 
   const turnOn = async () => {
+    // The browser's question can take a while. The answer is for whoever's page this is now.
+    const push = pushFor(currentPageOwner());
     begin(Notification.permission === "granted" ? "working" : "asking");
     try {
       // Asked here rather than by the library, so the card can say when it stops asking and starts working.
@@ -204,7 +211,7 @@ export function EveningReminder() {
       }
       setView({ ...view, on: result === "on", blocked: result === "blocked" });
     } catch (failure) {
-      if (!isApiError(failure, "signed_out")) setError(failureMessage(failure, "on"));
+      if (!isLeaving(failure)) setError(failureMessage(failure, "on"));
     } finally {
       setBusy(null);
     }
@@ -213,7 +220,7 @@ export function EveningReminder() {
   const turnOff = async () => {
     begin("working");
     try {
-      await disablePush(push);
+      await disablePush(pushFor(currentPageOwner()));
       setView({ ...view, on: false });
     } catch (failure) {
       setError(failureMessage(failure, "off"));
@@ -226,11 +233,11 @@ export function EveningReminder() {
     setError(null);
     setNote(null);
     try {
-      const { sent } = await sendTestPush();
+      const { sent } = await sendTestPush(currentPageOwner());
       if (sent > 0) setNote("Sent. It should show in a moment.");
       else setError("The test didn't reach this device. Turn the reminder off and on again, then try again.");
     } catch (failure) {
-      if (!isApiError(failure, "signed_out")) setError(failureMessage(failure, "test"));
+      if (!isLeaving(failure)) setError(failureMessage(failure, "test"));
     }
   };
 

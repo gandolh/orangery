@@ -344,3 +344,10 @@ more runs, with two tabs: `today-tabs-boxes` holds, and `no-boxes-tabs` keeps th
 "Sign out" ends the session and this browser's reminder of the person whose page it is on. It asks the server first, with a
 request that names that person. When somebody else is signed in, nothing is ended and the page opens that person's Today.
 Without an answer within two seconds the sign-out goes on. `web/e2e/two-people.spec.ts` walks it.
+
+## [2026-12-28] done | An action keeps the name it started with
+
+Turning the reminder on or off, its test, its renewal, a sign-out and a purchase take the name of the page's owner when
+they start, and every request they send names that person. `apiRequest` has an option for it, and `pushFor` gives the push
+library an app for one owner. When the server refuses the name, the action ends without a message, since the page is
+another person's by then.

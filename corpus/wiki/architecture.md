@@ -1,6 +1,6 @@
 ---
 summary: How Orangery is put together, as built on 2026-12-16. Three npm workspaces (shared, server, web), the server's features (health, days, plants, coins, push, reminder) and the web's pages (Today, Plants, Account) behind a tab bar; the page at /orangery/ and the API at /orangery-api, the prefix stripped by Caddy in production and by the server itself, so one build runs both ways; the API on 8816 and Vite on 5183; one SQLite file in DATA_DIR; a hand-written service worker that keeps the built shell, never touches the API and shows the evening reminder; sign-in through the vendored ward-auth library, with a gate that opens the remembered owner's page while the server can't be asked; the web's parts from ui-sdk behind wrappers, with an agent bridge that refuses whatever its policy leaves out. Read before adding a route, a table, a page or a control.
-updated: 2026-12-24
+updated: 2026-12-28
 ---
 
 # Architecture
@@ -61,8 +61,9 @@ owner (`useOwner`). When the server can't be asked, it hands them the owner this
 and asks again by itself. What such a page may show and send: [tracker.md](tracker.md), "Opening without a signal".
 
 **A request says whose page it comes from** (2026-12-25). `apiRequest` puts the name the gate has drawn the page for into
-the header `X-Orangery-Owner`, percent-encoded. When the session is somebody else's, the page guard
-(`server/src/plugins/auth/guard.ts`) answers 409 `other_account` before a route reads or writes anything. A request
+the header `X-Orangery-Owner`, percent-encoded. An action with more than one request takes the name when it starts and
+hands it to each of them (`owner`), whoever's page it is by the last one. When the session is somebody else's, the page
+guard (`server/src/plugins/auth/guard.ts`) answers 409 `other_account` before a route reads or writes anything. A request
 without the header goes by the session alone, and the auth routes don't look at it: they are how the page finds out who
 is signed in. The service worker neither adds nor drops it, since it leaves requests for the API to the browser.
 

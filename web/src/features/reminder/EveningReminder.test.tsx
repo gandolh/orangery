@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import "../../testing/dom";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setPageOwner } from "../../lib/api";
 import { EveningReminder, ReminderPanel, type ReminderView } from "./EveningReminder";
 
 afterEach(() => {
@@ -171,5 +172,156 @@ describe("the card in a subscribed browser", () => {
     expect(await screen.findByText("Off for this device.")).toBeDefined();
     expect(unsubscribe).toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("the card on a page that becomes somebody else's", () => {
+  const ENDPOINT = "https://push.example/this-phone";
+  /** Whose the session is. The server refuses a request that names anybody else, unless it takes them all. */
+  let session: string;
+  let takesAll: boolean;
+  /** Each request that reached the server, with the name on it. */
+  let asked: string[];
+  let answerPermission: (answer: NotificationPermission) => void;
+  /** What happens while the browser makes a subscription or takes it back. */
+  let asTheBrowserWorks: () => void;
+  let subscribed: boolean;
+
+  /** Bogdan has signed in in another tab, and the page has heard. */
+  const becomesBogdans = () => {
+    session = "bogdan";
+    setPageOwner("bogdan");
+  };
+
+  beforeEach(() => {
+    setPageOwner("ana");
+    session = "ana";
+    takesAll = false;
+    asked = [];
+    asTheBrowserWorks = () => undefined;
+    subscribed = false;
+    const notification = {
+      permission: "default",
+      requestPermission: () =>
+        new Promise((resolve) => {
+          answerPermission = (answer) => {
+            notification.permission = answer;
+            resolve(answer);
+          };
+        }),
+    };
+    vi.stubGlobal("Notification", notification);
+    vi.stubGlobal("PushManager", function PushManager() {});
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    const subscription = {
+      endpoint: ENDPOINT,
+      options: { applicationServerKey: new Uint8Array([1, 2, 3]).buffer },
+      toJSON: () => ({ endpoint: ENDPOINT, keys: { p256dh: "p", auth: "a" } }),
+      unsubscribe: async () => {
+        subscribed = false;
+        asTheBrowserWorks();
+        return true;
+      },
+    };
+    const registration = {
+      active: {},
+      scope: new URL("/", location.href).href,
+      pushManager: {
+        getSubscription: async () => (subscribed ? subscription : null),
+        subscribe: async () => {
+          asTheBrowserWorks();
+          subscribed = true;
+          return subscription;
+        },
+      },
+    };
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: { getRegistration: async () => registration },
+    });
+    vi.stubGlobal("fetch", async (url: string, { method, headers }: RequestInit) => {
+      const named = new Headers(headers).get("x-orangery-owner");
+      asked.push(`${method} ${url.replace("/orangery-api/api/push/", "")} ${named}`);
+      if (named !== session && !takesAll) {
+        return Response.json({ error: { code: "other_account", message: "Not theirs." } }, { status: 409 });
+      }
+      if (url.endsWith("/test")) return Response.json({ sent: 1 });
+      return method === "GET" ? Response.json({ publicKey: "AQID" }) : new Response(null, { status: 204 });
+    });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "serviceWorker");
+  });
+
+  /** Opens the card and presses the switch, with only what is asked from then on in `asked`. */
+  async function press(checked: boolean): Promise<void> {
+    render(<EveningReminder />);
+    const control = await screen.findByRole("switch", { name: "Remind me at 20:00", checked });
+    asked = [];
+    await userEvent.click(control);
+  }
+
+  /** Lets the browser's question for permission be answered, and everything that follows. */
+  const answered = (answer: NotificationPermission) =>
+    act(async () => {
+      answerPermission(answer);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+  const saysNothing = () => {
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
+  };
+
+  it("saves the device for the person who pressed, though the browser's question took longer", async () => {
+    takesAll = true;
+    await press(false);
+    becomesBogdans();
+    await answered("granted");
+    expect(await screen.findByText(/^On for this device\./)).toBeDefined();
+    expect(asked).toEqual(["GET key ana", "PUT subscriptions ana"]);
+  });
+
+  it("subscribes nobody and says nothing when the server refuses the name", async () => {
+    await press(false);
+    becomesBogdans();
+    await answered("granted");
+    expect(await screen.findByText("Off for this device.")).toBeDefined();
+    expect(asked).toEqual(["GET key ana"]);
+    expect(subscribed).toBe(false);
+    saysNothing();
+  });
+
+  it("takes the browser's subscription back when only the save is refused, and says nothing", async () => {
+    asTheBrowserWorks = becomesBogdans;
+    await press(false);
+    await answered("granted");
+    expect(await screen.findByText("Off for this device.")).toBeDefined();
+    expect(asked).toEqual(["GET key ana", "PUT subscriptions ana"]);
+    expect(subscribed).toBe(false);
+    saysNothing();
+  });
+
+  it("turns off for the person who pressed", async () => {
+    Object.assign(Notification, { permission: "granted" });
+    subscribed = true;
+    asTheBrowserWorks = becomesBogdans;
+    await press(true);
+    expect(await screen.findByText("Off for this device.")).toBeDefined();
+    expect(asked).toEqual(["DELETE subscriptions ana"]);
+    saysNothing();
+  });
+
+  it("says nothing about a test that the server refused for its name", async () => {
+    Object.assign(Notification, { permission: "granted" });
+    subscribed = true;
+    render(<EveningReminder />);
+    const button = await screen.findByRole("button", { name: "Send a test" });
+    session = "bogdan";
+    asked = [];
+    await userEvent.click(button);
+    expect(asked).toEqual(["POST test ana"]);
+    saysNothing();
   });
 });

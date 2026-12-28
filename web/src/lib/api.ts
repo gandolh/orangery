@@ -75,7 +75,7 @@ export function setPageOwner(username: string): void {
   pageOwner = username;
 }
 
-/** Whose page is on the screen, or null before the first one: the name an action keeps while it runs. */
+/** Whose page is on the screen, or null before the first one. */
 export function currentPageOwner(): string | null {
   return pageOwner;
 }
@@ -100,6 +100,11 @@ export interface RequestOptions {
   method?: HttpMethod;
   body?: unknown;
   signal?: AbortSignal;
+  /**
+   * The person the request names, or null for nobody; the page's owner when it is left out. An action with more than one
+   * request takes the name once, when it starts: the page may be somebody else's before its last one.
+   */
+  owner?: string | null;
 }
 
 export function apiUrl(path: string): string {
@@ -139,8 +144,7 @@ export async function apiRequest<T>(
   path: string,
   options: RequestOptions & { schema?: ResponseSchema<T> } = {},
 ): Promise<T | void> {
-  const { method = "GET", body, signal, schema } = options;
-  const owner = pageOwner;
+  const { method = "GET", body, signal, schema, owner = pageOwner } = options;
   const headers: Record<string, string> = { accept: "application/json" };
   if (owner !== null) headers[OWNER_HEADER] = encodeURIComponent(owner);
   const init: RequestInit = { method, headers, credentials: "same-origin", signal };

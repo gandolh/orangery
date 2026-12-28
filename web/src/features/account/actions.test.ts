@@ -197,6 +197,18 @@ describe("signing out on a page that knows its owner", () => {
     expect(replace).toHaveBeenCalledWith("/login");
   });
 
+  it("forgets the device of the person who pressed, though the page is somebody else's by then", async () => {
+    const names: (string | null)[] = [];
+    browser(true, async (method, { init }) => {
+      names.push(new Headers(init.headers).get("x-orangery-owner"));
+      if (method === "GET") setPageOwner("bogdan");
+      return ok();
+    });
+    await signOut();
+    // The last one is the sign-out, which goes by the session alone.
+    expect(names).toEqual(["ana", "ana", null]);
+  });
+
   it("waits two seconds, no longer, for an answer to its question", async () => {
     vi.useFakeTimers();
     const { calls, replace } = browser(true, (method, { init }) =>

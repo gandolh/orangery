@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiRequest, asApiError, mayBeDone, onOtherAccount, ranOutOfTime, setPageOwner } from "./api";
+import { apiRequest, asApiError, currentPageOwner, mayBeDone, onOtherAccount, ranOutOfTime, setPageOwner } from "./api";
 
 const word = { safeParse: (data: unknown) => ({ success: true as const, data }) };
 const count = {
@@ -172,6 +172,22 @@ describe("whose page a request comes from", () => {
     setPageOwner("ana");
     await refused();
     expect(names).toEqual([null, "%C8%98tefan%2050%25", "ana"]);
+  });
+
+  it("is the name an action was given, whoever's page it is by then", async () => {
+    vi.stubGlobal("fetch", refuses);
+    names.length = 0;
+    const told: string[] = [];
+    const stop = onOtherAccount((username) => told.push(username));
+    setPageOwner("ana");
+    const atTheStart = currentPageOwner();
+    setPageOwner("bogdan");
+    for (const owner of [atTheStart, null, undefined]) {
+      await apiRequest("/api/today", { schema: word, owner }).catch((error: unknown) => error);
+    }
+    expect(names).toEqual(["ana", null, "bogdan"]);
+    expect(told).toEqual(["ana", "bogdan"]);
+    stop();
   });
 
   it("is told with the refusal, by the name on the request and not the page's by then", async () => {
