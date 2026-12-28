@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, type ReactNode } from "react";
-import { useSession, type AuthError } from "../../../vendor/ward/ward-auth-react.js";
+import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { useSession, type AuthError, type SessionState } from "../../../vendor/ward/ward-auth-react.js";
 import { Button } from "../../components/ui/Button";
 import { setPageOwner } from "../../lib/api";
 import { navigate, useMatchedRoute } from "../../router";
@@ -7,8 +7,8 @@ import { GATE_CLASS } from "./looks";
 import { LoginPage } from "./LoginPage";
 import { UNREACHABLE } from "./messages";
 import { OwnerContext } from "./owner";
-import { useRememberedOwner, useStillOwner } from "./remembered";
-import { afterSignIn, forgetReturnPath, isSignedOut, rememberReturnPath } from "./session";
+import { onNameWritten, useRememberedOwner, useStillOwner } from "./remembered";
+import { afterSignIn, authClient, forgetReturnPath, isSignedOut, rememberReturnPath } from "./session";
 
 const CHECK_AGAIN_MS = 30_000;
 
@@ -53,6 +53,46 @@ function useAskOnChange(changed: boolean, refresh: () => Promise<void>): void {
 }
 
 /**
+ * Asks once more on the sign-in page when another tab has written a name, and each time the page is shown again. It has
+ * no timer.
+ */
+function useAskAtSignIn(signedOut: boolean, refresh: () => Promise<void>): void {
+  useEffect(() => {
+    if (!signedOut) return;
+    let left = false;
+    const ask = async () => {
+      await refresh();
+      // Somebody signed in on this page while the question was on its way, and its answer is from before that.
+      if (left && isSignedOut(authClient().getState())) await refresh();
+    };
+    const check = () => void ask().catch(() => undefined);
+    const shown = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    const stop = onNameWritten(check);
+    document.addEventListener("visibilitychange", shown);
+    return () => {
+      left = true;
+      stop();
+      document.removeEventListener("visibilitychange", shown);
+    };
+  }, [signedOut, refresh]);
+}
+
+/**
+ * The first answer that nobody is signed in, until somebody is. The sign-in page stays as it is while it asks again, also
+ * when the server can't be asked.
+ */
+function useNobody(session: SessionState): SessionState | null {
+  const [kept, setKept] = useState<SessionState | null>(null);
+  let nobody = kept;
+  if (session.status === "signed_in") nobody = null;
+  else if (isSignedOut(session)) nobody ??= session;
+  if (nobody !== kept) setKept(nobody);
+  return nobody;
+}
+
+/**
  * Lets the signed-in owner through. While the server can't be asked who that is, the owner this browser remembers gets
  * the pages with `checked` false: Today then shows only what this browser was given before, and sends nothing. The same
  * goes for an owner whom another tab has signed out or replaced, or whose request the server has refused because the
@@ -61,18 +101,20 @@ function useAskOnChange(changed: boolean, refresh: () => Promise<void>): void {
 export function AuthGate({ children }: { children: ReactNode }) {
   const session = useSession();
   const remembered = useRememberedOwner();
-  const signedOut = isSignedOut(session);
+  const nobody = useNobody(session);
+  const signedOut = nobody !== null;
   const stillOwner = useStillOwner(session.status === "signed_in" ? session.user.username : null);
   const checked = session.status === "signed_in" && stillOwner;
   useAskOnChange(!stillOwner, session.refresh);
   useCheckAgain(!checked && !signedOut, session.refresh);
+  useAskAtSignIn(signedOut, session.refresh);
 
   let username: string | null = null;
   if (session.status === "signed_in") username = session.user.username;
   else if (session.status === "error" && couldNotAsk(session.error)) username = remembered;
   const owner = useMemo(() => (username === null ? null : { username, checked }), [username, checked]);
 
-  if (signedOut) return <SignedOut />;
+  if (nobody !== null) return <SignedOut answer={nobody} />;
   if (session.status === "loading") return <GateScreen state="loading" />;
   if (owner === null) return <GateScreen state="unreachable" onRetry={() => void session.refresh()} />;
   // The key gives another person pages of their own, when the check finds someone else signed in.
@@ -83,14 +125,14 @@ export function AuthGate({ children }: { children: ReactNode }) {
   );
 }
 
-function SignedOut() {
+function SignedOut({ answer }: { answer: SessionState }) {
   const atLogin = useMatchedRoute() === "login";
   useEffect(() => {
     if (atLogin) return;
     rememberReturnPath(window.location.pathname);
     navigate("login", { replace: true });
   }, [atLogin]);
-  return <LoginPage />;
+  return <LoginPage answer={answer} />;
 }
 
 function SignedIn({ username, children }: { username: string; children: ReactNode }) {

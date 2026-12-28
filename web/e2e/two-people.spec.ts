@@ -302,3 +302,43 @@ test("signing out on a page left behind goes to whoever is signed in, and ends n
   await expect(count(neighbour)).toHaveText("2 of 4 bottles, 1 l");
   await page.request.delete(device, { data: { endpoint: DEVICE } });
 });
+
+test("a tab on the sign-in page opens for whoever signs in in another tab, also when its own answer came late", async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  await other.goto("account");
+  const loaded = other.waitForEvent("load");
+  await other.getByRole("button", { name: "Sign out" }).click();
+  await loaded;
+  await expect(page.getByLabel("Username")).toBeVisible();
+  await page.getByLabel("Username").fill("some");
+
+  // This tab's question gets the answer that nobody is signed in, which takes until the neighbour is.
+  const late = await context.newPage();
+  await late.addInitScript(() => {
+    const times: { named?: number; opened?: number } = {};
+    Object.assign(window, { times });
+    window.addEventListener("storage", ({ key, newValue }) => {
+      if (key === "orangery.owner" && newValue !== null) times.named = performance.now();
+    });
+    new MutationObserver(() => {
+      if (/\d of 4 bottles/.test(document.body.textContent ?? "")) times.opened ??= performance.now();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  const session = await holdSession(late);
+  await late.goto("./");
+  await expect.poll(session.asked).toBeGreaterThan(0);
+
+  await signIn(other, NEIGHBOUR);
+  await expect(count(page)).toHaveText("2 of 4 bottles, 1 l");
+  await session.release();
+  await expect(count(late)).toHaveText("2 of 4 bottles, 1 l");
+  const { named = NaN, opened = NaN } = await late.evaluate(
+    () => (window as unknown as { times: { named?: number; opened?: number } }).times,
+  );
+  expect(opened - named).toBeLessThan(1000);
+  await expect.poll(() => stored(late, "orangery.owner")).toBe(NEIGHBOUR);
+  await expect(count(other)).toHaveText("2 of 4 bottles, 1 l");
+});

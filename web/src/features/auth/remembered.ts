@@ -117,6 +117,15 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
+/** Calls when another tab has written the name of an owner: somebody is signed in there. */
+export function onNameWritten(listener: () => void): () => void {
+  const heard = ({ key, newValue }: StorageEvent) => {
+    if (key === OWNER_KEY && newValue !== null) listener();
+  };
+  window.addEventListener("storage", heard);
+  return () => window.removeEventListener("storage", heard);
+}
+
 export function useRememberedOwner(): string | null {
   return useSyncExternalStore(subscribe, rememberedOwner);
 }

@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import {
   useLogin,
-  useSession,
   useSignInForm,
   useWardSignIn,
   type AuthError,
+  type SessionState,
 } from "../../../vendor/ward/ward-auth-react.js";
 import { Button } from "../../components/ui/Button";
 import { AlertIcon } from "../../components/ui/icons";
@@ -124,8 +124,8 @@ export function LoginView({
   );
 }
 
-export function LoginPage() {
-  const session = useSession();
+/** The sign-in page, for the session's `answer` that nobody is signed in. */
+export function LoginPage({ answer }: { answer: SessionState }) {
   const { login, pending, error } = useLogin();
   const ward = useWardSignIn();
 
@@ -133,7 +133,7 @@ export function LoginPage() {
     document.title = "Sign in · Orangery";
   }, []);
 
-  const signedOut = session.status === "signed_out" ? session : null;
+  const signedOut = answer.status === "signed_out" ? answer : null;
   return (
     <LoginView
       wardEnabled={signedOut?.ward.enabled ?? false}

@@ -215,6 +215,13 @@ describe("a request the server never answers", () => {
     shows(2);
   });
 
+  it("opens the remembered boxes when a page of the Wi-Fi answers for the server", async () => {
+    await visitedWith(2);
+    server.session = () => new Response("<html>Sign in to the Wi-Fi</html>");
+    await open();
+    expect(screen.getByText(/^2 of 4 bottles/)).toBeDefined();
+  });
+
   it("says that a count waits, and sends it again", async () => {
     Object.assign(server, { session: signedIn("ana"), today: bottles(2), write: silence });
     await open();
@@ -442,6 +449,133 @@ describe("another tab of this browser", () => {
     await changedElsewhere("orangery.today");
     shows(3);
     expect(screen.queryByText(WAITS)).toBeNull();
+  });
+});
+
+describe("the sign-in page", () => {
+  const checks = () => server.asked.filter((request) => request === "GET /auth/session").length;
+  const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
+  const type = (label: string, value: string) => fireEvent.input(field(label), { target: { value } });
+
+  /** Another tab has changed an entry, and the browser tells this one. */
+  async function writtenElsewhere(key: string, newValue: string | null): Promise<void> {
+    if (newValue === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, newValue);
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key, newValue })));
+    await pass(0);
+  }
+
+  /** Holds the answers about the session, each as it was when the page asked; what comes back lets them through. */
+  function holdSession(): () => Promise<void> {
+    const answer = server.session;
+    let letGo = () => {};
+    const held = new Promise<void>((resolve) => (letGo = resolve));
+    server.session = async (init) => {
+      const response = await answer(init);
+      await held;
+      return response;
+    };
+    return async () => {
+      letGo();
+      await pass(0);
+    };
+  }
+
+  async function openSignedOut(): Promise<void> {
+    server.session = signedOut;
+    await open();
+    expect(field("Username")).toBeDefined();
+    server.asked = [];
+  }
+
+  it("opens the boxes of whoever signed in in another tab while its own question was on its way", async () => {
+    server.session = signedOut;
+    const arrives = holdSession();
+    await open();
+    Object.assign(server, { session: signedIn("bogdan"), today: bottles(2) });
+    await arrives();
+    expect(field("Username")).toBeDefined();
+    await writtenElsewhere("orangery.owner", JSON.stringify("bogdan"));
+    shows(2);
+    expect(window.location.pathname).toBe("/");
+    expect(server.asked).toEqual(["GET /auth/session", "GET /auth/session", "GET /api/today"]);
+  });
+
+  it("asks once when another tab has written a name, and once each time it is shown again", async () => {
+    await openSignedOut();
+    await writtenElsewhere("orangery.pending.ana", "{}");
+    await writtenElsewhere("orangery.today", "{}");
+    await writtenElsewhere("orangery.owner", null);
+    expect(checks()).toBe(0);
+    await writtenElsewhere("orangery.owner", JSON.stringify("ana"));
+    expect(checks()).toBe(1);
+
+    await turn("hidden");
+    expect(checks()).toBe(1);
+    await turn("visible");
+    expect(checks()).toBe(2);
+    await turn("hidden");
+    await turn("visible");
+    expect(checks()).toBe(3);
+    expect(server.asked).toHaveLength(3);
+  });
+
+  it("asks nothing in ten minutes, on the screen or hidden", async () => {
+    await openSignedOut();
+    await pass(10 * 60_000);
+    await turn("hidden");
+    await pass(10 * 60_000);
+    expect(server.asked).toEqual([]);
+  });
+
+  it.each([
+    ["the answer is nobody again", signedOut],
+    ["there is no network", noNetwork],
+    ["the server answers 502", status(502)],
+  ])("stays as it is, with what was typed, while it asks and when %s", async (_, answer) => {
+    server.session = () =>
+      Response.json({
+        user: null,
+        session: null,
+        reason: "ward_session_ended",
+        ward: { enabled: true, linked: false },
+      });
+    await open();
+    type("Username", "ana");
+    type("Password", "half a passw");
+    const page = document.body.innerHTML;
+    server.session = answer;
+    const arrives = holdSession();
+    server.asked = [];
+    await turn("visible");
+    expect(document.body.innerHTML).toBe(page);
+    await arrives();
+    expect(document.body.innerHTML).toBe(page);
+    expect(field("Username").value).toBe("ana");
+    expect(field("Password").value).toBe("half a passw");
+    expect(screen.getByRole("button", { name: "Sign in with Ward" })).toBeDefined();
+
+    await pass(10 * 60_000);
+    expect(server.asked).toEqual(["GET /auth/session"]);
+  });
+
+  it("asks again when somebody signed in on it before its question was answered", async () => {
+    await openSignedOut();
+    const arrives = holdSession();
+    await turn("visible");
+    Object.assign(server, {
+      session: signedIn("ana"),
+      today: (init: RequestInit) => (init.method === "POST" ? signedIn("ana")(init) : bottles(2)(init)),
+    });
+    type("Username", "ana");
+    type("Password", "a whole password");
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await pass(0);
+    shows(2);
+    await arrives();
+    shows(2);
+    expect(checks()).toBe(2);
+    expect(localStorage.getItem("orangery.owner")).toBe(JSON.stringify("ana"));
   });
 });
 

@@ -12,8 +12,9 @@ import { disown, forgetRemembered, rememberOwner } from "./remembered";
 export const AUTH_BASE_PATH = `${API_BASE}/auth`;
 
 /**
- * The session client's requests end too. It reads a 200 as JSON and would stay as it was on one that isn't, so that one
- * is thrown here, which the client takes for no network.
+ * The session client's requests end too. A 200 that isn't JSON, such as the sign-in page of a hotel's Wi-Fi, is thrown
+ * here, which the client takes for no network. By itself it would make an error with the status 200 of it, and the gate
+ * wouldn't take that for a server that can't be asked: the remembered boxes would stay shut.
  */
 async function sessionFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const response = await fetchInTime(input, init);

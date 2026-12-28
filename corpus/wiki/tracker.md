@@ -1,6 +1,6 @@
 ---
 summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only, refuses other days with day_closed and refuses a count set before the stored one with older_count; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move, by the server's answer or by the page itself when it wakes or is tapped on a day that is over; the page that opens without a signal on the last answer this browser was given, sends nothing until the session is checked and forgets everything but the waiting counts on a sign-out; and what the checked model of the sync found (five orders of steps that lost or replaced a count or left it unsent, all fixed). The Today answer also carries the garden (plants.md). Read before touching the boxes, the week strip, the streak or the sync.
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # The tracker
@@ -152,7 +152,7 @@ gone, and a write that fails removes the older entry.
 signed in: it becomes that person's, or goes on at once when it is its owner's after all.
 
 **The check comes again by itself**: when the network is back, when the page is shown again, and every 30 seconds while it
-is on the screen. A hidden page has no timer for it.
+is on the screen. A hidden page has no timer for it. The sign-in page asks when another tab writes a name and when it is shown.
 
 **The remembered page can show only what this browser showed before.** `rememberOwner` is called in one place, for a
 session answer (`session.ts`). `rememberToday` writes only an answer that a page was given, and only while the owner of

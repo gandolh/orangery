@@ -357,3 +357,9 @@ another person's by then.
 When the server takes a purchase or a move to the sill for somebody else's, the page asks who is signed in. When that is
 its own person after all, it says "The fern wasn't bought" or "The fern stayed on the shelf", once and without a reason.
 When it is somebody else, or nobody, it says nothing.
+
+## [2026-12-28] done | The sign-in page hears of a sign-in in another tab
+
+A tab on the sign-in page asks who is signed in when another tab writes a name, and each time it is shown again. It opens
+the pages of whoever that is, without a reload. It has no timer. While it asks, and when the answer is "nobody" or doesn't
+come, the page and what was typed in it stay as they are.
