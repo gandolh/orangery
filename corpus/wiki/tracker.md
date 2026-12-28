@@ -81,6 +81,8 @@ never overwrites a newer one:
    a change touches only its own day. Two tabs of one browser therefore share what waits. A tap in
    one raises a `storage` event in the others, which draw it, send it too (harmless) and ask for
    Today.
+   When the browser refuses to store a count, the remembered answer (`orangery.today`, below) goes to make room. A count
+   that is refused even then stays in the page's memory until it went up or a later save works; closing the page loses it.
 2. The loop sends the waiting counts, oldest day first. On success the count leaves the map
    (unless a newer tap changed it meanwhile; then that one goes next) and the answer replaces the
    page's Today.

@@ -8,6 +8,7 @@ import {
   createDaySync,
   storedPending,
   type DaySync,
+  type PendingStore,
   type SyncEvents,
   type SyncState,
   type SyncTransport,
@@ -36,6 +37,25 @@ function whyRefused(day: string, error: ApiError): string {
 
 function sayRefused(day: string, error: ApiError): void {
   notify("A bottle wasn't saved", { description: whyRefused(day, error), urgent: true });
+}
+
+/** The browser's storage, looked up at each use: where it is blocked, the look itself throws. */
+const browserStorage: Pick<Storage, "getItem" | "setItem" | "removeItem"> = {
+  getItem: (key) => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+  removeItem: (key) => localStorage.removeItem(key),
+};
+
+/**
+ * What waits, by the key it is stored under, for as long as the browser has this page open. A count that couldn't be
+ * stored is only in here, so it is still there when Today is left for Plants and opened again.
+ */
+const stores = new Map<string, PendingStore>();
+
+function storeFor(key: string): PendingStore {
+  const store = stores.get(key) ?? storedPending(key, browserStorage, TODAY_KEY);
+  stores.set(key, store);
+  return store;
 }
 
 /** A cheer to play, numbered so the same kind twice plays twice. */
@@ -103,7 +123,7 @@ export function useToday({ username, checked }: Owner): TodayHandle {
       }
       return false;
     };
-    const current = createDaySync(transport, storedPending(key, localStorage), events, {
+    const current = createDaySync(transport, storeFor(key), events, {
       answers: { load: () => rememberedToday(username), save: (kept) => rememberToday(username, kept) },
       mayAsk: stillMayAsk,
     });

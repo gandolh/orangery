@@ -192,5 +192,9 @@ The first needs Java 11 or later and takes one to three minutes. It downloads TL
   page to a new day first (`MidnightTimer` is the step that asks without moving); `sync.test.ts` has that difference.
 - With two people the model has the pages and the counts of one of them. `AuthGate.test.tsx` has the page of one that
   becomes the other's, and `web/e2e/two-people.spec.ts` has both in one browser, against the real server.
-- Left out: a session that ends (the count stays, the page asks no more, and the next page sends it), a full or blocked `localStorage`, a
-  day before the first day, and what the server works out from the counts.
+- A `localStorage` that is full or blocked is left out: here `stored` is the one copy, and it takes every count. In the
+  code a count that the browser refuses stays in the memory of its page (`pending.ts`), which sends it like any other.
+  No other tab sees it, and it is gone when the page is closed before it went up. `pending.test.ts` has that store, and
+  `sync.replay.test.ts` two tabs of which one keeps such a count.
+- Left out: a session that ends (the count stays, the page asks no more, and the next page sends it), a day before the
+  first day, and what the server works out from the counts.

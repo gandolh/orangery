@@ -9,12 +9,14 @@ import {
   type DayWriteResult,
   type Today,
 } from "@orangery/shared";
+import { testStorage } from "../../testing/storage";
 import { todayAnswer } from "../../testing/today";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../lib/api";
 import type { Count, Pending } from "./model";
 import {
   createDaySync,
+  storedPending,
   type AnswerStore,
   type DaySync,
   type PendingStore,
@@ -330,6 +332,85 @@ describe("two tabs of one browser", () => {
 
   it("brings no old count back", async () => {
     expect((await sleepingTab()).atTheEnd).toBe(2);
+  });
+});
+
+describe("two tabs of a browser that has no room for today's count", () => {
+  const YESTERDAY = addDays(TODAY, -1);
+
+  /** Yesterday's count is stored, and the first tab keeps today's, which it couldn't store and couldn't send yet. */
+  async function open() {
+    const server = heldServer();
+    const storage = testStorage({
+      waits: JSON.stringify({ [YESTERDAY]: { bottles: 4, setAt: dayStart(YESTERDAY) + 1 } }),
+      other: "o".repeat(900),
+    });
+    storage.fill();
+    const refused: string[] = [];
+    const tab = () =>
+      openPage(server, storedPending("waits", storage), {}, { onRefused: (_, error) => refused.push(error.code) });
+    const stored = () => JSON.parse(storage.getItem("waits") ?? "{}") as Pending;
+
+    const first = tab();
+    await server.next().losesTheNetwork();
+    first.set(TODAY, 1);
+    await server.next().losesTheNetwork();
+    const second = tab();
+    const yesterdays = server.next();
+    return { server, first, second, yesterdays, stored, refused };
+  }
+
+  it("keeps it out of what the second tab reads", async () => {
+    const { yesterdays, stored } = await open();
+    expect(yesterdays.what).toBe("PUT 4");
+    expect(Object.keys(stored())).toEqual([YESTERDAY]);
+  });
+
+  it("sends each count once, when the second tab takes yesterday's off", async () => {
+    const { server, first, yesterdays, stored, refused } = await open();
+    await yesterdays.isAnswered();
+    expect(stored()).toEqual({});
+    await server.next().isAnswered();
+
+    first.refresh();
+    const todays = server.next();
+    expect(todays.what).toBe("PUT 1");
+    await todays.isAnswered();
+    expect(server.next().what).toBe("GET");
+    expect(first.state().answer?.week.find(({ day }) => day === YESTERDAY)?.bottles).toBe(4);
+    expect(server.count()).toBe(1);
+    expect(refused).toEqual([]);
+  });
+
+  it("goes on with today's when the second tab has taken yesterday's off while the first one sent it too", async () => {
+    const { server, first, yesterdays, refused } = await open();
+    first.refresh();
+    const again = server.next();
+    expect(again.what).toBe("PUT 4");
+    await yesterdays.isAnswered();
+    expect(server.next().what).toBe("GET");
+    await again.isAnswered();
+    const todays = server.next();
+    expect(todays.what).toBe("PUT 1");
+    await todays.isAnswered();
+    expect(server.count()).toBe(1);
+    expect(refused).toEqual([]);
+  });
+
+  it("drops it for a later one that the second tab sets", async () => {
+    const { server, first, second, yesterdays, refused } = await open();
+    await yesterdays.isAnswered();
+    await server.next().isAnswered();
+    second.set(TODAY, 2);
+    const later = server.next();
+    first.refresh();
+    const same = server.next();
+    expect([later.what, same.what]).toEqual(["PUT 2", "PUT 2"]);
+    await later.isAnswered();
+    await same.isAnswered();
+    expect(server.next().what).toBe("GET");
+    expect(server.count()).toBe(2);
+    expect(refused).toEqual([]);
   });
 });
 

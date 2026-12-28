@@ -363,3 +363,10 @@ When it is somebody else, or nobody, it says nothing.
 A tab on the sign-in page asks who is signed in when another tab writes a name, and each time it is shown again. It opens
 the pages of whoever that is, without a reload. It has no timer. While it asks, and when the answer is "nobody" or doesn't
 come, the page and what was typed in it stay as they are.
+
+## [2026-12-28] done | A tap counts also when the browser can't store it
+
+When the browser refuses to store a count, the remembered Today answer goes to make room for it, and nothing else does. A
+count that is refused even then stays in the page's memory, beside what is stored, and goes up like any other. The first
+save that works puts everything back into the browser's storage. A count that is only in memory is lost when the page is
+closed before it went up. The checked model of the day sync leaves that memory out, and its skill says so.

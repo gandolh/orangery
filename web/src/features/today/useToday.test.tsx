@@ -340,3 +340,120 @@ describe("the line under the boxes for a count the server's answer doesn't settl
     expect(lines()).toEqual([]);
   });
 });
+
+describe("a bottle in a browser that can't store it", () => {
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  /** The network, the counts the server was sent, and the last of them. */
+  let server: { online: boolean; sent: number[]; bottles: number };
+
+  const drink = (bottle: number) =>
+    fireEvent.click(screen.getByRole("button", { name: `Bottle ${bottle} of 4, not drunk yet` }));
+  const shows = (bottles: number) => expect(screen.getByText(new RegExp(`^${bottles} of 4 bottles`))).toBeDefined();
+
+  async function open(username: string) {
+    vi.stubGlobal("fetch", async (url: string, { body }: RequestInit) => {
+      if (!server.online) throw new TypeError("offline");
+      if (url.endsWith("/auth/session")) {
+        return Response.json({
+          user: { id: username, username, role: "admin", hasPassword: true },
+          session: { origin: "local", expiresAt: NINE + 86_400_000 },
+          ward: { enabled: false, linked: false },
+        });
+      }
+      const today = () => todayAnswer(TODAY, "2027-03-01", (day) => (day === TODAY ? server.bottles : 0));
+      if (typeof body !== "string") return Response.json(today());
+      server.bottles = (JSON.parse(body) as { bottles: number }).bottles;
+      server.sent.push(server.bottles);
+      return Response.json({ today: today(), cheer: null });
+    });
+    const page = render(
+      <AuthGate>
+        <TodayPage />
+      </AuthGate>,
+    );
+    await pass(0);
+    return page;
+  }
+
+  /** The browser has no room for any count that waits, not even without the last answer. */
+  function refuseCounts() {
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+      if (key.startsWith("orangery.pending.")) throw new DOMException("full", "QuotaExceededError");
+      setItem.call(this, key, value);
+    });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NINE });
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    server = { online: true, sent: [], bottles: 0 };
+  });
+
+  it("fills its box and goes up when the storage is blocked", async () => {
+    const storage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get: () => {
+        throw new DOMException("Access is denied", "SecurityError");
+      },
+    });
+    try {
+      await open("cleo");
+      for (const bottle of [1, 2, 3]) {
+        drink(bottle);
+        await pass(0);
+        shows(bottle);
+      }
+      expect(server.sent).toEqual([1, 2, 3]);
+    } finally {
+      cleanup();
+      if (storage !== undefined) Object.defineProperty(globalThis, "localStorage", storage);
+    }
+  });
+
+  it("takes the place of the last answer when that makes room", async () => {
+    await open("dana");
+    expect(localStorage.getItem("orangery.today")).not.toBeNull();
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+      if (this.getItem("orangery.today") !== null) throw new DOMException("full", "QuotaExceededError");
+      setItem.call(this, key, value);
+    });
+    server.online = false;
+    drink(1);
+    await pass(0);
+    shows(1);
+    expect(localStorage.getItem("orangery.today")).toBeNull();
+    expect(JSON.parse(localStorage.getItem("orangery.pending.dana") ?? "{}")).toEqual({
+      [TODAY]: { bottles: 1, setAt: NINE },
+    });
+  });
+
+  it("goes up by itself when the network is back", async () => {
+    await open("emil");
+    refuseCounts();
+    server.online = false;
+    drink(1);
+    await pass(0);
+    shows(1);
+    server.online = true;
+    await pass(30_000);
+    expect(server.sent).toEqual([1]);
+    shows(1);
+  });
+
+  it("is still there when Today was left for another page and opened again", async () => {
+    const page = await open("flora");
+    refuseCounts();
+    server.online = false;
+    drink(1);
+    await pass(0);
+    page.unmount();
+
+    server.online = true;
+    await open("flora");
+    expect(server.sent).toEqual([1]);
+    shows(1);
+  });
+});

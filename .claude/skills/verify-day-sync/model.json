@@ -54,8 +54,8 @@
   "confirmed": {
     "code": {
       "web/src/features/today/sync.ts": "9917af67b2b36a1737f8a6b1eb9e1ba16cdc593b",
-      "web/src/features/today/pending.ts": "c04f552076e05bd2e18bae8080b2d3df6aedcecc",
-      "web/src/features/today/useToday.ts": "22bd8a334fc5e395f81a3f24fd0e0369f7c48f53",
+      "web/src/features/today/pending.ts": "72aaf06571294bbd2e0d8dce1c8c81255e91afe1",
+      "web/src/features/today/useToday.ts": "281e5f6b4d6c8d08b0fc8c32ed832a22a930cadf",
       "server/src/features/days/routes.ts": "2c4da9e984e12074bec66f2fbb0e50e583314962",
       "server/src/features/days/today.ts": "18b9897f8c32bab4fffad121dcbd55600121a397",
       "server/src/features/days/store.ts": "2494da0ed75e6580dd730d74a154a9e501e39ce1",
