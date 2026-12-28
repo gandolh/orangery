@@ -486,52 +486,28 @@ describe("Sign in with Ward", () => {
   });
 });
 
-describe("changing the username", () => {
-  async function rename(app: SignedInTestApp, username: string) {
-    return app.inject({ method: "POST", url: "/auth/username", payload: { username } });
+function usersOf(app: TestApp): unknown[] {
+  const db = openDb(databasePath(app.dataDir));
+  try {
+    return db.prepare("SELECT * FROM auth_users ORDER BY id").all();
+  } finally {
+    db.close();
   }
+}
 
-  it("renames, and the account signs in under the new name only", async () => {
-    const app = await signedIn();
-    const before = await userIdOf(app, app.owner.username);
-    const res = await rename(app, "Renamed");
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ user: { id: before, username: "Renamed" } });
-    expect((await app.inject({ method: "GET", url: "/auth/session" })).json()).toMatchObject({
-      user: { id: before, username: "Renamed" },
-    });
-    const fresh = await app.app.inject({
-      method: "POST",
-      url: "/auth/login",
-      payload: { username: "Renamed", password: app.owner.password },
-    });
-    expect(fresh.statusCode).toBe(200);
-    expect(fresh.json()).toMatchObject({ user: { id: before, username: "Renamed" } });
-    const old = await app.app.inject({ method: "POST", url: "/auth/login", payload: app.owner });
-    expect(old.statusCode).toBe(401);
-  });
-
-  it("refuses a name another user holds, in any case, and one that looks like it", async () => {
+describe("the username", () => {
+  it("has no route that changes it", async () => {
     const app = await signedIn();
     await app.createUser("alice");
-    for (const name of ["alice", "ALICE", "AIice", "a1ice"]) {
-      const res = await rename(app, name);
-      expect({ name, status: res.statusCode, body: res.json<unknown>() }).toEqual({
-        name,
-        status: 409,
-        body: { error: "username_taken" },
-      });
-    }
+    const before = usersOf(app);
+    expect(before).toHaveLength(2);
+
+    const res = await app.inject({ method: "POST", url: "/auth/username", payload: { username: "Renamed" } });
+    expect(res.statusCode).toBe(404);
+    expect(usersOf(app)).toEqual(before);
     expect((await app.inject({ method: "GET", url: "/auth/session" })).json()).toMatchObject({
       user: { username: app.owner.username },
     });
-  });
-
-  it("refuses an empty name", async () => {
-    const app = await signedIn();
-    const res = await rename(app, "   ");
-    expect(res.statusCode).toBe(400);
-    expect(res.json()).toEqual({ error: "invalid_username" });
   });
 });
 

@@ -370,3 +370,9 @@ When the browser refuses to store a count, the remembered Today answer goes to m
 count that is refused even then stays in the page's memory, beside what is stored, and goes up like any other. The first
 save that works puts everything back into the browser's storage. A count that is only in memory is lost when the page is
 closed before it went up. The checked model of the day sync leaves that memory out, and its skill says so.
+
+## [2026-12-28] done | A username stays as it is
+
+The server has no route that changes a username: `allowRename` of the session library is off. A browser keeps the counts
+that wait under the person's name, and each request names its person, so a page for a new name would have to move those
+counts first.

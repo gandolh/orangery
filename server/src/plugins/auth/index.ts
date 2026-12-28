@@ -34,6 +34,9 @@ const signIn: FastifyPluginAsync<AuthOptions> = async (app, { config, db }) => {
     routePrefix: AUTH_ROUTE_PREFIX,
     publicRoutes: PUBLIC_ROUTES,
     trustedProxies: config.trustedProxies,
+    // A browser keeps the counts that wait under the person's name, and each request names its person. A page that lets
+    // people change their name has to move those counts first.
+    allowRename: false,
     ...(ward && {
       ward: {
         client: ward,
