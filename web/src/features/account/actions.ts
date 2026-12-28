@@ -1,7 +1,8 @@
 import { forgetPush } from "../../../vendor/push/push.js";
 import { useWardResult, type AuthError } from "../../../vendor/ward/ward-auth-react.js";
-import { accountMessage, authClient, forgetRemembered } from "../auth";
-import { pathFor } from "../../router";
+import { apiRequest, currentPageOwner, isApiError } from "../../lib/api";
+import { accountMessage, authClient, forgetRemembered, isStillOwner } from "../auth";
+import { navigate, pathFor } from "../../router";
 import { push } from "../reminder";
 
 export class AccountActionError extends Error {
@@ -18,9 +19,37 @@ export async function linkWard(currentPassword: string): Promise<void> {
   if (!result.ok) throw new AccountActionError(result.error);
 }
 
+/** How long a sign-out waits to hear whose the session is. The removal of the device takes as long at most. */
+const ASK_MS = 2_000;
+
+/** Whether the server says that the session is somebody else's than the page's owner. No clear answer in time is a no. */
+async function isSomebodyElses(): Promise<boolean> {
+  const limit = new AbortController();
+  const timer = setTimeout(() => limit.abort(), ASK_MS);
+  try {
+    // Every request names the page's owner, and this is the lightest one. What it answers isn't used.
+    await apiRequest("/api/push/key", { signal: limit.signal });
+    return false;
+  } catch (error) {
+    return isApiError(error, "other_account");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Ends the session of the person whose page this is. When somebody else is signed in by now, the page goes to them. */
 export async function signOut(): Promise<void> {
-  // First, so that nothing is left if the page is closed now or the answer below is lost.
-  forgetRemembered();
+  const owner = currentPageOwner();
+  // First, so that nothing is left if the page is closed now or an answer below is lost. What is remembered of somebody
+  // else stays.
+  if (owner === null || isStillOwner(owner)) forgetRemembered();
+  if (owner !== null && (await isSomebodyElses())) {
+    // The refusal has the gate ask who it is, and this waits for the same answer. That person starts at Today: here, a
+    // second press would find their own "Sign out".
+    const session = await authClient().refresh();
+    if (session.status === "signed_in" && session.user.username !== owner) navigate("today", { replace: true });
+    return;
+  }
   // Before logout(), because forgetting the device on the server needs the session.
   await forgetPush(push);
   const result = await authClient().logout();

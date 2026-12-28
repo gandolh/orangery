@@ -338,3 +338,9 @@ gets the fourth bottle's cheer.
 A tab whose first question for Today failed shows the answer that another tab was given, as soon as the browser tells it,
 and asks nothing for that. Before, it had nothing to tap for up to half a minute. The checked model of the day sync has two
 more runs, with two tabs: `today-tabs-boxes` holds, and `no-boxes-tabs` keeps the old code and breaks.
+
+## [2026-12-28] done | Sign out asks first whose session it is
+
+"Sign out" ends the session and this browser's reminder of the person whose page it is on. It asks the server first, with a
+request that names that person. When somebody else is signed in, nothing is ended and the page opens that person's Today.
+Without an answer within two seconds the sign-out goes on. `web/e2e/two-people.spec.ts` walks it.

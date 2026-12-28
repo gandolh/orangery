@@ -75,6 +75,11 @@ export function setPageOwner(username: string): void {
   pageOwner = username;
 }
 
+/** Whose page is on the screen, or null before the first one: the name an action keeps while it runs. */
+export function currentPageOwner(): string | null {
+  return pageOwner;
+}
+
 const otherAccountListeners = new Set<(username: string) => void>();
 
 /** Calls with the name on a request that was refused because the session is somebody else's. */

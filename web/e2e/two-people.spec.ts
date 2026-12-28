@@ -42,6 +42,45 @@ async function holdSession(page: Page): Promise<{ asked: () => number; release: 
   };
 }
 
+const DEVICE = "https://fcm.googleapis.com/fcm/send/shared-browser";
+const SUBSCRIBED = "browser-test-subscribed";
+
+/** Gives the browser a push subscription without a push service: it is there until something unsubscribes it. */
+async function subscribeBrowser(page: Page): Promise<void> {
+  await page.addInitScript(
+    ({ endpoint, kept }) => {
+      const subscription = {
+        endpoint,
+        unsubscribe: async () => {
+          localStorage.removeItem(kept);
+          return true;
+        },
+      };
+      PushManager.prototype.getSubscription = async () =>
+        localStorage.getItem(kept) === null ? null : (subscription as unknown as PushSubscription);
+    },
+    { endpoint: DEVICE, kept: SUBSCRIBED },
+  );
+  await page.reload();
+  await page.evaluate(async (kept) => {
+    localStorage.setItem(kept, "true");
+    await navigator.serviceWorker.register("/orangery/sw.js");
+    await navigator.serviceWorker.ready;
+  }, SUBSCRIBED);
+}
+
+/** The devices the server sends to for whoever the browser's session is. */
+async function devicesOnTheServer(page: Page): Promise<string[]> {
+  const url = (path: string) => new URL(`/orangery-api/${path}`, page.url()).href;
+  await page.request.delete(url("testing/pushes"));
+  await page.request.post(url("api/push/test"));
+  const { pushes } = (await (await page.request.get(url("testing/pushes"))).json()) as {
+    pushes: { endpoint: string }[];
+  };
+  await page.request.delete(url("testing/pushes"));
+  return pushes.map(({ endpoint }) => endpoint);
+}
+
 /** The neighbour takes the browser over in a tab of their own: a sign-out, and then a sign-in. */
 async function neighbourTakesOver(context: BrowserContext): Promise<Page> {
   const tab = await context.newPage();
@@ -223,4 +262,43 @@ test("nothing is bought or put on the sill for somebody else", async ({ page }) 
   await expect(page.getByText(`${before.coins} coins`, { exact: true })).toBeVisible();
   expect(await onTheServer(page)).toEqual(before);
   await expect(page.getByText(/wasn't bought|didn't hear back/)).toHaveCount(0);
+});
+
+test("signing out on a page left behind goes to whoever is signed in, and ends nothing of theirs", async ({
+  page,
+  context,
+}) => {
+  await subscribeBrowser(page);
+  await page.getByRole("link", { name: "Account" }).click();
+  await expect(page.getByText(USERNAME, { exact: true })).toBeVisible();
+
+  // The neighbour signs in and has the reminder in this browser. The page has asked who it is and hasn't heard.
+  const session = await holdSession(page);
+  await giveSession(page, NEIGHBOUR);
+  const device = new URL("/orangery-api/api/push/subscriptions", page.url()).href;
+  const keys = { p256dh: `B${"Q".repeat(86)}`, auth: "browser-test-auth-0000" };
+  await page.request.put(device, { data: { endpoint: DEVICE, expirationTime: null, keys } });
+  expect(await devicesOnTheServer(page)).toEqual([DEVICE]);
+  const neighbour = await context.newPage();
+  await neighbour.goto("./");
+  await expect(count(neighbour)).toHaveText("2 of 4 bottles, 1 l");
+  await expect.poll(session.asked).toBe(1);
+
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/orangery-api/")) asked.push(`${request.method()} ${new URL(request.url()).pathname}`);
+  });
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  await session.release();
+
+  await expect(count(page)).toHaveText("2 of 4 bottles, 1 l");
+  await expect(page).toHaveURL(/\/orangery\/$/);
+  expect(asked.filter((request) => /logout|DELETE/.test(request))).toEqual([]);
+  expect(await devicesOnTheServer(page)).toEqual([DEVICE]);
+  expect(await stored(page, SUBSCRIBED)).toBe(true);
+  expect(await stored(page, "orangery.owner")).toBe(NEIGHBOUR);
+  await neighbour.reload();
+  await expect(count(neighbour)).toHaveText("2 of 4 bottles, 1 l");
+  await page.request.delete(device, { data: { endpoint: DEVICE } });
 });

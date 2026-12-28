@@ -1,6 +1,6 @@
 ---
 summary: How Orangery's evening reminder works, as built on 2026-12-16. VAPID keys in .env from a key script (all three or none), a device's subscription saved per owner, a tick once a minute that from 20:00 Bucharest time claims a short day and then sends one high-urgency push per device, living until midnight, tried again for a while when the push service fails, the message for 1 to 4 bottles left, the Account page's card and its states, what signing out does, what the page does with the reminder when Orangery opens (it takes away one that is no longer true and saves the device again), the service worker's push and tap handlers, and what was tried on which browser (desktop Chromium with a stand-in push service; the Android phone is the owner's step). Read before changing the reminder, its time or its words.
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # The evening reminder
@@ -131,7 +131,12 @@ Two calls in `web/src/features/reminder/opening.ts`. Neither says anything, whet
 
 ## Signing out
 
-Sign out ends this browser's reminder first (`forgetPush`), while the session can still delete the
+Sign out asks the server first whether the session is still that of the person whose page it is on: `GET /api/push/key`,
+which names that person as every request does and whose answer isn't used. On `other_account` it ends nothing, neither
+the reminder nor the session, and the page goes to whoever is signed in, on Today. Any other answer, or none within two
+seconds, lets the sign-out go on, so it works while the server is in trouble.
+
+Then it ends this browser's reminder (`forgetPush`), while the session can still delete the
 device, and waits at most two seconds for it. It also runs when the server can't be reached: the
 browser is unsubscribed even if the sign-out itself then fails. Logging out has no time limit of its
 own, so a server that takes the request and never answers still holds the page there. A session that
