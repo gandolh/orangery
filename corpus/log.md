@@ -351,3 +351,9 @@ Turning the reminder on or off, its test, its renewal, a sign-out and a purchase
 they start, and every request they send names that person. `apiRequest` has an option for it, and `pushFor` gives the push
 library an app for one owner. When the server refuses the name, the action ends without a message, since the page is
 another person's by then.
+
+## [2026-12-28] done | A refused purchase says so when the page was right
+
+When the server takes a purchase or a move to the sill for somebody else's, the page asks who is signed in. When that is
+its own person after all, it says "The fern wasn't bought" or "The fern stayed on the shelf", once and without a reason.
+When it is somebody else, or nobody, it says nothing.

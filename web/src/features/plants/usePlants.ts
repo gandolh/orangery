@@ -1,5 +1,5 @@
 import { plantsSchema, type PlantId, type Plants } from "@orangery/shared";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { notify } from "../../components/ui/Overlays";
 import { apiRequest, asApiError, isApiError, mayBeDone, ranOutOfTime, type ApiError } from "../../lib/api";
 import { useOwner } from "../auth";
@@ -28,7 +28,7 @@ function loadPlants(owner: string, signal?: AbortSignal): Promise<Plants> {
   return apiRequest("/api/plants", { schema: plantsSchema, owner, signal });
 }
 
-function sayFailed(title: string, description: string): void {
+function sayFailed(title: string, description?: string): void {
   notify(title, { description, urgent: true });
 }
 
@@ -64,9 +64,20 @@ export function usePlants(): PlantsHandle {
     return () => controller.abort();
   }, [username, attempt]);
 
+  /** The titles of the changes that the server took for somebody else's, until the session has said whose it is. */
+  const refused = useRef(new Set<string>());
+  useEffect(() => {
+    if (!checked) return;
+    // The owner is signed in after all, so the server's reason is no longer true and only the title is said.
+    for (const title of refused.current) sayFailed(title);
+    refused.current.clear();
+  }, [checked]);
+
   /** Makes a change; true when it was done. An answer that leaves it open is settled by the list of the plants. */
   const change = useCallback(
     async ({ request, isDone, failed, unknown }: Change): Promise<boolean> => {
+      // Tried again: this time says how it went.
+      refused.current.delete(failed);
       let failure: ApiError;
       try {
         setPlants(await request());
@@ -74,7 +85,10 @@ export function usePlants(): PlantsHandle {
       } catch (error) {
         failure = asApiError(error);
       }
-      if (failure.code === "other_account") return false;
+      if (failure.code === "other_account") {
+        refused.current.add(failed);
+        return false;
+      }
       if (!mayBeDone(failure)) {
         if (failure.code !== "signed_out") sayFailed(failed, failure.message);
         setAttempt((count) => count + 1);

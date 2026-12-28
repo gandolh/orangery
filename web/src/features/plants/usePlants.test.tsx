@@ -32,6 +32,8 @@ let holding: boolean;
 let sessionEnds: boolean;
 /** Whose the session is, when it hasn't ended. */
 let whose: string;
+/** What an answer about the session waits for, or null. */
+let beforeSession: Promise<void> | null;
 
 async function pass(ms: number): Promise<void> {
   await act(() => vi.advanceTimersByTimeAsync(ms));
@@ -101,10 +103,12 @@ beforeEach(() => {
   holding = false;
   sessionEnds = false;
   whose = "ana";
+  beforeSession = null;
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const { method = "GET", body } = init;
     const what = `${method} ${url.replace("/orangery-api", "")}`;
     if (what === "GET /auth/session") {
+      await beforeSession;
       const user = sessionEnds ? null : { id: whose, username: whose, role: "admin", hasPassword: true };
       const session = sessionEnds ? null : { origin: "local", expiresAt: NINE + 86_400_000 };
       return Response.json({ user, session, ward: { enabled: false, linked: false } });
@@ -312,6 +316,81 @@ describe.each([
     await next("GET /api/plants").isAnswered();
     expect(screen.getByText("7 coins")).toBeDefined();
     expect(held).toEqual([]);
+  });
+});
+
+describe.each([
+  ["a purchase", buying],
+  ["putting a plant on the sill", puttingOnTheSill],
+])("%s that the server took for somebody else's", (_, change) => {
+  /** The server refuses the name on the request, and the page's question about the session is held until the test asks. */
+  async function refused(): Promise<() => Promise<void>> {
+    const request = await change.start();
+    let answer = () => {};
+    beforeSession = new Promise((resolve) => (answer = resolve));
+    await request.isAnsweredWith(refusal(409, "other_account", "Somebody else is signed in in this browser."));
+    expect(messages()).toEqual([]);
+    return async () => {
+      beforeSession = null;
+      answer();
+      await pass(0);
+    };
+  }
+  const reason = () => screen.queryByText("Somebody else is signed in in this browser.");
+  /** The message itself; its title is in the page a second time, for a screen reader. */
+  const shown = () =>
+    screen.queryAllByText(change.failed).filter((title) => title.closest("[aria-hidden=true]") === null);
+
+  it("wasn't done, and the page says so once when the session is its owner's after all", async () => {
+    const sessionIsAnswered = await refused();
+    const before = garden;
+    await sessionIsAnswered();
+    expect(messages()).toEqual([change.failed]);
+    expect(shown()).toHaveLength(1);
+    expect(reason()).toBeNull();
+    await next("GET /api/plants").isAnswered();
+    expect(garden).toBe(before);
+    expect(screen.getByRole("button", { name: change.button })).toBeDefined();
+    expect(held).toEqual([]);
+
+    // Later the session is in doubt again and turns out to be the owner's. The message was for the press alone.
+    await pass(60_000);
+    expect(messages()).toEqual([]);
+    localStorage.removeItem("orangery.owner");
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "orangery.owner" })));
+    await pass(0);
+    await next("GET /api/plants").isAnswered();
+    expect(messages()).toEqual([]);
+  });
+
+  it("says nothing when the session is somebody else's", async () => {
+    const sessionIsAnswered = await refused();
+    whose = "bogdan";
+    garden = { owned: ["mint"], coins: 7 };
+    await sessionIsAnswered();
+    await next("GET /api/plants").isAnswered();
+    expect(screen.getByText("7 coins")).toBeDefined();
+    expect(messages()).toEqual([]);
+    expect(reason()).toBeNull();
+  });
+
+  it("says nothing when nobody is signed in", async () => {
+    const sessionIsAnswered = await refused();
+    sessionEnds = true;
+    await sessionIsAnswered();
+    expect(screen.getByLabelText("Username")).toBeDefined();
+    expect(messages()).toEqual([]);
+    expect(reason()).toBeNull();
+  });
+
+  it("says nothing of it once a second press worked before the session was answered", async () => {
+    const sessionIsAnswered = await refused();
+    if (change === buying) await press("Buy the fern for 25 coins");
+    await press(change === buying ? "Buy the fern" : change.button);
+    await held.shift()?.isAnswered();
+    await sessionIsAnswered();
+    await next("GET /api/plants").isAnswered();
+    expect(outcome()).toMatchObject({ messages: [], said: change.said });
   });
 });
 
