@@ -13,9 +13,12 @@ test("signs in with a password and out again", async ({ page }) => {
 
   await page.getByRole("link", { name: "Account" }).click();
   await expect(page.getByText(USERNAME, { exact: true })).toBeVisible();
+  // The address says /login before that page has loaded, and the next one can't be opened until it has.
+  const loaded = page.waitForEvent("load");
   await page.getByRole("button", { name: "Sign out" }).click();
 
   await expect(page).toHaveURL(/\/login/);
+  await loaded;
   await page.goto("account");
   await expect(page).toHaveURL(/\/login/);
 });
