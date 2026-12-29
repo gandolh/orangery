@@ -1,0 +1,127 @@
+--- a/web/src/features/today/TodayPage.tsx
++++ b/web/src/features/today/TodayPage.tsx
+@@ -17,9 +17,14 @@
+   return `${String(bottles / 2)} l`;
+ }
+ 
++const SAVED = "Saved on this device, waiting to sync.";
++const NOT_SAVED = "Not saved yet. Keep this page open until it syncs.";
++
+ export interface TodayViewProps {
+   today: Today;
+   waiting: boolean;
++  /** A count that waits is held by this page alone. */
++  unsaved?: boolean;
+   /** An answer this page can't read; its message takes the place of the waiting line. */
+   unreadable?: ApiError | null;
+   onSet: (bottles: number) => void;
+@@ -27,7 +32,7 @@
+   onCheerPlayed?: () => void;
+ }
+ 
+-export function TodayView({ today, waiting, unreadable, onSet, cheer, onCheerPlayed }: TodayViewProps) {
++export function TodayView({ today, waiting, unsaved = false, unreadable, onSet, cheer, onCheerPlayed }: TodayViewProps) {
+   return (
+     <section className="flex flex-col gap-6" aria-labelledby="today-heading">
+       <hgroup className="flex flex-col gap-1">
+@@ -51,7 +56,7 @@
+           {waiting && (
+             <>
+               <CloudOffIcon />
+-              {unreadable?.message ?? "Saved on this device, waiting to sync."}
++              {unreadable?.message ?? (unsaved ? NOT_SAVED : SAVED)}
+             </>
+           )}
+         </p>
+@@ -63,7 +68,7 @@
+ }
+ 
+ export function TodayPage() {
+-  const { today, cheer, cheerPlayed, waiting, loadError, unreadable, setBottles, retry } = useToday(useOwner());
++  const { today, cheer, cheerPlayed, waiting, unsaved, loadError, unreadable, setBottles, retry } = useToday(useOwner());
+ 
+   useEffect(() => {
+     document.title = "Today · Orangery";
+@@ -99,6 +104,7 @@
+     <TodayView
+       today={today}
+       waiting={waiting}
++      unsaved={unsaved}
+       unreadable={unreadable}
+       onSet={(bottles) => setBottles(today.today, bottles)}
+       cheer={cheer}
+--- a/web/src/features/today/pending.ts
++++ b/web/src/features/today/pending.ts
+@@ -9,6 +9,8 @@
+ export interface PendingStore {
+   load(): Pending;
+   save(pending: Pending): void;
++  /** Whether a count that waits is held by this page alone, so that closing the page loses it. */
++  holdsAlone(): boolean;
+ }
+ 
+ /**
+@@ -96,5 +98,6 @@
+           .map(([day, { setAt }]) => [day, setAt]),
+       );
+     },
++    holdsAlone: () => Object.keys(unstored).length > 0,
+   };
+ }
+--- a/web/src/features/today/sync.ts
++++ b/web/src/features/today/sync.ts
+@@ -30,6 +30,8 @@
+   pending: Pending;
+   /** True while counts wait for the network or for the server to answer. */
+   waiting: boolean;
++  /** True while one of the counts that wait isn't stored: it is lost when this page is closed. */
++  unsaved: boolean;
+   /** Why the first answer couldn't be loaded. */
+   loadError: ApiError | null;
+   /** The last failure, when it was an answer that came whole and this page can't read. Trying again doesn't help then. */
+@@ -122,7 +124,7 @@
+   events: SyncEvents = {},
+   { now = () => Date.now(), retryMs = 30_000, answers = NOTHING_KEPT, mayAsk = () => true }: SyncOptions = {},
+ ): DaySync {
+-  let state: SyncState = { answer: null, pending: store.load(), waiting: false, loadError: null, unreadable: null };
++  let state: SyncState = { answer: null, pending: store.load(), waiting: false, unsaved: false, loadError: null, unreadable: null };
+   let offline = false;
+   let refreshWanted = true;
+   let running = false;
+@@ -144,6 +146,7 @@
+   function update(patch: Partial<SyncState>): void {
+     const next = { ...state, ...patch };
+     next.waiting = offline && Object.keys(next.pending).length > 0;
++    next.unsaved = next.waiting && store.holdsAlone();
+     if (next.answer?.today !== state.answer?.today) serverBehindMs = SERVER_BEHIND_MS;
+     state = next;
+     for (const listener of listeners) listener();
+--- a/web/src/features/today/useToday.ts
++++ b/web/src/features/today/useToday.ts
+@@ -22,7 +22,7 @@
+ /** How often a page on the screen asks again, for what another device has drunk meanwhile. */
+ const ASK_AGAIN_MS = 60_000;
+ 
+-const NOTHING_YET: SyncState = { answer: null, pending: {}, waiting: false, loadError: null, unreadable: null };
++const NOTHING_YET: SyncState = { answer: null, pending: {}, waiting: false, unsaved: false, loadError: null, unreadable: null };
+ 
+ function whyRefused(day: string, error: ApiError): string {
+   switch (error.code) {
+@@ -71,6 +71,8 @@
+   cheer: CheerShown | null;
+   cheerPlayed(): void;
+   waiting: boolean;
++  /** One of the counts that wait is lost when this page is closed. */
++  unsaved: boolean;
+   loadError: ApiError | null;
+   /** The server's last answer, when it came whole and this page can't read it. */
+   unreadable: ApiError | null;
+@@ -181,6 +183,6 @@
+   const cheerPlayed = useCallback(() => setCheer(null), []);
+   const today = useMemo(() => (state.answer === null ? null : withPending(state.answer, state.pending)), [state]);
+ 
+-  const { waiting, loadError, unreadable } = state;
+-  return { today, cheer, cheerPlayed, waiting, loadError, unreadable, setBottles, retry };
++  const { waiting, unsaved, loadError, unreadable } = state;
++  return { today, cheer, cheerPlayed, waiting, unsaved, loadError, unreadable, setBottles, retry };
+ }

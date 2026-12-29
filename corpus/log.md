@@ -387,7 +387,7 @@ stays, and the rest became these briefs. Nothing was built.
 - [Task 39](briefs/done/39-the-plant-has-all-its-drawings-offline.md), The plant has all its drawings without a
   network: the service worker keeps every drawing at its install, so the plant doesn't vanish when a mood is new and
   there is no network.
-- [Task 40](briefs/blocked/40-today-says-when-a-bottle-isnt-saved-yet.md), waits for its drawing, Today says when a
+- [Task 40](briefs/todo/40-today-says-when-a-bottle-isnt-saved-yet.md), waits for its drawing, Today says when a
   bottle is not saved yet: a count that only the open page holds has a line of its own in place of "Saved on this
   device".
 
@@ -415,3 +415,9 @@ The browser keeps the name of the person who turned the reminder on (`orangery.r
 after a session that ran out. When somebody else is signed in, their page ends it in this browser and their card says "Off
 for this device."; a browser without a name gets the present person's. Turning the switch off asks first whose the session
 is.
+
+## [2026-12-30] unblocked | Task 40: the owner's yes to the drawing
+
+[Task 40](briefs/todo/40-today-says-when-a-bottle-isnt-saved-yet.md) is free to build. The owner approved the words as
+drawn: "Not saved yet. Keep this page open until it syncs." The pictures, their README and the sketch are in
+`design/40-today-says-when-a-bottle-isnt-saved-yet/`. Moved from `blocked/` to `todo/`.
