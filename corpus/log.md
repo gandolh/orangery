@@ -382,7 +382,7 @@ counts first.
 Every open todo was read against today's code. What was already repaired is closed, what waits on something outside
 stays, and the rest became these briefs. Nothing was built.
 
-- [Task 38](briefs/todo/38-a-purchase-nobody-answered-says-so.md), A purchase nobody answered says so when the page
+- [Task 38](briefs/done/38-a-purchase-nobody-answered-says-so.md), A purchase nobody answered says so when the page
   was right: a purchase whose answer was lost and whose second look was refused is no longer passed over in silence.
 - [Task 39](briefs/todo/39-the-plant-has-all-its-drawings-offline.md), The plant has all its drawings without a
   network: the service worker keeps every drawing at its install, so the plant doesn't vanish when a mood is new and
@@ -390,3 +390,9 @@ stays, and the rest became these briefs. Nothing was built.
 - [Task 40](briefs/blocked/40-today-says-when-a-bottle-isnt-saved-yet.md), waits for its drawing, Today says when a
   bottle is not saved yet: a count that only the open page holds has a line of its own in place of "Saved on this
   device".
+
+## [2026-12-29] done | Brief 38: a purchase nobody answered says so when the page was right
+
+When the answer to a purchase or a move to the sill is lost, the page looks at the plants. When that look is refused as
+somebody else's and the page's owner is signed in after all, the page now says "Orangery didn't hear back", once, as it
+does when the look fails in any other way. Before, it said nothing.

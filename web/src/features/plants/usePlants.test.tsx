@@ -394,6 +394,80 @@ describe.each([
   });
 });
 
+describe.each<[string, string, Change, (request: HeldRequest) => Promise<void>]>([
+  ["a purchase", "was lost", buying, (request) => request.isLost()],
+  ["a purchase", "ran out of time", buying, () => pass(15_000)],
+  ["putting a plant on the sill", "was lost", puttingOnTheSill, (request) => request.isLost()],
+  ["putting a plant on the sill", "ran out of time", puttingOnTheSill, () => pass(15_000)],
+])("%s whose answer %s, and whose look is taken for somebody else's", (_, __, change, answerGoes) => {
+  /** The look is refused, and the page's question about the session is held until the test calls what this gives. */
+  async function lookIsRefused(): Promise<() => Promise<void>> {
+    await answerGoes(await change.start());
+    const look = next("GET /api/plants");
+    let answer = () => {};
+    beforeSession = new Promise((resolve) => (answer = resolve));
+    await look.isAnsweredWith(refusal(409, "other_account", "Not theirs."));
+    expect(messages()).toEqual([]);
+    return async () => {
+      beforeSession = null;
+      answer();
+      await pass(0);
+    };
+  }
+
+  it("is unknown, and the page says so once when the session is its owner's after all", async () => {
+    const sessionIsAnswered = await lookIsRefused();
+    await sessionIsAnswered();
+    expect(messages()).toEqual(["Orangery didn't hear back", change.unknown]);
+    // The title is in the page a second time, for a screen reader.
+    const titles = screen.getAllByText("Orangery didn't hear back");
+    expect(titles.filter((title) => title.closest("[aria-hidden=true]") === null)).toHaveLength(1);
+    await next("GET /api/plants").isAnswered();
+    expect(held).toEqual([]);
+
+    // A minute later the session is in doubt again and turns out to be the owner's. The message was for the press alone.
+    await pass(60_000);
+    expect(messages()).toEqual([]);
+    localStorage.removeItem("orangery.owner");
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "orangery.owner" })));
+    await pass(0);
+    await next("GET /api/plants").isAnswered();
+    expect(messages()).toEqual([]);
+    expect(held).toEqual([]);
+  });
+
+  it("says nothing when the session is somebody else's", async () => {
+    const sessionIsAnswered = await lookIsRefused();
+    whose = "bogdan";
+    garden = { owned: ["mint"], coins: 7 };
+    await sessionIsAnswered();
+    await next("GET /api/plants").isAnswered();
+    expect(screen.getByText("7 coins")).toBeDefined();
+    expect(messages()).toEqual([]);
+    expect(held).toEqual([]);
+  });
+
+  it("says nothing when nobody is signed in", async () => {
+    const sessionIsAnswered = await lookIsRefused();
+    sessionEnds = true;
+    await sessionIsAnswered();
+    expect(screen.getByLabelText("Username")).toBeDefined();
+    expect(messages()).toEqual([]);
+    expect(held).toEqual([]);
+  });
+
+  it("says nothing of it once a second press worked before the session was answered", async () => {
+    const sessionIsAnswered = await lookIsRefused();
+    if (change === buying) await press("Buy the fern for 25 coins");
+    await press(change === buying ? "Buy the fern" : change.button);
+    await held.shift()?.isAnswered();
+    await sessionIsAnswered();
+    await next("GET /api/plants").isAnswered();
+    expect(outcome()).toMatchObject({ messages: [], said: change.said });
+    expect(held).toEqual([]);
+  });
+});
+
 it.each([
   ["a purchase", buying],
   ["putting a plant on the sill", puttingOnTheSill],

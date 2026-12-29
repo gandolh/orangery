@@ -24,11 +24,16 @@ interface Change {
   unknown: string;
 }
 
+interface Message {
+  title: string;
+  description?: string;
+}
+
 function loadPlants(owner: string, signal?: AbortSignal): Promise<Plants> {
   return apiRequest("/api/plants", { schema: plantsSchema, owner, signal });
 }
 
-function sayFailed(title: string, description?: string): void {
+function sayFailed({ title, description }: Message): void {
   notify(title, { description, urgent: true });
 }
 
@@ -64,20 +69,23 @@ export function usePlants(): PlantsHandle {
     return () => controller.abort();
   }, [username, attempt]);
 
-  /** The titles of the changes that the server took for somebody else's, until the session has said whose it is. */
-  const refused = useRef(new Set<string>());
+  /**
+   * What to say of a change when the server took it, or the look after it, for somebody else's. It waits here until the
+   * session has said whose it is. The key is the change's title for a failure.
+   */
+  const unsaid = useRef(new Map<string, Message>());
   useEffect(() => {
     if (!checked) return;
-    // The owner is signed in after all, so the server's reason is no longer true and only the title is said.
-    for (const title of refused.current) sayFailed(title);
-    refused.current.clear();
+    // The owner is signed in after all.
+    for (const message of unsaid.current.values()) sayFailed(message);
+    unsaid.current.clear();
   }, [checked]);
 
   /** Makes a change; true when it was done. An answer that leaves it open is settled by the list of the plants. */
   const change = useCallback(
     async ({ request, isDone, failed, unknown }: Change): Promise<boolean> => {
       // Tried again: this time says how it went.
-      refused.current.delete(failed);
+      unsaid.current.delete(failed);
       let failure: ApiError;
       try {
         setPlants(await request());
@@ -86,24 +94,25 @@ export function usePlants(): PlantsHandle {
         failure = asApiError(error);
       }
       if (failure.code === "other_account") {
-        refused.current.add(failed);
+        // Said only when the server's reason was wrong, so without it.
+        unsaid.current.set(failed, { title: failed });
         return false;
       }
       if (!mayBeDone(failure)) {
-        if (failure.code !== "signed_out") sayFailed(failed, failure.message);
+        if (failure.code !== "signed_out") sayFailed({ title: failed, description: failure.message });
         setAttempt((count) => count + 1);
         return false;
       }
-      const sayUnknown = () => sayFailed("Orangery didn't hear back", unknown);
+      const notHeard: Message = { title: "Orangery didn't hear back", description: unknown };
       try {
         const found = await loadPlants(username);
         setPlants(found);
         if (isDone(found)) return true;
         // The server may still do what the page stopped waiting for.
-        if (ranOutOfTime(failure)) sayUnknown();
-        else sayFailed(failed, failure.message);
+        sayFailed(ranOutOfTime(failure) ? notHeard : { title: failed, description: failure.message });
       } catch (error) {
-        if (!isApiError(error, "signed_out") && !isApiError(error, "other_account")) sayUnknown();
+        if (isApiError(error, "other_account")) unsaid.current.set(failed, notHeard);
+        else if (!isApiError(error, "signed_out")) sayFailed(notHeard);
       }
       return false;
     },

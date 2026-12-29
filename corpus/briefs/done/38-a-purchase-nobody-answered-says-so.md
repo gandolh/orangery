@@ -65,3 +65,22 @@ All settled. None is open.
 - The requests of each test are the lost one, the look and the new list. No second `POST` or `PUT` goes out by itself.
 - The tests that are there pass unchanged.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-29 in the commit ending in "(brief 38)". The list in `web/src/features/plants/usePlants.ts` now holds the
+message to say, under the change's title for a failure. A look that is refused with `other_account` puts "Orangery didn't
+hear back" there, with the change's own `unknown` text, and it is said when the session has answered that the page's owner
+is signed in.
+
+- **Four tests failed on the old code,** where the page said nothing: a purchase and a move to the sill, each with a lost
+  answer and with one that ran out of time. Each sees one message, no second one a minute later, and no request but the
+  lost one, the look and the new lists.
+- **Twelve more tests hold the silence,** and passed on the old code too: the session is somebody else's, nobody is signed
+  in, or a second press worked first.
+- **The tests that were there pass unchanged.** The list is called `unsaid` now, since it no longer holds refused changes
+  alone.
+
+**Not run for this brief alone:** the full `npm run check`, a browser, the image build.
+
+**Deploy step (the owner's):** the web client of the `orangery` stack.

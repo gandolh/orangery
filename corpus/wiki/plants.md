@@ -1,6 +1,6 @@
 ---
 summary: How Orangery's plants and coins work in code, as built on 2026-12-16. Migration 2 stores only what can't be worked out later (the owned plants, the purchases, the plant on the sill, and on each full day the plant it was credited to); coins, each plant's full days, its stage and the mood are derived on every read, so a late write to yesterday reprices today and an undo takes coins and growth back. The Today answer's garden, GET and POST /api/plants, PUT /api/sill, the three cheer kinds, and PlantPicture as the one place a drawing is picked (every plant's own pixel-art strips since 2026-12-17). Read before touching coins, growth, the shop, the sill or the plant drawings.
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # Plants and coins
@@ -93,8 +93,9 @@ nothing points back.
   work on the request and do it a moment later. The page doesn't look a second time by itself, and never buys again.
 - **A purchase the server took for somebody else's** (`other_account`) wasn't made. Once the session has answered that the
   page's owner is signed in after all, the page says "The fern wasn't bought", without a reason. The same goes for a move
-  to the sill, "The fern stayed on the shelf". When the page becomes another person's, or nobody is signed in, it says
-  nothing.
+  to the sill, "The fern stayed on the shelf". When it was the look after a lost answer that the server took for somebody
+  else's, the change may have been made: the page then says "Orangery didn't hear back", with the same words as for a look
+  that failed (since 2026-12-29). When the page becomes another person's, or nobody is signed in, it says nothing.
 - **A cheer whose answer was lost** is worked out on the page when the count is sent again (`missedCheer` in the today
   feature's `model.ts`), from the answer that was there before the first try. A 429 says that nothing was done, so after
   it the server's word counts. Another tab may have sent the count first: then the page works the cheer out from its next
