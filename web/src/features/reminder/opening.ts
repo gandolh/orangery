@@ -1,7 +1,5 @@
 import { dayOf } from "@orangery/shared";
-import { readPushState } from "../../../vendor/push/push.js";
-import { currentPageOwner } from "../../lib/api";
-import { pushFor } from "./push";
+import { readReminder } from "./push";
 
 /** The evening reminder's tag. The test push has another, and stays until it is pressed. */
 const REMINDER_TAG = "orangery-reminder";
@@ -30,10 +28,11 @@ export async function closeReminder(today: string, full: boolean): Promise<void>
 }
 
 /**
- * Saves this browser's subscription on the server again, which may have forgotten it. A browser that has none is left as
- * it is: the reminder was turned off in it. Nobody hears how it went, and the next opening tries again.
+ * Saves this browser's subscription on the server again, which may have forgotten it, or ends a reminder that somebody
+ * else turned on here. A browser that has none is left as it is: the reminder was turned off in it. Nobody hears how it
+ * went, and the next opening tries again.
  */
 export async function renewReminder(): Promise<void> {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
-  await readPushState(pushFor(currentPageOwner())).catch(() => undefined);
+  await readReminder().catch(() => undefined);
 }

@@ -25,17 +25,24 @@ let server: {
   saved: unknown[];
   /** The name on each request that saved a device. */
   savedFor: (string | null)[];
-  /** Whose the session is. */
-  user: string;
+  /** Whose the session is, or null while nobody is signed in. */
+  user: string | null;
+  /** Whether it refuses a request that names somebody else than `user`, as the real one does. */
+  refuses: boolean;
+  /** Whether it fails to save a device. */
+  saveFails: boolean;
   /** What an answer with the key waits for, or null. */
   beforeKey: Promise<void> | null;
 };
 /** The browser: the tags among its notifications, with what the worker stored in each. */
 let notifications: Map<string, unknown>;
 
+const SIGNED_OUT = { user: null, session: null, ward: { enabled: false, linked: false } };
+
 function answer(method: string, path: string, body: unknown): Response {
   const today = dayOf(Date.now());
   const readToday = () => todayAnswer(today, "2027-03-01", (day) => server.bottles.get(day) ?? 0);
+  if (path === "/auth/session" && server.user === null) return Response.json(SIGNED_OUT);
   if (path === "/auth/session") {
     return Response.json({
       user: { id: server.user, username: server.user, role: "admin", hasPassword: true },
@@ -45,6 +52,8 @@ function answer(method: string, path: string, body: unknown): Response {
   }
   if (path.startsWith("/api/push/") && server.pushFails) return new Response("", { status: 500 });
   if (path === "/api/push/key") return Response.json({ publicKey: "AQID" });
+  if (path === "/api/push/subscriptions" && method === "PUT" && server.saveFails)
+    return new Response("", { status: 500 });
   if (path === "/api/push/subscriptions" && method === "PUT") {
     server.saved.push(body);
     return new Response(null, { status: 204 });
@@ -61,12 +70,20 @@ function browser({
   permission = "granted",
   subscribed = true,
 }: { permission?: NotificationPermission; subscribed?: boolean } = {}) {
-  const subscribe = vi.fn(async () => subscription);
+  const subscribe = vi.fn(async () => {
+    subscribed = true;
+    return subscription;
+  });
+  const unsubscribe = vi.fn(async () => {
+    subscribed = false;
+    return true;
+  });
   const subscription = {
     endpoint: ENDPOINT,
     // The bytes of the server's key, "AQID".
     options: { applicationServerKey: new Uint8Array([1, 2, 3]).buffer },
     toJSON: () => ({ endpoint: ENDPOINT, keys: { p256dh: "p", auth: "a" } }),
+    unsubscribe,
   };
   const registration = {
     scope: new URL("/", location.href).href,
@@ -87,7 +104,7 @@ function browser({
       addEventListener: () => undefined,
     },
   });
-  return { subscribe };
+  return { subscribe, unsubscribe, isSubscribed: () => subscribed };
 }
 
 // The first import compiles the whole page, which can take longer than a test may.
@@ -103,6 +120,8 @@ beforeEach(() => {
     saved: [],
     savedFor: [],
     user: "ana",
+    refuses: false,
+    saveFails: false,
     beforeKey: null,
   };
   notifications = new Map();
@@ -111,7 +130,11 @@ beforeEach(() => {
     server.asked.push(`${method} ${path}`);
     if (!server.up) throw new TypeError("offline");
     if (path === "/api/push/key") await server.beforeKey;
-    if (path === "/api/push/subscriptions") server.savedFor.push(new Headers(headers).get("x-orangery-owner"));
+    const named = new Headers(headers).get("x-orangery-owner");
+    if (server.refuses && named !== null && named !== server.user) {
+      return Response.json({ error: { code: "other_account", message: "Not theirs." } }, { status: 409 });
+    }
+    if (path === "/api/push/subscriptions" && method === "PUT") server.savedFor.push(named);
     return answer(method, path, typeof body === "string" ? JSON.parse(body) : undefined);
   });
 });
@@ -368,5 +391,128 @@ describe("this browser's place on the server's list", () => {
     server.pushFails = false;
     await turn("visible");
     expect(server.saved).toEqual([saved]);
+  });
+});
+
+describe("the reminder of the person who turned it on", () => {
+  const holder = () => JSON.parse(localStorage.getItem("orangery.reminder") ?? "null") as unknown;
+  const reminderSwitch = () => screen.getByRole("switch", { name: "Remind me at 20:00" });
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  async function openAccount(): Promise<void> {
+    fireEvent.click(screen.getAllByRole("link", { name: "Account" })[0] as HTMLElement);
+    await pass(0);
+  }
+
+  /** Ana turns the reminder on. After that the server refuses a name that isn't the session's. */
+  async function turnedOnByAna() {
+    const device = browser({ subscribed: false });
+    await open();
+    await openAccount();
+    fireEvent.click(reminderSwitch());
+    await pass(0);
+    expect(screen.getByText(/^On for this device\./)).toBeDefined();
+    expect(server.savedFor).toEqual(["ana"]);
+    expect(holder()).toBe("ana");
+    window.history.replaceState(null, "", "/");
+    Object.assign(server, { refuses: true, asked: [], saved: [], savedFor: [] });
+    return device;
+  }
+
+  it("ends when somebody else signs in, who isn't given it and sees that it is off", async () => {
+    const { isSubscribed } = await turnedOnByAna();
+    server.user = "bogdan";
+    await open();
+    expect(server.savedFor).toEqual([]);
+    expect(isSubscribed()).toBe(false);
+    expect(holder()).toBeNull();
+    await openAccount();
+    expect(screen.getByText("Off for this device.")).toBeDefined();
+    expect(reminderSwitch().getAttribute("aria-checked")).toBe("false");
+    await turn("visible");
+    expect(server.savedFor).toEqual([]);
+  });
+
+  it("goes on for the same person after a session that ran out", async () => {
+    const { unsubscribe } = await turnedOnByAna();
+    server.user = null;
+    await open();
+    expect(screen.getByLabelText("Username")).toBeDefined();
+    expect(holder()).toBe("ana");
+    server.user = "ana";
+    await open();
+    expect(server.savedFor).toEqual(["ana"]);
+    expect(unsubscribe).not.toHaveBeenCalled();
+    expect(holder()).toBe("ana");
+  });
+
+  it("is whoever's is signed in on a device that doesn't say whose it is, and the device then says so", async () => {
+    browser();
+    server.user = "bogdan";
+    server.saveFails = true;
+    await open();
+    expect(holder()).toBeNull();
+    Object.assign(server, { saveFails: false, savedFor: [] });
+    await turn("visible");
+    expect(server.savedFor).toEqual(["bogdan"]);
+    expect(holder()).toBe("bogdan");
+  });
+
+  it.each([
+    ["the server refuses it", { user: "ana" }],
+    ["the server can't be asked", { up: false }],
+  ])("stays when an old page of somebody else's comes back to the front and %s", async (_, state) => {
+    const { unsubscribe, isSubscribed } = browser({ subscribed: false });
+    server.user = "bogdan";
+    await open();
+    await turn("hidden");
+    // Ana has signed in in another tab and turned the reminder on there. This page, which was frozen, hasn't heard.
+    await (await navigator.serviceWorker.ready).pushManager.subscribe();
+    localStorage.setItem("orangery.reminder", JSON.stringify("ana"));
+    Object.assign(server, { refuses: true, asked: [], ...state });
+    await turn("visible");
+    expect(server.asked).toContain("GET /api/push/key");
+    expect(unsubscribe).not.toHaveBeenCalled();
+    expect(isSubscribed()).toBe(true);
+    expect(holder()).toBe("ana");
+    expect(server.savedFor).not.toContain("bogdan");
+  });
+
+  it("isn't given to anybody else by a browser that can't end it, which tries again the next time", async () => {
+    const { unsubscribe, isSubscribed } = await turnedOnByAna();
+    unsubscribe.mockRejectedValue(new DOMException("no", "AbortError"));
+    server.user = "bogdan";
+    await open();
+    await openAccount();
+    expect(screen.getByText("Couldn't check the reminder. Try again.")).toBeDefined();
+    expect(server.savedFor).toEqual([]);
+    expect(isSubscribed()).toBe(true);
+    expect(holder()).toBe("ana");
+
+    unsubscribe.mockReset();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await pass(0);
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+    expect(holder()).toBeNull();
+    expect(server.savedFor).not.toContain("ana");
+  });
+
+  it("is theirs who turned it on while a question for the one before was on its way", async () => {
+    const { isSubscribed } = await turnedOnByAna();
+    let keyComes = () => {};
+    server.beforeKey = new Promise((resolve) => (keyComes = resolve));
+    server.user = "bogdan";
+    await open();
+    // The card asks for itself, is answered first, and Bogdan turns his own reminder on.
+    server.beforeKey = null;
+    await openAccount();
+    fireEvent.click(reminderSwitch());
+    await pass(0);
+    expect(holder()).toBe("bogdan");
+    keyComes();
+    await pass(0);
+    expect(isSubscribed()).toBe(true);
+    expect(holder()).toBe("bogdan");
   });
 });

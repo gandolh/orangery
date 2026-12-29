@@ -226,4 +226,29 @@ describe("signing out on a page that knows its owner", () => {
     expect(calls).toEqual([QUESTION, "unsubscribe", FORGET, LOGOUT]);
     expect(replace).toHaveBeenCalledWith("/login");
   });
+
+  it.each([
+    ["forgets whose the reminder was once the browser has ended it", true, null],
+    ["remembers whose the reminder is while the browser can't end it", false, "ana"],
+  ])("%s", async (_, ends, holder) => {
+    localStorage.setItem("orangery.reminder", JSON.stringify("ana"));
+    const { replace } = browser(true, sessionOf("ana"));
+    let subscribed = true;
+    const subscription = {
+      endpoint: ENDPOINT,
+      unsubscribe: async () => {
+        if (!ends) throw new DOMException("no", "AbortError");
+        subscribed = false;
+        return true;
+      },
+    };
+    const registration = {
+      scope: new URL("/", location.href).href,
+      pushManager: { getSubscription: async () => (subscribed ? subscription : null) },
+    };
+    Object.assign(navigator.serviceWorker, { getRegistration: async () => registration });
+    await signOut();
+    expect(JSON.parse(localStorage.getItem("orangery.reminder") ?? "null")).toBe(holder);
+    expect(replace).toHaveBeenCalledWith("/login");
+  });
 });

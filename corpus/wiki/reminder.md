@@ -1,6 +1,6 @@
 ---
 summary: How Orangery's evening reminder works, as built on 2026-12-16. VAPID keys in .env from a key script (all three or none), a device's subscription saved per owner, a tick once a minute that from 20:00 Bucharest time claims a short day and then sends one high-urgency push per device, living until midnight, tried again for a while when the push service fails, the message for 1 to 4 bottles left, the Account page's card and its states, what signing out does, what the page does with the reminder when Orangery opens (it takes away one that is no longer true and saves the device again), the service worker's push and tap handlers, and what was tried on which browser (desktop Chromium with a stand-in push service; the Android phone is the owner's step). Read before changing the reminder, its time or its words.
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # The evening reminder
@@ -108,6 +108,12 @@ that save fails the switch still says on, and the next check saves again. Since 
 not only the card ("When Orangery opens"). An agent can see the switch
 but neither turn it nor send a test ([ui-sdk-trial.md](ui-sdk-trial.md)).
 
+**The reminder belongs to the one who turned it on** (since 2026-12-29). The browser keeps that name in `localStorage`
+under `orangery.reminder` (`holder.ts`). The switch writes it for the person who pressed. It goes when the switch is turned
+off and when a sign-out has ended the reminder; a name that can't be written leaves no older one behind. Turning off asks
+the server first whose the session is, as a sign-out does (`isSomebodyElses` in `push.ts`): when it is somebody else's,
+nothing is unsubscribed, nothing is said, and the page asks who is signed in.
+
 ## When Orangery opens
 
 Two calls in `web/src/features/reminder/opening.ts`. Neither says anything, whether it worked or not.
@@ -128,6 +134,14 @@ Two calls in `web/src/features/reminder/opening.ts`. Neither says anything, whet
   forgotten: the oldest one when a sixth turned the reminder on, or one lost with the server's data. It runs once the
   server has said who is signed in, and each time the page comes back to the front. Without the permission it asks the
   server nothing. A browser without a subscription is left alone, since that is what turning the reminder off leaves.
+- **A reminder that somebody else turned on is ended, not saved** (since 2026-12-29). The shell and the card both read it
+  through `readReminder` in `push.ts`. When `orangery.reminder` has another name than the page's, it asks for the push key
+  under the page's own name, and only an answer to that lets it unsubscribe the browser (`disablePush`) and drop the name.
+  A page left behind is refused there, and one without a network hears nothing, so neither ends anything. When the browser
+  can't unsubscribe, nothing is saved and the name stays for the next try; the card says "Couldn't check the reminder." The
+  device's row on the server stays until the next push to it, which the push service answers with 404 or 410.
+- **A browser without that name** (its reminder was turned on before the name was kept, or there was no room for it) is
+  saved for whoever is signed in, and has that person's name from then on. Only the switch replaces a name.
 
 ## Signing out
 
@@ -139,8 +153,10 @@ seconds, lets the sign-out go on, so it works while the server is in trouble.
 Then it ends this browser's reminder (`forgetPush`), while the session can still delete the
 device, and waits at most two seconds for it. It also runs when the server can't be reached: the
 browser is unsubscribed even if the sign-out itself then fails. Logging out has no time limit of its
-own, so a server that takes the request and never answers still holds the page there. A session that
-ends any other way (it ran out, or was ended elsewhere) leaves the subscription in place.
+own, so a server that takes the request and never answers still holds the page there. The name in
+`orangery.reminder` goes once the browser has no subscription, and stays when it couldn't unsubscribe. A session that
+ends any other way (it ran out, or was ended elsewhere) leaves both in place: the reminder goes on for the same person, and
+the page of anybody else ends it.
 
 ## The service worker
 
@@ -174,6 +190,8 @@ the worker on load; the dev server's page registers it when the reminder is turn
 - **The same spec, since 2026-12-24**: the reminder of 20:00 is delivered and gone after the two taps that fill the day,
   and a device deleted on the server gets the next reminder once Today was loaded anew. The worker's clock is set from
   inside it, since the API's clock and the page's don't move it.
+- **Since 2026-12-29, with two people**: one turns the reminder on, the session becomes the other's without a sign-out, and
+  the other sees it off, has no device on the server and gets nothing at 20:00.
 - **Not yet tried**: a real push service, Chrome on Android and Safari on an iPhone. The first is
   the owner's step after the deploy: turn the reminder on from the Android phone and confirm the
   first 20:00 push arrives.

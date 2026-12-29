@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { Switch } from "../../components/ui/Switch";
 import { currentPageOwner, isApiError } from "../../lib/api";
-import { disablePush, enablePush, isIos, readEnvironment, readPushState } from "../../../vendor/push/push.js";
+import { enablePush, isIos, readEnvironment } from "../../../vendor/push/push.js";
 import { sendTestPush } from "./api";
-import { pushFor } from "./push";
+import { holdReminder } from "./holder";
+import { endReminder, isSomebodyElses, pushFor, readReminder } from "./push";
 
 export type ReminderView =
   | { kind: "loading" }
@@ -115,7 +116,7 @@ export function ReminderPanel({
 async function loadView(): Promise<ReminderView> {
   let state;
   try {
-    state = await readPushState(pushFor(currentPageOwner()));
+    state = await readReminder();
   } catch (error) {
     if (isApiError(error, "not_found")) return { kind: "server-off" };
     throw error;
@@ -192,7 +193,7 @@ export function EveningReminder() {
 
   const turnOn = async () => {
     // The browser's question can take a while. The answer is for whoever's page this is now.
-    const push = pushFor(currentPageOwner());
+    const owner = currentPageOwner();
     begin(Notification.permission === "granted" ? "working" : "asking");
     try {
       // Asked here rather than by the library, so the card can say when it stops asking and starts working.
@@ -204,11 +205,12 @@ export function EveningReminder() {
         return;
       }
       setBusy("working");
-      const result = await enablePush(push);
+      const result = await enablePush(pushFor(owner));
       if (result === "no-worker") {
         setView({ kind: "unsupported" });
         return;
       }
+      if (result === "on" && owner !== null) holdReminder(owner);
       setView({ ...view, on: result === "on", blocked: result === "blocked" });
     } catch (failure) {
       if (!isLeaving(failure)) setError(failureMessage(failure, "on"));
@@ -218,9 +220,12 @@ export function EveningReminder() {
   };
 
   const turnOff = async () => {
+    const owner = currentPageOwner();
     begin("working");
     try {
-      await disablePush(pushFor(currentPageOwner()));
+      // The reminder is that person's then, and the refusal has the page ask who is signed in.
+      if (owner !== null && (await isSomebodyElses(owner))) return;
+      await endReminder(pushFor(owner));
       setView({ ...view, on: false });
     } catch (failure) {
       setError(failureMessage(failure, "off"));

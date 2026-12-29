@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "../../testing/dom";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setPageOwner } from "../../lib/api";
@@ -252,7 +252,10 @@ describe("the card on a page that becomes somebody else's", () => {
 
   afterEach(() => {
     Reflect.deleteProperty(navigator, "serviceWorker");
+    localStorage.clear();
   });
+
+  const holder = () => JSON.parse(localStorage.getItem("orangery.reminder") ?? "null") as unknown;
 
   /** Opens the card and presses the switch, with only what is asked from then on in `asked`. */
   async function press(checked: boolean): Promise<void> {
@@ -309,7 +312,57 @@ describe("the card on a page that becomes somebody else's", () => {
     asTheBrowserWorks = becomesBogdans;
     await press(true);
     expect(await screen.findByText("Off for this device.")).toBeDefined();
-    expect(asked).toEqual(["DELETE subscriptions ana"]);
+    expect(asked).toEqual(["GET key ana", "DELETE subscriptions ana"]);
+    saysNothing();
+  });
+
+  it("leaves the browser subscribed when the switch is turned off after somebody else has signed in", async () => {
+    Object.assign(Notification, { permission: "granted" });
+    subscribed = true;
+    render(<EveningReminder />);
+    const control = await screen.findByRole("switch", { name: "Remind me at 20:00", checked: true });
+    session = "bogdan";
+    localStorage.setItem("orangery.reminder", JSON.stringify("bogdan"));
+    asked = [];
+    await userEvent.click(control);
+    await waitFor(() => expect(control.getAttribute("aria-busy")).not.toBe("true"));
+    expect(asked).toEqual(["GET key ana"]);
+    expect(subscribed).toBe(true);
+    expect(holder()).toBe("bogdan");
+    saysNothing();
+  });
+
+  it("has the browser remember who turned the reminder on, until it is turned off", async () => {
+    await press(false);
+    await answered("granted");
+    expect(await screen.findByText(/^On for this device\./)).toBeDefined();
+    expect(holder()).toBe("ana");
+    await userEvent.click(toggle());
+    expect(await screen.findByText("Off for this device.")).toBeDefined();
+    expect(subscribed).toBe(false);
+    expect(holder()).toBeNull();
+  });
+
+  it("remembers the person who pressed, though the page is somebody else's when the browser is done", async () => {
+    takesAll = true;
+    await press(false);
+    becomesBogdans();
+    await answered("granted");
+    expect(await screen.findByText(/^On for this device\./)).toBeDefined();
+    expect(holder()).toBe("ana");
+  });
+
+  it("turns off without a network, and then has nobody's name", async () => {
+    await press(false);
+    await answered("granted");
+    expect(await screen.findByText(/^On for this device\./)).toBeDefined();
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("offline");
+    });
+    await userEvent.click(toggle());
+    expect(await screen.findByText("Off for this device.")).toBeDefined();
+    expect(subscribed).toBe(false);
+    expect(holder()).toBeNull();
     saysNothing();
   });
 

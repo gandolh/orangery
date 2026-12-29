@@ -1,9 +1,8 @@
-import { forgetPush } from "../../../vendor/push/push.js";
 import { useWardResult, type AuthError } from "../../../vendor/ward/ward-auth-react.js";
-import { apiRequest, currentPageOwner, isApiError } from "../../lib/api";
+import { currentPageOwner } from "../../lib/api";
 import { accountMessage, authClient, forgetRemembered, isStillOwner } from "../auth";
 import { navigate, pathFor } from "../../router";
-import { pushFor } from "../reminder";
+import { forgetReminder, isSomebodyElses } from "../reminder";
 
 export class AccountActionError extends Error {
   readonly code: AuthError["code"];
@@ -17,24 +16,6 @@ export class AccountActionError extends Error {
 export async function linkWard(currentPassword: string): Promise<void> {
   const result = await authClient().startWardLink(currentPassword);
   if (!result.ok) throw new AccountActionError(result.error);
-}
-
-/** How long a sign-out waits to hear whose the session is. The removal of the device takes as long at most. */
-const ASK_MS = 2_000;
-
-/** Whether the server says that the session is somebody else's than `owner`'s. No clear answer in time is a no. */
-async function isSomebodyElses(owner: string): Promise<boolean> {
-  const limit = new AbortController();
-  const timer = setTimeout(() => limit.abort(), ASK_MS);
-  try {
-    // Every request names a person, and this is the lightest one. What it answers isn't used.
-    await apiRequest("/api/push/key", { signal: limit.signal, owner });
-    return false;
-  } catch (error) {
-    return isApiError(error, "other_account");
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 /** Ends the session of the person whose page this is. When somebody else is signed in by now, the page goes to them. */
@@ -51,7 +32,7 @@ export async function signOut(): Promise<void> {
     return;
   }
   // Before logout(), because forgetting the device on the server needs the session.
-  await forgetPush(pushFor(owner));
+  await forgetReminder(owner);
   const result = await authClient().logout();
   // Again, whatever the answer: a tab opened in the meantime has remembered the owner.
   forgetRemembered();

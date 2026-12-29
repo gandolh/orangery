@@ -408,3 +408,10 @@ first day for example. A drawing that can't be had doesn't stop the install.
 A page keeps the last Today answer in its memory beside the stored one. When a count that waits takes the place of that
 entry, the boxes stay on the screen without a server, and are there again after a visit to Plants. The memory counts only
 while the browser has its owner's name, goes when the entries are forgotten, and ends with the page.
+
+## [2026-12-29] done | The evening reminder belongs to the one who turned it on
+
+The browser keeps the name of the person who turned the reminder on (`orangery.reminder`). It goes on for that person, also
+after a session that ran out. When somebody else is signed in, their page ends it in this browser and their card says "Off
+for this device."; a browser without a name gets the present person's. Turning the switch off asks first whose the session
+is.

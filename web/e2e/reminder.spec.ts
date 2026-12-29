@@ -1,5 +1,14 @@
 import { expect, test, type Page, type Worker } from "@playwright/test";
-import { clearHistory, layHistory, resetServerClock, setServerClock, signIn } from "./scratch";
+import {
+  clearHistory,
+  giveSession,
+  layHistory,
+  NEIGHBOUR,
+  resetServerClock,
+  setServerClock,
+  signIn,
+  USERNAME,
+} from "./scratch";
 
 /**
  * The evening reminder in desktop Chromium. Playwright's headless shell answers every notification permission
@@ -288,5 +297,51 @@ test("a device the server has forgotten gets the next reminder once Orangery was
   expect(onlyOne(await sentPushes(page))).toMatchObject({
     endpoint: ENDPOINT,
     payload: { title: "4 bottles left today", tag: "orangery-reminder" },
+  });
+});
+
+test.describe("with somebody else signed in after a session that ended by itself", () => {
+  test.afterEach(async ({ page }) => {
+    await giveSession(page, NEIGHBOUR);
+    await clearHistory(page);
+    await giveSession(page, USERNAME);
+    await page.request.delete(new URL("/orangery-api/api/push/subscriptions", page.url()).href, {
+      data: { endpoint: ENDPOINT },
+    });
+  });
+
+  test("the reminder is off for them, and at 20:00 they get none", async ({ page }, testInfo) => {
+    const inTheBrowser = (key: string) => page.evaluate((name) => localStorage.getItem(name), key);
+    await setServerClock(page, "2027-09-18T10:00:00+03:00");
+    await turnOn(page);
+    expect(await inTheBrowser("orangery.reminder")).toBe(JSON.stringify(USERNAME));
+    await layHistory(page, { firstDay: "2027-09-01", days: [{ day: "2027-09-18", bottles: 1 }] });
+
+    // The neighbour has the browser's session from here on, and nobody has signed out. Their day is short too.
+    await giveSession(page, NEIGHBOUR);
+    await layHistory(page, { firstDay: "2027-09-01", days: [] });
+    const saved: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "PUT" && request.url().endsWith("/api/push/subscriptions")) saved.push(request.url());
+    });
+    await page.goto("./");
+    await expect(page.getByText(/^0 of 4 bottles/)).toBeVisible();
+    await page.getByRole("link", { name: "Account" }).click();
+    const card = page.getByRole("region", { name: "Evening reminder" });
+    await expect(card.getByText("Off for this device.")).toBeVisible();
+    await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false");
+    await page.screenshot({ path: testInfo.outputPath("reminder-somebody-else.png") });
+    expect(await inTheBrowser("orangery.reminder")).toBeNull();
+    expect(await inTheBrowser("browser-test-push-subscription")).toBeNull();
+    expect(saved).toEqual([]);
+    expect(await askServer(page, "POST", "/api/push/test")).toEqual({ status: 200, answer: { sent: 0 } });
+
+    // The one push is for the gardener's three bottles, to an address that the browser has given up: a push service
+    // answers that it is gone. The neighbour's would say four.
+    await setServerClock(page, "2027-09-18T20:00:00+03:00");
+    await expect.poll(async () => (await sentPushes(page)).length).toBe(1);
+    await page.waitForTimeout(1500);
+    expect(onlyOne(await sentPushes(page)).payload.title).toBe("3 bottles left today");
+    expect(saved).toEqual([]);
   });
 });
