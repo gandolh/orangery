@@ -89,6 +89,12 @@ When the answer to a purchase is lost and the look at the plants is refused as s
 didn't hear back once the page turns out to be the right person's. How: [plants.md](plants.md). Left for the owner: the
 web deploy.
 
+## 2026-12-29: brief 39 built
+
+The service worker keeps every drawing when it installs, so the plant no longer vanishes from the windowsill when its mood
+changes without a network. How: [architecture.md](architecture.md), "The service worker". Left for the owner: the web
+deploy. A device that has Orangery now gets the drawings with the new worker, at its next visit with a network.
+
 ## Roadmap
 
 Build in this order; each brief names what it depends on.
@@ -127,6 +133,7 @@ Build in this order; each brief names what it depends on.
 | 36 | a streak or a new stage cheers once | done 2026-12-27 |
 | 37 | a tab that couldn't ask gets its boxes from the other tab | done 2026-12-27 |
 | 38 | a purchase nobody answered says so when the page was right | done 2026-12-29 |
+| 39 | the plant has all its drawings without a network | done 2026-12-29 |
 
 The web is built on ui-sdk rather than Base UI, a trial the owner started on 2026-12-12 in Orangery, Lectern and
 Oriel ([decisions.md](decisions.md)); every brief that touches the web adds to the trial page brief 01 writes.

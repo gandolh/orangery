@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,6 +44,8 @@ let windows: FakeWindow[];
 type Reply = () => Response | Promise<Response>;
 
 let host: Map<string, Reply>;
+/** Every URL the host was asked for, in order. */
+let asked: string[];
 let kept: Map<string, Map<string, Response>>;
 
 const file = (body: string, type = "text/javascript", headers: Record<string, string> = {}): Reply => {
@@ -54,7 +57,10 @@ const badGateway: Reply = () => new Response("502 Bad Gateway", { status: 502 })
 const silent: Reply = () => new Promise<Response>(() => undefined);
 
 const urlOf = (request: string | { url: string }) => (typeof request === "string" ? request : request.url);
-const answerFor = async (request: string | { url: string }) => (host.get(urlOf(request)) ?? down)();
+const answerFor = async (request: string | { url: string }) => {
+  asked.push(urlOf(request));
+  return (host.get(urlOf(request)) ?? down)();
+};
 
 /** The part of the Cache API the worker uses. As in a browser, a "Vary" answer is missed without ignoreVary. */
 function openCache(name: string) {
@@ -126,6 +132,7 @@ beforeEach(() => {
   openWindow = vi.fn(async () => null);
   windows = [];
   host = new Map();
+  asked = [];
   kept = new Map();
   handlers = startWorker();
 });
@@ -520,5 +527,76 @@ describe.each([
     host.set(SCOPE, page);
     await visit();
     expect(await openedOffline()).toEqual(WHOLE_OLD);
+  });
+});
+
+const PUBLIC = fileURLToPath(new URL("../../public/", import.meta.url));
+/** Every file in the folder of drawings, as a path in Orangery. */
+const DRAWINGS = readdirSync(join(PUBLIC, "art"), { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile())
+  .map((entry) => relative(PUBLIC, join(entry.parentPath, entry.name)))
+  .sort();
+
+describe("the drawings at the install", () => {
+  const drawingsAsked = () =>
+    asked
+      .filter((url) => url.startsWith(`${SCOPE}art/`))
+      .map((url) => url.slice(SCOPE.length))
+      .sort();
+
+  beforeEach(() => {
+    deploy("one");
+    for (const path of DRAWINGS) host.set(SCOPE + path, file(`drawing ${path}`, "image/png"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("are all kept, and answer without a host", async () => {
+    await dispatch("install", {});
+    expect(drawingsAsked()).toEqual(DRAWINGS);
+    host = new Map();
+    for (const path of DRAWINGS) expect(await read(path)).toBe(`drawing ${path}`);
+  });
+
+  it("don't stop it when some can't be had: it ends after 15 seconds, with the shell and the others", async () => {
+    const without: [string, Reply][] = [
+      ["art/sill-night.png", () => new Response("Not found", { status: 404 })],
+      ["art/fern/seed-content.png", html("<p>page")],
+      ["art/mint/seed-content.png", silent],
+    ];
+    for (const [path, reply] of without) {
+      expect(DRAWINGS).toContain(path);
+      host.set(SCOPE + path, reply);
+    }
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    let over = false;
+    void dispatch("install", {}).then(() => (over = true));
+    await quiet();
+    expect(drawingsAsked()).toEqual(DRAWINGS);
+    await vi.advanceTimersByTimeAsync(14_999);
+    await quiet();
+    expect(over).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await quiet();
+    expect(over).toBe(true);
+    vi.useRealTimers();
+
+    expect(await openedOffline()).toEqual(WHOLE_OLD);
+    host = new Map();
+    const missing = without.map(([path]) => path);
+    for (const path of missing) await expect(read(path)).rejects.toThrow("Failed to fetch");
+    for (const path of DRAWINGS.filter((other) => !missing.includes(other))) {
+      expect(await read(path)).toBe(`drawing ${path}`);
+    }
+  });
+
+  it("are asked for at the next install only when they aren't kept already", async () => {
+    host.set(`${SCOPE}art/sill-night.png`, badGateway);
+    await dispatch("install", {});
+    asked = [];
+    await dispatch("install", {}, startWorker());
+    expect(drawingsAsked()).toEqual(["art/sill-night.png"]);
   });
 });

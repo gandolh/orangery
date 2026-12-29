@@ -1,7 +1,9 @@
-// Orangery's service worker, scoped to the page's base. It keeps the built shell (the page, its scripts and styles,
-// the manifest and the icons) so the page opens without a signal or a host that answers, and each drawing once it has
-// been shown. It never answers for the API: the API lives outside this scope, and a request for it that reaches here goes to the network as it is. It also shows the
-// evening reminder when a push arrives, and opens Orangery when the reminder is pressed.
+// Orangery's service worker, scoped to the page's base. At its install it keeps the built shell (the page, its scripts
+// and styles, the manifest and the icons) so the page opens without a signal or a host that answers, and then every
+// drawing, so the plant has one for each stage and mood; one that couldn't be had then is kept once it has been shown.
+// It never answers for the API: the API lives outside this scope, and a request for it that reaches here goes to the
+// network as it is. It also shows the evening reminder when a push arrives, and opens Orangery when the reminder is
+// pressed.
 const CACHE = "orangery-shell-v1";
 const API_PREFIX = "/orangery-api";
 /** How long the host has to answer for the page before the kept one opens. */
@@ -19,6 +21,15 @@ const SHELL_FILES = [
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/maskable-512.png",
+];
+const PLANTS = ["mint", "fern", "aloe", "geranium", "lemon-tree", "orange-tree"];
+const STAGES = ["seed", "sprout", "full"];
+const LOOPS = ["content", "thirsty", "happy", "cheer"];
+/** Every file in art/. No build writes this list; a test compares it with the folder. */
+const DRAWINGS = [
+  "art/sill-day.png",
+  "art/sill-night.png",
+  ...PLANTS.flatMap((plant) => STAGES.flatMap((stage) => LOOPS.map((loop) => `art/${plant}/${stage}-${loop}.png`))),
 ];
 
 function scope() {
@@ -95,11 +106,18 @@ async function keepShell(page) {
   });
 }
 
+/** Keeps the drawings that aren't kept yet. One that can't be had stops neither the others nor the install. */
+async function keepDrawings(cache) {
+  await Promise.allSettled(DRAWINGS.map((path) => inFileTime(keepFile(cache, new URL(path, scope()).href))));
+}
+
 async function install() {
   const cache = await caches.open(CACHE);
   await cache.addAll(SHELL_FILES.slice(1).map((path) => new URL(path, scope()).href));
   const page = await fetch(scope(), { cache: "no-cache" });
   if (page.ok) await keepShell(page);
+  // Here and not in the activation, which would hold up the page's own requests.
+  await keepDrawings(cache);
 }
 
 /** Keeps the page the host answered with, however late it was. */

@@ -70,3 +70,29 @@ All settled. None is open.
 - The three tests pass. The other tests of the worker pass unchanged.
 - The browser test fails with today's worker and passes with the new one, and the outcome has both results.
 - `npm run check` and `npm run test:e2e` exit 0. Deploy step: web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-29 in the commit ending in "(brief 39)". `install()` in `web/public/sw.js` ends with `keepDrawings`, which
+asks for all 74 drawings at once after the page and its files are kept. The names are built from the plants, the stages
+and the loops, and the cache keeps its name.
+
+- **Three tests in `web/src/lib/sw.test.ts` failed on the old worker,** which asked for no drawing at its install. The
+  first compares what the worker asks for with the folder, both ways: a drawing that is missing in the list fails it, and
+  so does a name without a file.
+- **The second has a 404, the page's HTML and a drawing that never comes.** The install ends after 15 seconds, the shell
+  opens whole and the other 71 answer. The third drops one drawing at the first install: the next one asks for that one
+  alone.
+- **In Chromium on a built page** (`web/e2e/offline.spec.ts`, a throwaway database), a first visit, then no network and
+  four taps:
+
+| Worker | After the fourth bottle |
+|---|---|
+| Old | "The mint is happy: all four bottles today." and an empty windowsill: the picture is 0 wide, and the new test fails |
+| New | the same words and the happy mint on the sill; the new test passes |
+
+The three other tests of that file pass with both workers.
+
+**Not run for this brief alone:** the full `npm run check`, the rest of `npm run test:e2e`, a phone, the image build.
+
+**Deploy step (the owner's):** the web client of the `orangery` stack.

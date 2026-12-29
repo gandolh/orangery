@@ -1,6 +1,6 @@
 ---
 summary: How Orangery is put together, as built on 2026-12-16. Three npm workspaces (shared, server, web), the server's features (health, days, plants, coins, push, reminder) and the web's pages (Today, Plants, Account) behind a tab bar; the page at /orangery/ and the API at /orangery-api, the prefix stripped by Caddy in production and by the server itself, so one build runs both ways; the API on 8816 and Vite on 5183; one SQLite file in DATA_DIR; a hand-written service worker that keeps the built shell, never touches the API and shows the evening reminder; sign-in through the vendored ward-auth library, with a gate that opens the remembered owner's page while the server can't be asked; the web's parts from ui-sdk behind wrappers, with an agent bridge that refuses whatever its policy leaves out. Read before adding a route, a table, a page or a control.
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # Architecture
@@ -78,7 +78,9 @@ own migration; Orangery's tables come from `server/src/db/migrations.ts`, number
 
 `web/public/sw.js`, hand-written, scoped to `/orangery/`, cache `orangery-shell-v<n>`.
 
-- **Install** keeps the manifest and the icons, then the page with the `/assets/` files it names.
+- **Install** keeps the manifest and the icons, then the page with the `/assets/` files it names, then every drawing in
+  `/art/` (since 2026-12-29: 74 files, 111 KB). The drawings are asked for at once, each has 15 seconds, and one that
+  can't be had doesn't fail the install. One that is kept already isn't asked for again.
 - **Only a page that names a file under `/assets/` is kept** (2026-12-24), as every build of Orangery does. A hotel's
   sign-in page or a host's "back soon" page is shown as it came and changes nothing that is kept. At the install the
   worker then keeps no page, and the next visit brings one.
@@ -96,8 +98,10 @@ own migration; Orangery's tables come from `server/src/db/migrations.ts`, number
   is 500 or more, and when there is no answer after 4 seconds; a late answer still renews it. With
   no kept page the browser's own answer is passed on, without the 4 seconds.
 - **Assets** are cache first; their names carry a content hash, so a kept one is never stale.
-- **The drawings** (`/art/`) are kept when first shown. Their names carry no hash, so the kept one
-  answers and is renewed behind it.
+- **The drawings** (`/art/`) are kept at the install, so the plant has a drawing for a mood it has not been in before,
+  also without a network. One that couldn't be had then is kept when first shown. Their names carry no hash, so the kept
+  one answers and is renewed behind it. The worker goes through no build and builds the names itself, from the plants,
+  the stages and the loops: a new plant goes into its list too, and `web/src/lib/sw.test.ts` fails until it does.
 - **Kept files are matched with `ignoreVary`,** so a host that sends `Vary` doesn't hide them.
 - **The API is never handled**: anything under `/orangery-api`, or outside the scope, goes to the
   network untouched. Offline writes are the page's job, not the worker's.

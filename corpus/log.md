@@ -384,7 +384,7 @@ stays, and the rest became these briefs. Nothing was built.
 
 - [Task 38](briefs/done/38-a-purchase-nobody-answered-says-so.md), A purchase nobody answered says so when the page
   was right: a purchase whose answer was lost and whose second look was refused is no longer passed over in silence.
-- [Task 39](briefs/todo/39-the-plant-has-all-its-drawings-offline.md), The plant has all its drawings without a
+- [Task 39](briefs/done/39-the-plant-has-all-its-drawings-offline.md), The plant has all its drawings without a
   network: the service worker keeps every drawing at its install, so the plant doesn't vanish when a mood is new and
   there is no network.
 - [Task 40](briefs/blocked/40-today-says-when-a-bottle-isnt-saved-yet.md), waits for its drawing, Today says when a
@@ -396,3 +396,9 @@ stays, and the rest became these briefs. Nothing was built.
 When the answer to a purchase or a move to the sill is lost, the page looks at the plants. When that look is refused as
 somebody else's and the page's owner is signed in after all, the page now says "Orangery didn't hear back", once, as it
 does when the look fails in any other way. Before, it said nothing.
+
+## [2026-12-29] done | Brief 39: the plant has all its drawings without a network
+
+The service worker keeps all 74 drawings when it installs, after the page and its files. Before, it kept a drawing once it
+had been shown, so the plant vanished without a network when its mood was new to the device, with the fourth bottle of the
+first day for example. A drawing that can't be had doesn't stop the install.

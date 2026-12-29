@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { BUILT_PORT, clearHistory, resetServerClock, setServerClock, signIn } from "./scratch";
+import { BUILT_PORT, clearHistory, layHistory, resetServerClock, setServerClock, signIn } from "./scratch";
 
 test.use({ baseURL: `http://localhost:${BUILT_PORT}/orangery/` });
 
@@ -93,4 +93,30 @@ test("two tabs opened at once keep a page that opens without a network", async (
   const opened = await openOffline(page);
   await expect(count(opened)).toHaveText("0 of 4 bottles, 0 l");
   await expect(opened.getByRole("button", { name: /^Bottle \d of 4, not drunk yet$/ })).toHaveCount(4);
+});
+
+test("the plant has a drawing for each bottle without a network, after a first visit", async ({ page, browser }) => {
+  await layHistory(page, { firstDay: "2027-03-17", days: [] });
+  // A browser of its own, with nothing kept: Orangery has been open twice in the other one.
+  const context = await browser.newContext();
+  const first = await context.newPage();
+  await signIn(first);
+  await expect(count(first)).toHaveText("0 of 4 bottles, 0 l");
+  await first.evaluate(async () => {
+    const { serviceWorker } = navigator;
+    await serviceWorker.ready;
+    if (serviceWorker.controller !== null) return;
+    await new Promise((resolve) => serviceWorker.addEventListener("controllerchange", resolve, { once: true }));
+  });
+  await context.setOffline(true);
+
+  const drawing = first.getByRole("img", { name: /^The mint, a seed/ }).locator("img");
+  for (const [bottle, mood] of ["content", "content", "content", "happy"].entries()) {
+    await box(first, `Bottle ${String(bottle + 1)} of 4, not drunk yet`).click();
+    await expect(first.getByText(WAITS)).toBeVisible();
+    await expect(drawing).toHaveAttribute("src", new RegExp(`/art/mint/seed-${mood}\\.png$`));
+    // An image that failed to load is complete too, and 0 wide.
+    await expect.poll(() => drawing.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  }
+  await context.close();
 });
