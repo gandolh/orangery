@@ -376,3 +376,17 @@ closed before it went up. The checked model of the day sync leaves that memory o
 The server has no route that changes a username: `allowRename` of the session library is off. A browser keeps the counts
 that wait under the person's name, and each request names its person, so a page for a new name would have to move those
 counts first.
+
+## [2026-12-29] todo | Tasks 38 to 40 filed: the open todos, sorted
+
+Every open todo was read against today's code. What was already repaired is closed, what waits on something outside
+stays, and the rest became these briefs. Nothing was built.
+
+- [Task 38](briefs/todo/38-a-purchase-nobody-answered-says-so.md), A purchase nobody answered says so when the page
+  was right: a purchase whose answer was lost and whose second look was refused is no longer passed over in silence.
+- [Task 39](briefs/todo/39-the-plant-has-all-its-drawings-offline.md), The plant has all its drawings without a
+  network: the service worker keeps every drawing at its install, so the plant doesn't vanish when a mood is new and
+  there is no network.
+- [Task 40](briefs/blocked/40-today-says-when-a-bottle-isnt-saved-yet.md), waits for its drawing, Today says when a
+  bottle is not saved yet: a count that only the open page holds has a line of its own in place of "Saved on this
+  device".
