@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Overlays } from "../../components/ui/Overlays";
 import { todayAnswer } from "../../testing/today";
-import { AuthGate } from "../auth";
+import { AuthGate, forgetRemembered } from "../auth";
 import { TodayPage } from "./TodayPage";
 import { useToday } from "./useToday";
 
@@ -22,6 +22,8 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  // The tests share one page's memory, and each starts as a page of its own.
+  forgetRemembered();
   localStorage.clear();
 });
 

@@ -24,13 +24,13 @@ function read(key: string): unknown {
   }
 }
 
-/** Writes an entry. When that fails, the older one goes: it would pass for what is true now. */
+/** Writes an entry. When that fails, the older one goes: a new page would take it for what is true now. */
 function write(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
     return true;
   } catch {
-    // Storage is full or blocked. The page works on; it only can't be opened without the server.
+    // Storage is full or blocked. The page works on; it only can't be loaded again without the server.
   }
   try {
     localStorage.removeItem(key);
@@ -40,7 +40,14 @@ function write(key: string, value: unknown): boolean {
   return false;
 }
 
+/**
+ * The last Today answer this page was given or has read, for a browser that has dropped its entry: a count that waits
+ * takes that place when there is no other. It goes with the page.
+ */
+let lastToday: { username: string; kept: KeptToday } | null = null;
+
 export function forgetRemembered(): void {
+  lastToday = null;
   try {
     localStorage.removeItem(OWNER_KEY);
     localStorage.removeItem(TODAY_KEY);
@@ -84,12 +91,14 @@ export function disown(username: string): void {
 }
 
 /** Remembers what `username` was shown, unless another tab has signed that person out since this page asked. */
-export function rememberToday(username: string, { askedOn, answer }: KeptToday): void {
-  if (read(OWNER_KEY) === username) write(TODAY_KEY, { username, askedOn, answer });
+export function rememberToday(username: string, kept: KeptToday): void {
+  if (read(OWNER_KEY) !== username) return;
+  lastToday = { username, kept };
+  write(TODAY_KEY, { username, askedOn: kept.askedOn, answer: kept.answer });
 }
 
-/** The last answer `username` was shown here; an entry of anyone else, or from an older version, counts as none. */
-export function rememberedToday(username: string): KeptToday | null {
+/** The stored answer of `username`; an entry of anyone else, or from an older version, counts as none. */
+function storedToday(username: string): KeptToday | null {
   const entry = read(TODAY_KEY);
   if (typeof entry !== "object" || entry === null) return null;
   const stored = entry as Partial<Record<"username" | "askedOn" | "answer", unknown>>;
@@ -99,7 +108,17 @@ export function rememberedToday(username: string): KeptToday | null {
   return { askedOn: askedOn.data, answer: answer.data };
 }
 
-/** Whose page can open without the server: nobody's unless both entries are here and belong together. */
+/**
+ * The last answer `username` was shown here: the stored one, or else this page's own while the browser has that name. A
+ * name that couldn't be written doesn't count, since its page never hears of a sign-out in another tab.
+ */
+export function rememberedToday(username: string): KeptToday | null {
+  const stored = storedToday(username);
+  if (stored !== null) lastToday = { username, kept: stored };
+  return lastToday?.username === username && read(OWNER_KEY) === username ? lastToday.kept : stored;
+}
+
+/** Whose page can open without the server: nobody's unless the name is here with an answer that belongs to it. */
 function rememberedOwner(): string | null {
   const username = read(OWNER_KEY);
   return typeof username === "string" && rememberedToday(username) !== null ? username : null;

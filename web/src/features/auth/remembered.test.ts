@@ -3,6 +3,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { todayAnswer } from "../../testing/today";
 import {
+  disown,
   forgetRemembered,
   isStillOwner,
   rememberedToday,
@@ -56,6 +57,51 @@ describe("what this browser remembers", () => {
     rememberToday("ana", kept);
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(noRoom);
     rememberToday("ana", { ...kept, askedOn: "2027-03-11" });
+    expect(localStorage.getItem("orangery.today")).toBeNull();
+    expect(rememberedToday("ana")).toEqual({ ...kept, askedOn: "2027-03-11" });
+  });
+
+  it("gives an answer the browser no longer has only while the browser has the name of its owner", () => {
+    rememberOwner("ana");
+    rememberToday("ana", kept);
+    localStorage.removeItem("orangery.today");
+    expect(rememberedToday("ana")).toEqual(kept);
+    expect(rememberedToday("bogdan")).toBeNull();
+
+    localStorage.setItem("orangery.owner", JSON.stringify("bogdan"));
+    expect(rememberedToday("ana")).toBeNull();
+    expect(rememberedToday("bogdan")).toBeNull();
+    localStorage.removeItem("orangery.owner");
+    expect(rememberedToday("ana")).toBeNull();
+  });
+
+  it("gives the answer another tab has written, and still has that one when the browser drops it", () => {
+    rememberOwner("ana");
+    rememberToday("ana", kept);
+    const newer = { ...kept, askedOn: "2027-03-11" };
+    localStorage.setItem("orangery.today", JSON.stringify({ username: "ana", ...newer }));
+    expect(rememberedToday("ana")).toEqual(newer);
+    localStorage.removeItem("orangery.today");
+    expect(rememberedToday("ana")).toEqual(newer);
+  });
+
+  it.each([
+    ["it is told to forget", () => forgetRemembered()],
+    ["the server refuses the page as somebody else's", () => disown("ana")],
+    ["someone else signs in on the page", () => rememberOwner("bogdan")],
+  ])("has no answer left when %s, also when the browser gets the name again", (_, end) => {
+    rememberOwner("ana");
+    rememberToday("ana", kept);
+    localStorage.removeItem("orangery.today");
+    end();
+    localStorage.setItem("orangery.owner", JSON.stringify("ana"));
+    expect(rememberedToday("ana")).toBeNull();
+  });
+
+  it("gives no answer to an owner whose name couldn't be written", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(noRoom);
+    rememberOwner("ana");
+    rememberToday("ana", kept);
     expect(rememberedToday("ana")).toBeNull();
   });
 

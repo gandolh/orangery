@@ -1,6 +1,6 @@
 ---
 summary: How Orangery counts bottles, as built on 2026-12-16. The Bucharest day helper in shared (Intl, so the daylight-saving Sundays are a day each); the owners and days tables; GET /api/today (today, its count, the week strip with days before the first marked uncounted, the streak) and PUT /api/days/:day, which sets a count for today or yesterday only, refuses other days with day_closed and refuses a count set before the stored one with older_count; the page's sync loop, which keeps offline taps on the device (one count per day) and sends them in order; the midnight move, by the server's answer or by the page itself when it wakes or is tapped on a day that is over; the page that opens without a signal on the last answer this browser was given, sends nothing until the session is checked and forgets everything but the waiting counts on a sign-out; and what the checked model of the sync found (five orders of steps that lost or replaced a count or left it unsent, all fixed). The Today answer also carries the garden (plants.md). Read before touching the boxes, the week strip, the streak or the sync.
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # The tracker
@@ -79,8 +79,7 @@ never overwrites a newer one:
    number, stored by a page from before the set times, counts as set when its day began.
    `localStorage` is the one copy: a page reads it again before it sends and before each change, and
    a change touches only its own day. Two tabs of one browser therefore share what waits. A tap in
-   one raises a `storage` event in the others, which draw it, send it too (harmless) and ask for
-   Today.
+   one raises a `storage` event in the others, which draw it, send it too (harmless) and ask for Today.
    When the browser refuses to store a count, the remembered answer (`orangery.today`, below) goes to make room. A count
    that is refused even then stays in the page's memory until it went up or a later save works; closing the page loses it.
 2. The loop sends the waiting counts, oldest day first. On success the count leaves the map
@@ -128,7 +127,10 @@ entries, read and written only by `web/src/features/auth/remembered.ts`:
 
 - `orangery.owner`: who was signed in, by the session's last answer.
 - `orangery.today`: the last Today answer, with that owner's name and `askedOn`, the day it was on this device when the
-  page asked. An entry the schema refuses, from an older version say, counts as none.
+  page asked. An entry the schema refuses, from an older version say, counts as none. An open page also has it in memory
+  (since 2026-12-29), for when the entry has to make room for a count or a newer answer finds none: the boxes then stay,
+  also after a visit to Plants, while `orangery.owner` has that person's name. What forgets the entries empties the
+  memory too, and a page that is loaded again needs both entries.
 
 **When the session can't be checked** (no network, or a status of 500 and up), the sign-in gate gives the pages the
 remembered owner. Today starts from the remembered answer, moved to today by the same rule as at midnight (below), with
@@ -158,7 +160,7 @@ is on the screen. A hidden page has no timer for it. The sign-in page asks when 
 
 **The remembered page can show only what this browser showed before.** `rememberOwner` is called in one place, for a
 session answer (`session.ts`). `rememberToday` writes only an answer that a page was given, and only while the owner of
-that page is still the remembered one. `rememberedOwner` opens the page only when both entries name the same person.
+that page is still the remembered one. `rememberedOwner` opens the page only for the stored name and that person's answer.
 
 ## What the model says about the sync
 

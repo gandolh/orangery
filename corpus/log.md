@@ -402,3 +402,9 @@ does when the look fails in any other way. Before, it said nothing.
 The service worker keeps all 74 drawings when it installs, after the page and its files. Before, it kept a drawing once it
 had been shown, so the plant vanished without a network when its mood was new to the device, with the fourth bottle of the
 first day for example. A drawing that can't be had doesn't stop the install.
+
+## [2026-12-29] done | Today stays open after a tap on a full device without a server
+
+A page keeps the last Today answer in its memory beside the stored one. When a count that waits takes the place of that
+entry, the boxes stay on the screen without a server, and are there again after a visit to Plants. The memory counts only
+while the browser has its owner's name, goes when the entries are forgotten, and ends with the page.

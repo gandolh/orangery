@@ -355,6 +355,103 @@ describe("what becomes of a tap on the remembered page", () => {
   });
 });
 
+describe("a tap on a device whose storage is full", () => {
+  /** From now on the browser takes nothing while it has the last answer. */
+  const fillStorage = () => {
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+      if (this.getItem("orangery.today") !== null) throw new DOMException("full", "QuotaExceededError");
+      setItem.call(this, key, value);
+    });
+  };
+  const follow = async (link: string) => {
+    fireEvent.click(screen.getAllByRole("link", { name: link })[0] as HTMLElement);
+    await pass(0);
+  };
+
+  /** The remembered page after a tap whose count took the place of the last answer. */
+  async function tappedWhenFull(): Promise<void> {
+    await visitedWith(2);
+    await open();
+    fillStorage();
+    await tapNextBox();
+    shows(3);
+    expect(remembers()).toEqual(["orangery.owner"]);
+    expect(waiting("ana")).toMatchObject({ [TODAY]: { bottles: 3 } });
+    server.asked = [];
+  }
+
+  it("leaves the boxes on the screen for as long as the server can't be asked", async () => {
+    await tappedWhenFull();
+    await pass(30_000);
+    shows(3);
+    await pass(9.5 * 60_000);
+    shows(3);
+    expect(screen.getByText(WAITS)).toBeDefined();
+    expect(server.asked).toEqual(Array.from({ length: 20 }, () => "GET /auth/session"));
+  });
+
+  it("leaves them there for a visit to Plants and back", async () => {
+    await tappedWhenFull();
+    await follow("Plants");
+    expect(screen.getByText(UNREACHABLE)).toBeDefined();
+    await pass(30_000);
+    await follow("Today");
+    shows(3);
+    expect(screen.getByText(WAITS)).toBeDefined();
+  });
+
+  it("goes up when the server is back, and the page asks every minute again", async () => {
+    await tappedWhenFull();
+    const written = () => Response.json({ today: todayAnswer(TODAY, "2027-03-01", () => 3), cheer: null });
+    Object.assign(server, { session: signedIn("ana"), today: bottles(3), write: written });
+    await pass(30_000);
+    expect(server.asked).toEqual(["GET /auth/session", `PUT /api/days/${TODAY}`, "GET /api/today"]);
+    shows(3);
+    expect(screen.queryByText(WAITS)).toBeNull();
+    expect(waiting("ana")).toEqual({});
+    server.asked = [];
+    await pass(60_000);
+    expect(server.asked).toEqual(["GET /api/today"]);
+  });
+
+  it("closes the page when its owner signs out in another tab", async () => {
+    await tappedWhenFull();
+    localStorage.removeItem("orangery.owner");
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "orangery.owner" })));
+    await pass(0);
+    expect(screen.getByRole("alert").textContent).toBe(UNREACHABLE);
+    await pass(30_000);
+    expect(screen.getByRole("alert").textContent).toBe(UNREACHABLE);
+  });
+
+  it("isn't enough to open a new page without the server", async () => {
+    await tappedWhenFull();
+    await open();
+    expect(screen.getByRole("alert").textContent).toBe(UNREACHABLE);
+  });
+
+  it.each([
+    ["a 401", status(401)],
+    [
+      "a refusal for another person",
+      () => Response.json({ error: { code: "other_account", message: "Not theirs." } }, { status: 409 }),
+    ],
+  ])("shows nothing of its owner after %s when the server can't be asked again", async (_, answer) => {
+    Object.assign(server, { session: signedIn("ana"), today: bottles(2) });
+    await open();
+    fillStorage();
+    await pass(60_000);
+    shows(2);
+    expect(remembers()).toEqual(["orangery.owner"]);
+    Object.assign(server, { session: noNetwork, write: answer });
+    await tapNextBox();
+    expect(screen.getByRole("alert").textContent).toBe(UNREACHABLE);
+    expect(remembers()).toEqual([]);
+    expect(waiting("ana")).toMatchObject({ [TODAY]: { bottles: 3 } });
+  });
+});
+
 describe("Plants, opened while the session can't be checked", () => {
   it("reads the list once the server is back", async () => {
     await visitedWith(2);
