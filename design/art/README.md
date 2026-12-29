@@ -211,8 +211,9 @@ What `cut-strips.py` writes:
    is `lemonTree`.
 3. Add the plant to `PLANTS` in `cut-strips.py` (its id, the folder under `web/public/art/`, then its
    film and source), so it cuts `web/public/art/<plant>/`.
-4. The page draws every plant in `PLANT_IDS` (in `shared/`) from its folder under `web/public/art/`,
-   so a new plant ships only with its strips cut.
+4. The page draws every plant in `PLANT_IDS` (in `shared/`) from its folder under `web/public/art/`.
+5. Add the plant's id to `PLANTS` in `web/public/sw.js`, so the service worker keeps its drawings for
+   a device without a network. `web/src/lib/sw.test.ts` fails until the list matches the folder.
 
 ## Every shipped file
 

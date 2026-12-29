@@ -137,6 +137,7 @@ Every file with its bytes is in `design/art/README.md`.
 
 Repeat the mint: a `<plant>.ts` film beside `mint.ts` keeping the pot, the first ten palette colours,
 the framing and the headroom (row 6); its sheet and host page; the film added to `redraw.sh` and to
-`cut-strips.py`. The page draws every plant in `PLANT_IDS` from its folder, so there is no list to
-add it to. `cut-strips.py` also writes `design/art/sheet.png`, every plant's nine drawings on one
+`cut-strips.py`. The page draws every plant in `PLANT_IDS` from its folder. One list is added to: the
+plant's id goes into `PLANTS` in `web/public/sw.js`, so its drawings are kept for a device without a
+network (a test compares that list with the folder). `cut-strips.py` also writes `design/art/sheet.png`, every plant's nine drawings on one
 sheet. The steps are in `design/art/README.md`.
