@@ -387,7 +387,7 @@ stays, and the rest became these briefs. Nothing was built.
 - [Task 39](briefs/done/39-the-plant-has-all-its-drawings-offline.md), The plant has all its drawings without a
   network: the service worker keeps every drawing at its install, so the plant doesn't vanish when a mood is new and
   there is no network.
-- [Task 40](briefs/todo/40-today-says-when-a-bottle-isnt-saved-yet.md), waits for its drawing, Today says when a
+- [Task 40](briefs/done/40-today-says-when-a-bottle-isnt-saved-yet.md), waits for its drawing, Today says when a
   bottle is not saved yet: a count that only the open page holds has a line of its own in place of "Saved on this
   device".
 
@@ -418,6 +418,12 @@ is.
 
 ## [2026-12-30] unblocked | Task 40: the owner's yes to the drawing
 
-[Task 40](briefs/todo/40-today-says-when-a-bottle-isnt-saved-yet.md) is free to build. The owner approved the words as
+[Task 40](briefs/done/40-today-says-when-a-bottle-isnt-saved-yet.md) is free to build. The owner approved the words as
 drawn: "Not saved yet. Keep this page open until it syncs." The pictures, their README and the sketch are in
 `design/40-today-says-when-a-bottle-isnt-saved-yet/`. Moved from `blocked/` to `todo/`.
+
+## [2026-12-30] done | Brief 40: Today says when a bottle is not saved yet
+
+When the browser refuses to store a count that waits, the line under the boxes says "Not saved yet. Keep this page open until
+it syncs." in place of "Saved on this device, waiting to sync." The page tries to store it again each time it asks, so every
+30 seconds, and the old sentence is back once that works. A page that doesn't know yet whose session it has does the same.

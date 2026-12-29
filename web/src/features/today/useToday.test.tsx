@@ -380,7 +380,7 @@ describe("a bottle in a browser that can't store it", () => {
   /** The browser has no room for any count that waits, not even without the last answer. */
   function refuseCounts() {
     const setItem = Storage.prototype.setItem;
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+    return vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
       if (key.startsWith("orangery.pending.")) throw new DOMException("full", "QuotaExceededError");
       setItem.call(this, key, value);
     });
@@ -457,5 +457,64 @@ describe("a bottle in a browser that can't store it", () => {
     await open("flora");
     expect(server.sent).toEqual([1]);
     shows(1);
+  });
+
+  describe("has a line that says so while it waits", () => {
+    const NOT_SAVED = "Not saved yet. Keep this page open until it syncs.";
+    const SAVED = "Saved on this device, waiting to sync.";
+    /** The line under the boxes: the last of the page's two, after what the plant says. */
+    const line = () => within(screen.getByRole("region", { name: "Today" })).getAllByRole("status")[1]?.textContent;
+
+    /** Today without a network, and a first bottle that the browser refused. */
+    async function drinkRefused(username: string) {
+      await open(username);
+      const refusing = refuseCounts();
+      server.online = false;
+      drink(1);
+      await pass(0);
+      expect(line()).toBe(NOT_SAVED);
+      return { allow: () => refusing.mockRestore() };
+    }
+
+    it("until a tap finds room", async () => {
+      const { allow } = await drinkRefused("gina");
+      drink(2);
+      await pass(0);
+      expect(line()).toBe(NOT_SAVED);
+
+      allow();
+      drink(3);
+      await pass(0);
+      expect(line()).toBe(SAVED);
+    });
+
+    it("until the page's own retry finds room, 30 seconds later", async () => {
+      const { allow } = await drinkRefused("hugo");
+      allow();
+      await pass(29_999);
+      expect(line()).toBe(NOT_SAVED);
+      await pass(1);
+      expect(line()).toBe(SAVED);
+      expect(JSON.parse(localStorage.getItem("orangery.pending.hugo") ?? "{}")).toEqual({
+        [TODAY]: { bottles: 1, setAt: NINE },
+      });
+    });
+
+    it("until the network is back and it goes up", async () => {
+      await drinkRefused("ida");
+      server.online = true;
+      await pass(30_000);
+      expect(server.sent).toEqual([1]);
+      expect(line()).toBe("");
+    });
+
+    it("unless the page can't read the server's answer, which has a line of its own", async () => {
+      await open("jan");
+      refuseCounts();
+      vi.stubGlobal("fetch", async () => Response.json({ cheer: null }));
+      drink(1);
+      await pass(0);
+      expect(line()).toBe("Orangery sent an answer this page doesn't understand. Reload it.");
+    });
   });
 });

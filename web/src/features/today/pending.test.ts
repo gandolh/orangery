@@ -21,6 +21,16 @@ function fullStorage() {
   return { storage, page: storedPending("waits", storage, "answer") };
 }
 
+/** Without the last answer there is nothing to give up, so today's count finds no room. */
+function withoutRoom() {
+  const { storage, page } = fullStorage();
+  storage.removeItem("answer");
+  storage.fill();
+  const before = storage.all();
+  page.save({ ...page.load(), [TODAY]: at(1, 9) });
+  return { storage, page, before };
+}
+
 describe("a storage with no room left", () => {
   it("gives up the last answer for a count, and nothing else", () => {
     const { storage, page } = fullStorage();
@@ -37,16 +47,6 @@ describe("a storage with no room left", () => {
     page.save({ [TODAY]: at(1, 9) });
     expect(storage.getItem("answer")).toBe("a".repeat(400));
   });
-
-  /** Without the last answer there is nothing to give up, so today's count finds no room. */
-  function withoutRoom() {
-    const { storage, page } = fullStorage();
-    storage.removeItem("answer");
-    storage.fill();
-    const before = storage.all();
-    page.save({ ...page.load(), [TODAY]: at(1, 9) });
-    return { storage, page, before };
-  }
 
   it("leaves a count with the page, which gives it with what is stored", () => {
     const { storage, page, before } = withoutRoom();
@@ -83,6 +83,46 @@ describe("a storage with no room left", () => {
     const { storage, page } = withoutRoom();
     storedPending("waits", storage).save({ [TODAY]: at(3, 8) });
     expect(page.load()).toEqual({ [TODAY]: at(1, 9) });
+  });
+});
+
+describe("whether the page alone holds a count that waits", () => {
+  it("is so for a refused count, and no longer once a later save works", () => {
+    const storage = testStorage({ other: "o".repeat(900) });
+    const page = storedPending("waits", storage);
+    storage.fill();
+    page.save({ [TODAY]: at(1, 9) });
+    expect(page.holdsAlone()).toBe(true);
+    storage.removeItem("other");
+    page.save({ [TODAY]: at(2, 10) });
+    expect(page.holdsAlone()).toBe(false);
+  });
+
+  it("isn't so for a stored count, or for nothing", () => {
+    const page = storedPending("waits", testStorage());
+    expect(page.holdsAlone()).toBe(false);
+    page.save({ [TODAY]: at(1, 9) });
+    expect(page.holdsAlone()).toBe(false);
+  });
+
+  it("is so for one refused count beside a stored one of an older day", () => {
+    const { storage, page } = withoutRoom();
+    expect(storage.all()).toHaveProperty("waits", JSON.stringify({ [TUESDAY]: YESTERDAYS }));
+    expect(page.holdsAlone()).toBe(true);
+  });
+
+  it("isn't so once another tab has a later count for the day", () => {
+    const { storage, page } = withoutRoom();
+    storedPending("waits", storage).save({ [TODAY]: at(2, 10) });
+    page.load();
+    expect(page.holdsAlone()).toBe(false);
+  });
+
+  it("isn't so for a sent count that the browser didn't let go", () => {
+    const { storage, page } = fullStorage();
+    storage.refuseChanges();
+    page.save({});
+    expect(page.holdsAlone()).toBe(false);
   });
 });
 

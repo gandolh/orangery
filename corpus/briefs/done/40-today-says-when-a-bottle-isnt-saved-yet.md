@@ -93,3 +93,37 @@ one side by side, with the same content.
 - After the network is back the count goes up, and the line goes away.
 - An answer that the page can't read still shows its own sentence, also with a count that isn't stored.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome
+
+Built on 2026-12-30 in the commit ending in "(brief 40)". The store answers `holdsAlone()`, the sync puts it into its state
+as `unsaved`, only while `waiting` is true, and Today chooses the sentence.
+
+- **The save is tried again each time the page asks again,** not in the timer of 30 seconds alone. The question that a page
+  on the screen asks every minute starts that timer anew, so with the timer alone a save could come up to a minute late.
+- **A page that may not ask yet has the same 30 seconds.** Opened without a network, Orangery doesn't know whose session it
+  has, and such a page had no timer in the sync. It now has one while a count isn't stored. It sends nothing.
+- **The tests:** five for the store and four for the sync failed on the old code. Then five rules were broken once each, and
+  a test failed for each: the new sentence, the place of "Reload it." before it, the save without a tap, the timer of a
+  page that may not ask, and that a tap that goes up at once is never called unsaved.
+
+**In a browser** (headless Chromium, the built page, invented answers, no network, a storage that refuses the counts, the
+clock held at Wednesday 10 March 2027), beside the pictures of the drawing:
+
+| Picture | Against the drawing |
+|---|---|
+| 1280x800, light and dark | the same: no pixel differs by more than the pictures' compression |
+| 390x844, light and dark | the same places, sizes and colours, the sentence on one line; about 250 of 1.3 million pixels differ, all at the edges of letters, since Roboto came from another file |
+
+The same four with room in the storage show "Saved on this device, waiting to sync." and match the pictures of Today as it
+was, in the same way. The two of 360 px were not taken again.
+
+**The checked model of the day sync needs no new step.** The new timer of a page that may not ask is its `RetryTimer`: the
+model sees such a page as one whose network fails each request at once, and that page always has the timer there. The save
+in `ask()` runs only while the browser has refused a count, and a full storage is outside the model, where `stored` takes
+every count. All 41 recorded runs gave their recorded result on 2026-12-30 (22 hold, 19 break their rule), and the record
+of the changed files in `model.json` was renewed after that. Nothing else in that folder changed.
+
+**Not run for this brief alone:** the full `npm run check`, `npm run test:e2e`, a phone, a screen reader, the image build.
+
+**Deploy step (the owner's):** the web client of the `orangery` stack.

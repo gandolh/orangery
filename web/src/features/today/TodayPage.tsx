@@ -17,9 +17,14 @@ function litres(bottles: number): string {
   return `${String(bottles / 2)} l`;
 }
 
+const SAVED = "Saved on this device, waiting to sync.";
+const NOT_SAVED = "Not saved yet. Keep this page open until it syncs.";
+
 export interface TodayViewProps {
   today: Today;
   waiting: boolean;
+  /** A count that waits is held by this page alone. */
+  unsaved?: boolean;
   /** An answer this page can't read; its message takes the place of the waiting line. */
   unreadable?: ApiError | null;
   onSet: (bottles: number) => void;
@@ -27,7 +32,15 @@ export interface TodayViewProps {
   onCheerPlayed?: () => void;
 }
 
-export function TodayView({ today, waiting, unreadable, onSet, cheer, onCheerPlayed }: TodayViewProps) {
+export function TodayView({
+  today,
+  waiting,
+  unsaved = false,
+  unreadable,
+  onSet,
+  cheer,
+  onCheerPlayed,
+}: TodayViewProps) {
   return (
     <section className="flex flex-col gap-6" aria-labelledby="today-heading">
       <hgroup className="flex flex-col gap-1">
@@ -51,7 +64,7 @@ export function TodayView({ today, waiting, unreadable, onSet, cheer, onCheerPla
           {waiting && (
             <>
               <CloudOffIcon />
-              {unreadable?.message ?? "Saved on this device, waiting to sync."}
+              {unreadable?.message ?? (unsaved ? NOT_SAVED : SAVED)}
             </>
           )}
         </p>
@@ -63,7 +76,8 @@ export function TodayView({ today, waiting, unreadable, onSet, cheer, onCheerPla
 }
 
 export function TodayPage() {
-  const { today, cheer, cheerPlayed, waiting, loadError, unreadable, setBottles, retry } = useToday(useOwner());
+  const { today, cheer, cheerPlayed, waiting, unsaved, loadError, unreadable, setBottles, retry } =
+    useToday(useOwner());
 
   useEffect(() => {
     document.title = "Today · Orangery";
@@ -99,6 +113,7 @@ export function TodayPage() {
     <TodayView
       today={today}
       waiting={waiting}
+      unsaved={unsaved}
       unreadable={unreadable}
       onSet={(bottles) => setBottles(today.today, bottles)}
       cheer={cheer}

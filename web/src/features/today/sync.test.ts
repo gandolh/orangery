@@ -1,4 +1,5 @@
 import { addDays, dayStart, todaySchema, type Today } from "@orangery/shared";
+import { testStorage } from "../../testing/storage";
 import { todayAnswer } from "../../testing/today";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, apiRequest } from "../../lib/api";
@@ -63,6 +64,7 @@ function memoryStore(initial: Pending = {}): PendingStore & { saved: Pending } {
     save: (pending: Pending) => {
       store.saved = pending;
     },
+    holdsAlone: () => false,
   };
   return store;
 }
@@ -611,6 +613,102 @@ describe("a day the server fails on", () => {
     expect(tried).toEqual([YESTERDAY]);
     sync.set(TODAY, 1);
     expect(sync.state()).toMatchObject({ waiting: false, pending: { [TODAY]: { bottles: 1 } } });
+  });
+});
+
+describe("a count that the browser doesn't store", () => {
+  const YESTERDAY = addDays(TODAY, -1);
+  const lastNight: Count = { bottles: 4, setAt: dayStart(TODAY) - 3_600_000 };
+  const RETRY_MS = 30_000;
+
+  /**
+   * A page opened at nine in a browser with no room, where last night's count is stored. `makeRoom` gives the browser
+   * room again, `stored` is what it has of the counts, and `states` what the page was given.
+   */
+  async function pageWithoutRoom(server: ReturnType<typeof fakeServer>, mayAsk = true) {
+    vi.useFakeTimers({ now: NINE });
+    const storage = testStorage({ waits: JSON.stringify({ [YESTERDAY]: lastNight }), other: "o".repeat(900) });
+    storage.fill();
+    const kept = { askedOn: TODAY, answer: server.answer() };
+    const states: SyncState[] = [];
+    const sync = start(
+      server.transport,
+      storedPending("waits", storage),
+      {},
+      {
+        retryMs: RETRY_MS,
+        answers: { load: () => kept, save: () => undefined },
+        mayAsk: () => mayAsk,
+      },
+    );
+    sync.subscribe(() => states.push(sync.state()));
+    await vi.advanceTimersByTimeAsync(0);
+    return {
+      sync,
+      states,
+      makeRoom: () => storage.removeItem("other"),
+      fillAgain: () => storage.fill(),
+      stored: () => JSON.parse(storage.getItem("waits") ?? "{}") as Pending,
+    };
+  }
+
+  it("isn't saved while it waits, though an older day's is stored", async () => {
+    const server = fakeServer();
+    server.online = false;
+    const { sync, stored } = await pageWithoutRoom(server);
+    expect(sync.state()).toMatchObject({ waiting: true, unsaved: false });
+    sync.set(TODAY, 1);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sync.state()).toMatchObject({ waiting: true, unsaved: true });
+    expect(stored()).toEqual({ [YESTERDAY]: lastNight });
+  });
+
+  it("is never called unsaved when it goes up at once", async () => {
+    const server = fakeServer();
+    const { sync, states, fillAgain, stored } = await pageWithoutRoom(server);
+    fillAgain(); // Last night's count went up, which left room for today's.
+    sync.set(TODAY, 1);
+    expect(stored()).toEqual({});
+    await vi.advanceTimersByTimeAsync(0);
+    expect(server.writes).toEqual([
+      [YESTERDAY, 4],
+      [TODAY, 1],
+    ]);
+    expect(states.length).toBeGreaterThan(0);
+    expect(states.filter(({ unsaved }) => unsaved)).toEqual([]);
+  });
+
+  it.each([
+    ["can't reach the server", true],
+    ["doesn't know yet whose session it has", false],
+  ])("is saved by the first retry that finds room, on a page that %s", async (_, mayAsk) => {
+    const server = fakeServer();
+    server.online = false;
+    const { sync, makeRoom, stored } = await pageWithoutRoom(server, mayAsk);
+    sync.set(TODAY, 1);
+    await vi.advanceTimersByTimeAsync(RETRY_MS);
+    expect(sync.state().unsaved).toBe(true);
+
+    makeRoom();
+    await vi.advanceTimersByTimeAsync(RETRY_MS - 1);
+    expect(sync.state().unsaved).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sync.state()).toMatchObject({ waiting: true, unsaved: false });
+    expect(stored()).toEqual({ [YESTERDAY]: lastNight, [TODAY]: atNine(1) });
+    expect(server.writes).toEqual([]);
+  });
+
+  it("is saved within 30 seconds, also when the page has asked for Today in between", async () => {
+    const server = fakeServer();
+    server.online = false;
+    const { sync, makeRoom } = await pageWithoutRoom(server);
+    sync.set(TODAY, 1);
+    await vi.advanceTimersByTimeAsync(0);
+    makeRoom();
+    await vi.advanceTimersByTimeAsync(20_000);
+    sync.poll();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(sync.state()).toMatchObject({ waiting: true, unsaved: false });
   });
 });
 

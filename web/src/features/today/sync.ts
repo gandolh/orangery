@@ -30,6 +30,8 @@ export interface SyncState {
   pending: Pending;
   /** True while counts wait for the network or for the server to answer. */
   waiting: boolean;
+  /** True while one of the counts that wait isn't stored: closing this page loses it. */
+  unsaved: boolean;
   /** Why the first answer couldn't be loaded. */
   loadError: ApiError | null;
   /** The last failure, when it was an answer that came whole and this page can't read. Trying again doesn't help then. */
@@ -49,7 +51,7 @@ export interface SyncEvents {
 export interface SyncOptions {
   /** The clock, for the midnight move. */
   now?: () => number;
-  /** How long to wait before trying again without a network or a server. */
+  /** How long to wait before trying again without a network, a server or room for a count. */
   retryMs?: number;
   /** Keeps each answer for the next page. */
   answers?: AnswerStore;
@@ -122,11 +124,19 @@ export function createDaySync(
   events: SyncEvents = {},
   { now = () => Date.now(), retryMs = 30_000, answers = NOTHING_KEPT, mayAsk = () => true }: SyncOptions = {},
 ): DaySync {
-  let state: SyncState = { answer: null, pending: store.load(), waiting: false, loadError: null, unreadable: null };
+  let state: SyncState = {
+    answer: null,
+    pending: store.load(),
+    waiting: false,
+    unsaved: false,
+    loadError: null,
+    unreadable: null,
+  };
   let offline = false;
   let refreshWanted = true;
   let running = false;
   let stopped = false;
+  /** Undefined while no retry is planned. */
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let midnightTimer: ReturnType<typeof setTimeout> | undefined;
   /** This device's day for the answer on screen. Its clock may be days off the server's, so it is compared with itself. */
@@ -144,6 +154,7 @@ export function createDaySync(
   function update(patch: Partial<SyncState>): void {
     const next = { ...state, ...patch };
     next.waiting = offline && Object.keys(next.pending).length > 0;
+    next.unsaved = next.waiting && store.holdsAlone();
     if (next.answer?.today !== state.answer?.today) serverBehindMs = SERVER_BEHIND_MS;
     state = next;
     for (const listener of listeners) listener();
@@ -218,18 +229,30 @@ export function createDaySync(
     update({ unreadable }); // `waiting` follows `offline`
   }
 
+  function forgetRetry(): void {
+    clearTimeout(retryTimer);
+    retryTimer = undefined;
+  }
+
+  function retryLater(): void {
+    forgetRetry();
+    retryTimer = setTimeout(() => {
+      retryTimer = undefined;
+      refresh();
+    }, retryMs);
+  }
+
   function wentOffline(failure: ApiError): void {
     goOnAlone(failure.code === "unknown_answer" ? failure : null);
     if (state.answer === null && failure.code !== "other_account") update({ loadError: failure });
-    clearTimeout(retryTimer);
-    retryTimer = setTimeout(refresh, retryMs);
+    retryLater();
   }
 
   /** The server answered. While a count that was set aside is in `pending`, the page still waits and its timer runs on. */
   function cameOnline(pending: Pending): void {
     if (!offline || asideFor(pending) !== undefined) return;
     offline = false;
-    clearTimeout(retryTimer);
+    forgetRetry();
   }
 
   function show(answer: Today, askedAt: number, pending: Pending): void {
@@ -312,6 +335,8 @@ export function createDaySync(
         // Before each request: who is signed in can change while one is on its way.
         if (!mayAsk()) {
           goOnAlone();
+          // The retry asks nothing then either, but it saves the count once the browser has room.
+          if (state.unsaved && retryTimer === undefined) retryLater();
           return;
         }
         const day = Object.keys(state.pending)
@@ -340,10 +365,15 @@ export function createDaySync(
     return Math.max(now(), known + 1);
   }
 
-  /** Sends what waits and asks for Today. At midnight this comes without the move: this clock may be seconds ahead. */
+  /**
+   * Sends what waits and asks for Today, after another try to save what the browser refused. At midnight this comes
+   * without the move: this clock may be seconds ahead.
+   */
   function ask(): void {
     refreshWanted = true;
-    update({ pending: store.load() });
+    const pending = store.load();
+    if (store.holdsAlone()) store.save(pending);
+    update({ pending });
     void run();
   }
 
@@ -387,7 +417,7 @@ export function createDaySync(
     poll,
     stop() {
       stopped = true;
-      clearTimeout(retryTimer);
+      forgetRetry();
       clearTimeout(midnightTimer);
       listeners.clear();
     },

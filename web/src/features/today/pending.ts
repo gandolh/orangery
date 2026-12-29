@@ -9,6 +9,8 @@ import type { Count, Pending } from "./model";
 export interface PendingStore {
   load(): Pending;
   save(pending: Pending): void;
+  /** Whether a count that waits, as last read or saved, is held by this page alone: closing the page loses it. */
+  holdsAlone(): boolean;
 }
 
 /**
@@ -96,5 +98,6 @@ export function storedPending(
           .map(([day, { setAt }]) => [day, setAt]),
       );
     },
+    holdsAlone: () => Object.keys(unstored).length > 0,
   };
 }

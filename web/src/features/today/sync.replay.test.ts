@@ -154,6 +154,7 @@ function browser(): PendingStore & { waiting: Pending } {
     save: (pending: Pending) => {
       store.waiting = pending;
     },
+    holdsAlone: () => false,
   };
   return store;
 }

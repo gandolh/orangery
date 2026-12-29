@@ -19,6 +19,7 @@ stateDiagram-v2
   s6: Saved on this device, waiting to sync
   s7: Closed, the count stays on the device
   s8: The boxes this device showed last
+  s9: Not saved yet. Keep this page open until it syncs
   [*] --> s0
   s0 --> s2: Today arrives
   s0 --> s3: no network, and you had signed out here
@@ -33,16 +34,23 @@ stateDiagram-v2
   s4 --> s2: the server takes the count
   s4 --> s5: your session has ended
   s4 --> s6: no network, or no server
+  s4 --> s9: no network, or no server, and no room to store the count
   s5 --> s0: you sign in
   s6 --> s4: the network is back
   s6 --> s7: you close Orangery
   s7 --> s0: you open it again
   s8 --> s2: the network is back
   s8 --> s6: you tap a box, or take one back
+  s8 --> s9: the same, with no room to store the count
+  s9 --> s4: the network is back
+  s9 --> s6: the browser has room again
 ```
 
 A tap shows at once, and the page sends the count behind it. A count that waits goes up when the network is back, when the
 page is shown again, every 30 seconds, and before anything else when Orangery is opened.
+
+When the browser can't store the count, only the open page has it, and closing Orangery loses it. The page tries to store
+it again every 30 seconds.
 
 When the server's answer comes whole and this page can't read it, the waiting line says to reload the page instead. The
 count waits and is sent again all the same.
