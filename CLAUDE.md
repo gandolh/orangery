@@ -23,6 +23,12 @@ when the day is short. Started on 2026-12-12 from an empty repo. Read
   later than", never with "the same".
 - `corpus/wiki/ui-sdk-trial.md` is at the corpus lint's 200 lines: a brief that
   touched no part of the trial adds its number to that line, not a new line.
+- A change to `sync.ts`, `pending.ts` or `useToday.ts` in `web/src/features/today/` makes `check-models` fail until
+  the record of `verify-day-sync` is renewed, after the skill's runs hold: a brief that owns those files allows
+  `.claude/skills/verify-day-sync/model.json`.
+- Today has two `role="status"` lines, and the plant's mood is the first: a test takes the second.
+- In a test with a full storage, sending an older count frees room: fill the storage again before the tap, or the
+  count is stored and the test proves nothing.
 
 ## Hard rules
 
