@@ -427,3 +427,8 @@ drawn: "Not saved yet. Keep this page open until it syncs." The pictures, their 
 When the browser refuses to store a count that waits, the line under the boxes says "Not saved yet. Keep this page open until
 it syncs." in place of "Saved on this device, waiting to sync." The page tries to store it again each time it asks, so every
 30 seconds, and the old sentence is back once that works. A page that doesn't know yet whose session it has does the same.
+
+## [2026-12-31] maintenance | mise.toml beside .nvmrc
+
+`mise.toml` names Node 26.15.0 beside `.nvmrc`, because mise doesn't read that file by itself. `mise install` and
+`nvm install` now give the same Node, and a change of the version changes both files.
